@@ -8283,8 +8283,13 @@ document.addEventListener("click", e=>{ if(!e.target.closest || !e.target.closes
   jfmSync(); const box=$("#jr-q").closest(".jf"); if(o){ box.classList.add("jfin"); setTimeout(()=>box.classList.remove("jfin"),400); } });
 /* таблица журнала шире своего окошка — разрешить перенос кнопок (класс jw); следит за размером окна и таблицы */
 const JFIT={ro:null};
-function jFit(t){ if(!t||innerWidth<=700) { if(t) t.classList.remove("jw"); return; } const w=t.parentElement; if(!w) return;
-  t.classList.remove("jw"); if(t.scrollWidth>w.clientWidth+1) t.classList.add("jw"); }
+/* без «мигания» (29.11.2026): ширина обёртки та же — не пересчитываем; убираем jw, только если обёртка стала шире на 24+ px, чем когда его включили
+   (иначе строки становятся ниже, исчезает полоса прокрутки, обёртка шире — и так по кругу каждые полсекунды) */
+function jFit(t){ if(!t||innerWidth<=700) { if(t){ t.classList.remove("jw"); t._jfw=0; } return; } const w=t.parentElement; if(!w) return;
+  const cw=w.clientWidth, n=t.rows.length; if(t._jfw && Math.abs(cw-t._jfw)<2 && t._jfn===n) return;
+  const was=t.classList.contains("jw");
+  if(!(was && t._jfon && cw<=t._jfon+24 && t._jfn===n)){ t.classList.remove("jw"); if(t.scrollWidth>cw+1){ t.classList.add("jw"); t._jfon=cw; } }
+  t._jfw=w.clientWidth; t._jfn=n; }
 function jFitAll(){ document.querySelectorAll("#fd-app table.jt").forEach(t=>{ jFit(t); if(window.ResizeObserver){ if(!JFIT.ro) JFIT.ro=new ResizeObserver(es=>es.forEach(e=>{ const t=e.target.matches("table")?e.target:e.target.querySelector(":scope>table.jt"); if(t && !t._jfz){ t._jfz=1; requestAnimationFrame(()=>{ t._jfz=0; jFit(t); }); } })); if(!t._jfo){ t._jfo=1; JFIT.ro.observe(t.parentElement); } } }); }
 function renderJournal(){ setTimeout(jfmSync,0); setTimeout(jFitAll,0);
   if(me().admin && !pfLoaded && !zkJLoading && online()){ zkJLoading=true; loadProfit(true).then(()=>{ if(curTab==="journal") renderJournal(); }); }   /* значки закупки — по данным прибыли */
