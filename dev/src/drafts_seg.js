@@ -59,7 +59,7 @@ async function drPush(keep){ if(DRS.busy || !online() || D.drSrv===false) return
   try{ for(const id of ids){ const op=P[id], r=drArr().find(x=>x.id===id);
       const body={action:"drafts", op:op==="del"||!r?"del":"put", id};
       if(body.op==="put") body.row={id, kind:r.kind, title:r.title, sum:r.sum, data:JSON.stringify(r.data)};
-      let j; try{ j=keep ? await fetch(API_URL,{method:"POST", keepalive:true, body:JSON.stringify(Object.assign({key:pass(), user:curUser()},body))}).then(x=>x.json()) : await api(body); }
+      let j; try{ j=keep ? await gasFetch(API_URL,{method:"POST", keepalive:true, body:JSON.stringify(Object.assign({key:pass(), user:curUser()},body))}).then(x=>x.json()) : await api(body); }
       catch(e){ if(/unknown action/.test(e.message||"")){ D.drSrv=false; saveLocal(); drDraw(); } break; }
       if(j && j.ok===false){ if(j.error==="unknown action"){ D.drSrv=false; saveLocal(); drDraw(); break; } if(j.error==="big"){ toast("warn","Черновик большой","«"+(r&&r.title||"")+"» сохранён только на этом устройстве."); } }
       if(P[id]===op) delete P[id];
