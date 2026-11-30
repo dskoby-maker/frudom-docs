@@ -12,7 +12,10 @@ app=app.replace('/*__EIS__*/',rd('vendor/jszip.js')+'\n'+rd('vendor/streebog.js'
 app=app.replace('/*__DOC_CSS__*/',rd('doc_css.css')).replace('/*__SEED__*/',rd('seed_seg.js')).replace('/*__FMT__*/',fmt).replace('/*__DOCS__*/',rd('docs_seg.js')).replace('/*__UNDO__*/',rd('undo_seg.js')).replace('/*__STOCK__*/',rd('stock_seg.js')+'\n'+rd('decl_seg.js')+'\n'+rd('cats_seg.js')+'\n'+rd('ai_seg.js')+'\n'+rd('inv_seg.js')+'\n'+rd('zkp_seg.js')+'\n'+rd('pcd_seg.js')+'\n'+rd('pdl_seg.js')+'\n'+rd('drafts_seg.js')+'\n'+rd('ca_seg.js')+'\n'+rd('mail_seg.js')+'\n'+rd('vp_seg.js')+'\n'+rd('chat_seg.js')+'\n'+rd('cx_seg.js')+'\n'+rd('lbl_seg.js')+'\n'+rd('nav_seg.js')).replace('/*__AKT__*/',rd('akt_seg.js')).replace('/*__PFV__*/',rd('pfv_seg.js')+'\n'+rd('mb_seg.js')+'\n'+rd('cr_seg.js')+'\n'+rd('oz_seg.js')+'\n'+rd('ozm_seg.js')+'\n'+rd('bank_seg.js').replace('/*__TBPROXY__*/""', json.dumps(open(H+'/tbank-proxy/index.js',encoding='utf-8').read(), ensure_ascii=False).replace('</','<\\/')))
 URL='https://script.google.com/macros/s/AKfycbwxMSXtEh7Ot76NnWqajA7f3klhACrJ2q8-EomjCoWu5baRHXWpPudojjkvQRYpv58m/exec'
 app=app.replace('const API_URL = "";','const API_URL = "'+URL+'";')
+# посредник в Яндекс Облаке для тех, у кого не открывается script.googleusercontent.com («Ссылка для вызова» функции tbank-proxy)
+GPX_URL=''
+app=app.replace('/*__GPX__*/""', json.dumps(GPX_URL))
 open(O+'tilda-block.html','w',encoding='utf-8').write(app)
 open(O+'b.js','w',encoding='utf-8').write(re.search(r'<script>(.*)</script>',app,re.S).group(1))
-open(O+'test.html','w',encoding='utf-8').write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>t</title></head><body style="margin:0">'+app.replace(URL,'http://localhost:8787/exec')+'</body></html>')
+open(O+'test.html','w',encoding='utf-8').write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>t</title></head><body style="margin:0">'+app.replace(URL,'http://localhost:8787/exec').replace('const GPX_DEF = '+json.dumps(GPX_URL),'const GPX_DEF = ""')+'</body></html>')
 print('ok', len(app))

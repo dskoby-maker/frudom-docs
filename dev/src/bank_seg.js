@@ -443,7 +443,7 @@ const BN_PROXY_CODE = /*__TBPROXY__*/"";
 function bnSecret(){ const B=BNK(); if(!B.pxSecret){ const a=new Uint8Array(24); (window.crypto||{}).getRandomValues ? crypto.getRandomValues(a) : a.forEach((_,i)=>a[i]=Math.random()*256|0); B.pxSecret=[...a].map(x=>"abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"[x%55]).join(""); saveLocal(); } return B.pxSecret; }
 function bnProxyHtml(){
   const B=BNK(), px=B.proxy, old=(D.srvVer||0)<17, open=!px||B.pxEdit;
-  if(px && !B.pxEdit) return `<div class="bnpx on"><div class="bnpxh">${pvIco("check")}<div><b>Посредник в России подключён</b><small>Яндекс Облако · …${esc(String(px.url).slice(-10))} · секрет …${esc(px.tail||"")}</small></div><span style="flex:1"></span><button type="button" class="btn ghost sm" data-bnx="edit">Изменить</button><button type="button" class="btn ghost sm danger" data-bnx="off">Убрать</button></div></div>`;
+  if(px && !B.pxEdit) return `<div class="bnpx on"><div class="bnpxh">${pvIco("check")}<div><b>Посредник в России подключён</b><small>Яндекс Облако · …${esc(String(px.url).slice(-10))} · секрет …${esc(px.tail||"")}</small></div><span style="flex:1"></span><button type="button" class="btn ghost sm" data-bnx="edit">Изменить</button><button type="button" class="btn ghost sm danger" data-bnx="off">Убрать</button></div><p class="muted bnpxn">У кого не открывается Google-таблица («нет связи с хранилищем», а интернет есть) — пришлите ссылку, открыть её один раз на том компьютере: <button type="button" class="btn sm" data-bnx="gpx">Скопировать ссылку для сотрудника</button></p></div>`;
   return `<div class="bnpx"><div class="bnpxh">${pvIco("bank")}<div><b>Шаг 1. Посредник в России</b><small>Т-Банк не отвечает серверам Google («Ошибка SSL»). Маленькая функция в Яндекс Облаке будет передавать запросы. Она только читает выписку и ничего не хранит. Делается один раз, примерно 15 минут, стоит копейки.</small></div></div>
     ${old?`<p class="note">Сначала обновите скрипт таблицы (Code.gs, версия 17). <button type="button" class="btn sm" id="srvOldHow">Как обновить</button></p>`:""}
     <ol class="bnsteps">
@@ -459,6 +459,7 @@ async function bnProxyClick(e){
   const b=e.target.closest("[data-bnx]"); if(!b) return; const a=b.dataset.bnx, B=BNK();
   const copy=(t,what)=>{ (navigator.clipboard&&navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject()).then(()=>toast("ok","Скопировано",what)).catch(()=>{ const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); toast("ok","Скопировано",what); }catch(x){} ta.remove(); }); };
   if(a==="copy"){ copy(BN_PROXY_CODE,"Код функции — вставьте его в index.js в Яндекс Облаке."); return; }
+  if(a==="gpx"){ const px=BNK().proxy; if(!px||!px.url) return; copy("https://dskoby-maker.github.io/frudom-docs/?gpx="+encodeURIComponent(px.url),"Ссылка для сотрудника: открыть один раз на его компьютере — сайт будет ходить к таблице через Яндекс Облако, если Google закрыт."); return; }
   if(a==="copysec"){ copy(bnSecret(),"Секрет — вставьте его как значение SECRET."); return; }
   if(a==="edit"){ B.pxEdit=true; bnKeysOpen(); return; }
   if(a==="cancel"){ B.pxEdit=false; bnKeysOpen(); return; }

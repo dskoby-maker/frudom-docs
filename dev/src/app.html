@@ -4861,9 +4861,42 @@ function changed(){ if(dirtyBulk) return; saveLocal(); savePend(); if(!online())
 const hasPending = () => Object.keys(pend).some(t=>pend[t].size && (t!=="pother" || D.poSrv) && (t!=="debts" || D.dbSrv) && (t!=="mboard" || D.mbSrv) && (t!=="credits" || D.crSrv) && (t!=="cats" || D.catSrv) && (t!=="invoices" || D.invSrv)) || evq.length>0;
 
 /* запрос к таблице: не дольше 45 секунд; при ошибке понятно, что случилось — нет интернета, Google не ответил или таблица вернула ошибку */
+/* ===== обход блокировки Google (30.11.2026): у некоторых провайдеров не открывается script.googleusercontent.com — через него Google отдаёт ответ таблицы.
+   Тогда сайт ходит к таблице через посредника в Яндекс Облаке (dev/tbank-proxy/index.js, путь /gas). Ссылка на посредника — GPX_DEF (вставляет build.py)
+   или ?gpx=<ссылка> в адресе сайта (запоминается на устройстве). Режим «через посредника» включается проверкой связи и держится 6 часов. ===== */
+const GPX_DEF = /*__GPX__*/"";
+const GPX = { url:"", p:null, on:false };
+try{ const m=(location.search||"").match(/[?&]gpx=([^&]+)/); if(m){ const u=decodeURIComponent(m[1]); if(/^https:\/\/[\w.\-]+\//.test(u)) lsSet("frudom-gpx", u); } }catch(e){}
+GPX.url = lsGet("frudom-gpx") || GPX_DEF;
+GPX.on = !!GPX.url && Date.now()-(+lsGet("frudom-gpxon")||0) < 6*3600e3;
+function gpxProbe(){ /* открывается ли у этого интернета адрес, через который Google отдаёт ответ таблицы */
+  if(!GPX.p) GPX.p=new Promise(res=>{ const ac=window.AbortController?new AbortController():null, t=setTimeout(()=>{ try{ ac&&ac.abort(); }catch(e){} res(false); },6000);
+    fetch("https://script.googleusercontent.com/favicon.ico?"+Date.now(), {mode:"no-cors", cache:"no-store", signal:ac?ac.signal:undefined}).then(()=>{ clearTimeout(t); res(true); }, ()=>{ clearTimeout(t); res(false); }); });
+  return GPX.p; }
+function gpxSet(on){ GPX.on=on; lsSet("frudom-gpxon", on?String(Date.now()):null); document.documentElement.classList.toggle("fd-gpx", on); }
+async function gpxGunzip(b64){ const bin=atob(b64), u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+  const st=new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip")); return await new Response(st).text(); }
+async function gpxFetch(url, opt){ opt=opt||{};
+  const ac=window.AbortController?new AbortController():null, tm=ac&&setTimeout(()=>ac.abort(), opt.tmo||60000);
+  try{
+    const r=await fetch(GPX.url, {method:"POST", keepalive:!!opt.keepalive, signal:ac?ac.signal:undefined,
+      body:JSON.stringify({path:"/gas", q:url.slice(API_URL.length), b:String(opt.method||"GET").toUpperCase()==="POST"?String(opt.body||""):null})});
+    let j; try{ j=await r.json(); }catch(e){ throw new Error("посредник ответил "+r.status); }
+    if(r.status===403){ const x=new Error("Google у вас не открывается, а посредник в Яндекс Облаке старый — Даниилу нужно обновить его код"); x.gpx=1; throw x; }
+    if(j.error || !j.gz) throw new Error(j.error||"посредник ответил "+r.status);
+    return new Response(await gpxGunzip(j.gz), {status:j.code||200, headers:{"Content-Type":"application/json"}});
+  } finally{ if(tm) clearTimeout(tm); } }
+async function gasFetch(url, opt){ opt=opt||{};
+  const mine = GPX.url && typeof DecompressionStream!=="undefined" && url.indexOf(API_URL)===0;
+  if(mine && !GPX.on && await gpxProbe()===false) gpxSet(true);   /* один раз за заход: до Google ~0,2 с, если закрыт — до 6 с */
+  if(mine && GPX.on){ try{ return await gpxFetch(url, opt); }catch(e){ if(await gpxProbe()===false) throw e; gpxSet(false); } }
+  try{ return await fetch(url, opt); }
+  catch(e){ if(!mine) throw e; GPX.p=null; if(await gpxProbe()) throw e;
+    gpxSet(true); return await gpxFetch(url, Object.assign({}, opt, {signal:undefined})); } }
+window.__gpx = { st:()=>({url:GPX.url, on:GPX.on}), reset:()=>{ GPX.p=null; gpxSet(false); } };
 async function apiFetch(url, opt){ const ac=window.AbortController?new AbortController():null, tm=ac&&setTimeout(()=>ac.abort(),(opt&&opt.tmo)||45000);
-  let r; try{ r=await fetch(url, Object.assign({}, opt||{}, ac?{signal:ac.signal}:{})); }
-  catch(e){ const x=new Error(e&&e.name==="AbortError"?"Google Таблица не ответила за "+Math.round(((opt&&opt.tmo)||45000)/1000)+" секунд":"нет интернета или Google недоступен"); x.net=true; throw x; } finally{ if(tm) clearTimeout(tm); }
+  let r; try{ r=await gasFetch(url, Object.assign({}, opt||{}, ac?{signal:ac.signal}:{})); }
+  catch(e){ const x=new Error(e&&e.gpx?e.message:e&&e.name==="AbortError"?"Google Таблица не ответила за "+Math.round(((opt&&opt.tmo)||45000)/1000)+" секунд":"нет интернета или Google недоступен"); x.net=true; throw x; } finally{ if(tm) clearTimeout(tm); }
   let j; try{ j=await r.json(); }catch(e){ const x=new Error("Google вернул ошибку "+(r.status||"")+" вместо данных — сервис временно перегружен"); x.net=true; throw x; }
   if(!j.ok){ const x=new Error(j.error||"ошибка хранилища"); x.resp=j; throw x; } return j; }
 async function api(payload){
@@ -5053,9 +5086,9 @@ $("#fd-enter").onclick=async()=>{
   if(!p){ $("#fd-loginmsg").textContent="Введите пароль."; FD_PASS.focus(); return; }
   $("#fd-loginmsg").textContent="Проверяю…"; $("#fd-enter").disabled=true;
   try{
-    let r=await fetch(API_URL,{method:"POST", body:JSON.stringify({key:p, user:u, action:"login", device:deviceName()})}), j=await r.json(), meObj=j.me;
+    let r=await gasFetch(API_URL,{method:"POST", body:JSON.stringify({key:p, user:u, action:"login", device:deviceName()})}), j=await r.json(), meObj=j.me;
     if(!j.ok && j.error==="unknown action"){   /* скрипт таблицы ещё старый */
-      r=await fetch(API_URL+"?action=load&key="+encodeURIComponent(p)); j=await r.json(); meObj={name:u, admin:u==="Даниил", role:u==="Даниил"?"admin":u==="Наталья"?"manager":"staff", old:true};
+      r=await gasFetch(API_URL+"?action=load&key="+encodeURIComponent(p)); j=await r.json(); meObj={name:u, admin:u==="Даниил", role:u==="Даниил"?"admin":u==="Наталья"?"manager":"staff", old:true};
       if(j.ok) toast("warn","Обновите скрипт таблицы","Вход работает, но пользователи и журнал событий заработают после обновления скрипта (новая версия).");
     }
     if(!j.ok){ $("#fd-loginmsg").textContent = j.error==="auth" ? "Неверный пароль для пользователя «"+u+"»." : "Ошибка: "+j.error; return; }

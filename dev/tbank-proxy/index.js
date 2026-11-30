@@ -2,7 +2,23 @@
 // Банк: функция только пересылает ЧТЕНИЕ счетов и выписки (T-API) и ничего не хранит. Платить через неё нельзя.
 // Почта (/mail/…): читает письма из ящика по IMAP и отправляет ответы по SMTP; логин и пароль ящика приходят из скрипта таблицы в каждом запросе, здесь ничего не хранится.
 // Яндекс Облако → Cloud Functions → среда Node.js 22, точка входа index.handler, переменная окружения SECRET, таймаут 60 с, память 256 МБ.
-const https = require('https'), tls = require('tls'), crypto = require('crypto');
+const https = require('https'), tls = require('tls'), crypto = require('crypto'), zlib = require('zlib');
+// Таблица (/gas): у некоторых провайдеров в России не открывается script.googleusercontent.com — сайт тогда ходит к таблице через эту функцию.
+// Пересылает ТОЛЬКО в скрипт таблицы «Документы ФД» (адрес ниже или переменная GAS_URL); пароль пользователя проверяет сам скрипт, секрет не нужен.
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwxMSXtEh7Ot76NnWqajA7f3klhACrJ2q8-EomjCoWu5baRHXWpPudojjkvQRYpv58m/exec';
+function gasReq(url, body, left) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    if (!/^(script\.google\.com|script\.googleusercontent\.com)$/.test(u.hostname)) return reject(new Error('host not allowed'));
+    const req = https.request({ host: u.hostname, path: u.pathname + u.search, method: body != null ? 'POST' : 'GET', timeout: 55000,
+      headers: body != null ? { 'Content-Type': 'text/plain;charset=utf-8', 'Content-Length': Buffer.byteLength(body) } : {} }, res => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && left > 0) { res.resume(); return resolve(gasReq(new URL(res.headers.location, url).href, null, left - 1)); }
+      const ch = []; res.on('data', d => ch.push(d)); res.on('end', () => resolve({ code: res.statusCode, body: Buffer.concat(ch) }));
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout'))); req.on('error', reject);
+    if (body != null) req.write(body); req.end();
+  });
+}
 const ALLOWED = [/^\/api\/v4\/bank-accounts(\?.*)?$/, /^\/api\/v1\/statement\?[\w=&%.:\-+]*$/];
 
 function get(path, token, strict) {
@@ -20,11 +36,21 @@ function get(path, token, strict) {
 module.exports.handler = async (event) => {
   const out = (code, obj) => ({ statusCode: code, headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(obj) });
   const h = event.headers || {}, key = h['X-Proxy-Key'] || h['x-proxy-key'] || '';
-  if (!process.env.SECRET || key !== process.env.SECRET) return out(403, { error: 'wrong secret' });
+  const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
+  if (String(event.httpMethod || '').toUpperCase() === 'OPTIONS') return { statusCode: 204, headers: cors, body: '' };
   let p = {};
   try { p = JSON.parse(event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : (event.body || '{}')); } catch (e) { return out(400, { error: 'bad json' }); }
   const path = String(p.path || '');
-  if (path === '/ping') return out(200, { ok: true, proxy: 2, mail: 3 });
+  if (path === '/gas') {   /* сайт → таблица; ответ сжат (лимит ответа функции 3,5 МБ) */
+    const res = (code, obj) => ({ statusCode: code, headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, cors), body: JSON.stringify(obj) });
+    try {
+      const q = String(p.q || ''); if (q && !/^\?[^#\s]*$/.test(q)) return res(400, { error: 'bad query' });
+      const r = await gasReq((process.env.GAS_URL || GAS_URL) + q, p.b == null ? null : String(p.b), 5);
+      return res(200, { code: r.code, gz: zlib.gzipSync(r.body).toString('base64') });
+    } catch (e) { return res(200, { error: 'google: ' + String(e && e.message || e).slice(0, 200) }); }
+  }
+  if (!process.env.SECRET || key !== process.env.SECRET) return out(403, { error: 'wrong secret' });
+  if (path === '/ping') return out(200, { ok: true, proxy: 2, mail: 3, gas: 1 });
   if (/^\/mail\//.test(path)) { try { return out(200, await mailOp(path, p)); } catch (e) { return out(200, { error: String(e && e.message || e).slice(0, 300) }); } }
   if (!ALLOWED.some(r => r.test(path))) return out(400, { error: 'path not allowed' });
   try {
