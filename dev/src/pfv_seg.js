@@ -597,7 +597,7 @@ function pvFinDraw(){
   const row=(lbl, v, sub, cls, w, fk)=>`<div class="pvfr ${cls||""}${fk?" go":""}"${fk?` data-pvflow="${fk}" role="button" tabindex="0" title="Подробнее: ${esc(lbl)}"`:""}><span class="pvfl">${lbl}${sub?`<small>${sub}</small>`:""}</span><b>${pvMoney(v,true)}${fk?`<i class="pvfgo" aria-hidden="true">›</i>`:""}</b><i class="pvfb"><i style="--w:${w}%"></i></i></div>`;
   const mx=Math.max(1, Math.abs(T.dp), T.I, T.E, T.P, Math.abs(T.B));
   box.innerHTML = `<div class="pvhead"><div><h2>Расходы и доходы</h2><small class="muted">Всё, что не закупка товара, и отдельно — личные траты</small></div>${rpgBar("pvfin")}</div>
-    <div class="pvacts"><button type="button" class="pvadd exp" data-pva="exp"><span>−</span>Расход</button><button type="button" class="pvadd inc" data-pva="inc"><span>+</span>Доход</button><button type="button" class="pvadd per" data-pva="per"><span>${pvIco("user")}</span>Личное</button><span style="flex:1"></span>${seg}<button type="button" class="btn ghost sm" data-pva="xls" title="Скачать записи месяца в Excel">${pvIco("doc")}Excel</button><button type="button" class="btn ghost sm" data-pva="cats">${pvIco("gear")}Категории</button></div>
+    <div class="pvacts"><button type="button" class="pvadd exp" data-pva="exp"><span>−</span>Расход</button><button type="button" class="pvadd inc" data-pva="inc"><span>+</span>Доход</button><button type="button" class="pvadd per" data-pva="per"><span>${pvIco("user")}</span>Личное</button><span style="flex:1"></span>${seg}<button type="button" class="btn ghost sm" data-pva="hist" title="Когда и что добавляли — все записи по порядку">${pvIco("clock")}История</button><button type="button" class="btn ghost sm" data-pva="xls" title="Скачать записи месяца в Excel">${pvIco("doc")}Excel</button><button type="button" class="btn ghost sm" data-pva="cats">${pvIco("gear")}Категории</button></div>
     <div class="pvfsb"><label class="pvsearch pvfsq">${pvIco("search")}<input id="pv-fsq" type="search" placeholder="Найти: бензин, такси, аренда, категория…" value="${esc(PVFS.q)}" autocomplete="off" aria-label="Поиск по расходам и доходам"><button type="button" class="pvfsx" data-pvfs="clear" aria-label="Очистить поиск"${PVFS.q?"":" hidden"}>×</button></label></div>
     <div id="pv-fsr"></div>
     <div id="pv-fmain">
@@ -725,7 +725,7 @@ function pvFinClick(e){
   const dy=e.target.closest("[data-pvday]"); if(dy){ const f=PV(), iso=dy.dataset.pvday; if(dy.dataset.pvnew){ pvItemOpen(null, f.fk||"exp", iso); return; } f.fday = f.fday===iso ? "" : iso; if(f.fday) pvFoOpen("list", true); saveLocal(); pvFinDraw(); return; }
   const fk=e.target.closest("[data-pvfk]"); if(fk){ const f=PV(); f.fk=fk.dataset.pvfk; if(f.fcat && f.fk && !f.fcat.startsWith(f.fk+":")) f.fcat=""; saveLocal(); pvFinDraw(); return; }
   const f=e.target.closest("[data-pvf]"); if(f){ const k=f.dataset.pvf; PV().fcat = PV().fcat===k ? "" : k; if(PV().fcat){ pvFoOpen("list", true); setTimeout(()=>{ const l=$('#pv-fin [data-pvfo="list"]'); if(l) l.scrollIntoView({behavior:"smooth", block:"start"}); }, 60); } saveLocal(); pvFinDraw(); return; }
-  const a=e.target.closest("[data-pva]"); if(a){ const k=a.dataset.pva; if(k==="cats") pvCatsOpen(); else if(k==="xls") pvFinXls(); else if(k==="lim") pvLimOpen(); else pvItemOpen(null, k); return; }
+  const a=e.target.closest("[data-pva]"); if(a){ const k=a.dataset.pva; if(k==="cats") pvCatsOpen(); else if(k==="hist") pvHistOpen(); else if(k==="xls") pvFinXls(); else if(k==="lim") pvLimOpen(); else pvItemOpen(null, k); return; }
   if(e.target.closest("[data-pvmiss]")){ const FR=pvFinR(); tabBackFrom("Прибыль", ()=>zkpGoMiss(FR.d1, FR.d2, FR.R.all?"за всё время":"за "+FR.R.lab.toLowerCase())); return; }
   const fw=e.target.closest("[data-pvflow]"); if(fw){ pvFlowCard(fw.dataset.pvflow); return; }
   const dj=e.target.closest("[data-pvdoc]"); if(dj){ const j=D.journal.find(y=>y.id===dj.dataset.pvdoc); if(j) docCard(j, false); return; }
@@ -867,7 +867,7 @@ function pvItemSave(){
   for(const r of R){ if(!(r.v>0)){ toast("err","Впишите сумму в строке «"+r.note+"»",""); r.el.querySelector(".pvxs").focus(); return; }
     if(!r.note && !r.cat){ toast("err", k==="inc"?"Откуда доход?":"На что расход?", "Строка на "+fm(r.v)+" ₽: выберите категорию или впишите пару слов."); r.el.querySelector(".pvxn").focus(); return; } }
   const old=PVI.id ? pfArr("pother").find(y=>y.id===PVI.id) : null, sup=per||!old?"":(old.supplierId||""),   /* ИП не выбирается: у старых записей остаётся как было */ kindV=k==="inc"?PO_INC:per?PO_PER:PO_EXP, made=[];
-  const put=(x, sum, nt, cat, dt)=>{ const cc=per?PV_PERC:pvCat(cat), date=dt; Object.assign(x, {date, kind:kindV, sum:String(r2(sum)), note:nt||cc.n, supplierId:sup});
+  const put=(x, sum, nt, cat, dt)=>{ const cc=per?PV_PERC:pvCat(cat), date=dt; Object.assign(x, {date, kind:kindV, sum:String(r2(sum)), note:nt||cc.n, supplierId:sup}); { const nw=new Date().toISOString(); if(x===old){ x.upd=nw; x.updBy=curUser(); } else if(!x.at) x.at=nw; }
     if(pvCatOk()){ x.cat=per?"":cat; x.catName=per||!cat?"":cc.n; } if(!pfArr("pother").includes(x)) pfArr("pother").push(x); dirty("pother", x.id); made.push(x);
     logEv("Прибыль",(old?"Изменён ":"")+({inc:"прочий доход",exp:"прочий расход",per:"личный расход"})[k].replace(/^./,s=>old?s:s.toUpperCase())+": "+x.note+(!per&&cat?" ["+cc.n+"]":"")+" — "+fm(sum)+" ₽ от "+fd(date)); };
   put(old || {id:uid(), by:curUser()}, v, note, PVI.cat, date);
@@ -1347,3 +1347,50 @@ function pvFlowChange(e){ if(e.target.id==="pvw-cat" && e.target.value){ const v
 document.addEventListener("click", e=>{ const t=e.target.closest && e.target.closest("#pf-warn [data-pfmw]"); if(!t) return; const W=$("#pf-warn");
   if(t.dataset.pfmw==="list"){ pfDetail("miss","period"); return; }
   const a=W.dataset.a, b=W.dataset.b; if(!a) return; tabBackFrom("Прибыль", ()=>zkpGoMiss(a, b, a===b?"за "+fd(a):"с "+fd(a)+" по "+fd(b))); });
+
+/* ---------- «История» записей «Расходы и доходы»: когда и что добавляли ---------- */
+const PVH={f:"", q:"", n:60, ev:null, evLoad:false};
+const pvhTs = s => { if(!s) return 0; if(/^\d\d\.\d\d\.\d{4}/.test(s)){ const d=evParse(s); return d?d.getTime():0; } const t=Date.parse(s); return isNaN(t)?0:t; };
+const pvhN = s => String(s||"").replace(/[\s  ]+/g," ").replace(/\s*\[[^\]]*\]/,"").trim().toLowerCase();
+/* время добавления старых записей (до колонки «Когда добавлено») — из журнала «События» */
+function pvhEvMap(){ const M=new Map(), L=(PVH.ev||[]).concat((typeof evq!=="undefined"?evq:[]).map(e=>Object.assign({user:curUser()}, e)));
+  L.forEach(e=>{ if(e.action!=="Прибыль") return; const m=String(e.text||"").match(/^(Изменён )?(прочий доход|прочий расход|личный расход): ([\s\S]*)$/i); if(!m) return;
+    const k=pvhN(m[2]+": "+m[3]), t=pvhTs(e.at); if(!t) return; const y=M.get(k)||{}; if(m[1]){ if(!y.u || t>y.u){ y.u=t; y.ub=e.user||""; } } else if(!y.a || t<y.a){ y.a=t; y.ab=e.user||""; } M.set(k,y); });
+  return M; }
+function pvhKey(x){ const k=pvKind(x), c=pvCatOf(x); return pvhN(({inc:"прочий доход",exp:"прочий расход",per:"личный расход"})[k]+": "+(x.note||"")+" — "+fm(+x.sum||0)+" ₽ от "+fd(x.date)); }
+function pvhRows(){ const M=pvhEvMap(); return pfArr("pother").map(x=>{ const e=M.get(pvhKey(x))||{}, a=pvhTs(x.at)||e.a||0, u=pvhTs(x.upd)||e.u||0;
+  return {x, k:pvKind(x), a, ab:x.at?(x.by||""):(e.ab||x.by||""), u:u&&u>a+60000?u:0, ub:x.upd?(x.updBy||""):(e.ub||"")}; }); }
+const pvhTm = t => { const d=new Date(t); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
+const pvhIso = t => { const d=new Date(t); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const pvhWhen = t => { const i=pvhIso(t), d=todayISO(), y=pvhIso(Date.now()-864e5); return (i===d?"сегодня":i===y?"вчера":fd(i))+" в "+pvhTm(t); };
+function pvHistOpen(){ Object.assign(PVH, {q:"", n:60}); CARD_RE=()=>pvHistOpen();
+  openCard(`<div class="dc-head"><div><div class="dc-kicker">Расходы и доходы</div><h3>История записей</h3><div class="dc-sub">когда и кто добавил расход, доход или личное — и за какую дату</div></div><button class="dc-x" data-dc="close" aria-label="Закрыть">×</button></div><div id="pvh"></div>`, true, ()=>{});
+  const d=$("#fd-dcard"); d.classList.add("pvh-d");
+  d.addEventListener("click", e=>{ const t=e.target;
+    const f=t.closest("[data-pvhf]"); if(f){ PVH.f=f.dataset.pvhf; PVH.n=60; pvhDraw(); return; }
+    if(t.closest("[data-pvhn]")){ PVH.n+=60; pvhDraw(); return; }
+    const r=t.closest("[data-pvhx]"); if(r){ const it=pfArr("pother").find(y=>y.id===r.dataset.pvhx); if(it) pvItemOpen(it); } });
+  d.addEventListener("keydown", e=>{ if(e.target.id==="pvh-q" && e.key==="Escape" && PVH.q){ e.preventDefault(); e.stopPropagation(); PVH.q=""; e.target.value=""; pvhDraw(true); }
+    if((e.key==="Enter"||e.key===" ") && e.target.matches("[data-pvhx]")){ e.preventDefault(); e.target.click(); } });
+  d.addEventListener("input", e=>{ if(e.target.id==="pvh-q"){ PVH.q=e.target.value; clearTimeout(PVH.t); PVH.t=setTimeout(()=>pvhDraw(true), 120); } });
+  pvhDraw();
+  if(!PVH.ev && !PVH.evLoad && me() && me().admin){ PVH.evLoad=true;
+    (evCache ? Promise.resolve({events:evCache}) : api({action:"events", limit:3200})).then(j=>{ PVH.ev=j.events||[]; if(!evCache) evCache=PVH.ev; }).catch(()=>{ PVH.ev=[]; }).finally(()=>{ PVH.evLoad=false; pvhDraw(); }); } }
+function pvhDraw(keep){ const box=document.querySelector("#fd-dcard #pvh"); if(!box) return; const foc=keep && document.activeElement && document.activeElement.id==="pvh-q", pos=foc?document.activeElement.selectionStart:0;
+  const all=pvhRows(), cnt={"":all.length, exp:0, inc:0, per:0}; all.forEach(r=>cnt[r.k]++);
+  const q=pvwQ(PVH.q), T=q?pvFsToks(q):[], L=all.filter(r=>(!PVH.f || r.k===PVH.f) && (!T.length || pvFsHit(pvFsHay(r.x), T)));
+  L.sort((a,b)=> (b.a||0)-(a.a||0) || (a.x.date<b.x.date?1:a.x.date>b.x.date?-1:0));
+  const shown=L.slice(0, PVH.n), KL={exp:"Расход", inc:"Доход", per:"Личное"};
+  let rows="", last=null; shown.forEach(r=>{ const g=r.a?pvhIso(r.a):"";
+    if(g!==last){ last=g; const n=L.filter(y=>(y.a?pvhIso(y.a):"")===g).length;
+      rows+=`<div class="pvwday"><b>${g?esc((g===todayISO()?"Сегодня · ":g===pvhIso(Date.now()-864e5)?"Вчера · ":"")+pvDay(g)):"Раньше — время добавления не записано"}</b><span>${n} ${plural(n,["запись","записи","записей"])}</span></div>`; }
+    const x=r.x, c=pvCatOf(x), sign=r.k==="inc"?1:-1, cls=r.k==="inc"?"pos":r.k==="per"?"per":"neg";
+    rows+=`<div class="pvhr" data-pvhx="${esc(x.id)}" role="button" tabindex="0" title="Открыть запись"><time>${r.a?pvhTm(r.a):""}</time>${pvBubble(c)}
+      <span class="pvitn"><b>${pvFsMark(x.note||c.n, PVH.q)}</b><small><i class="pvhk ${r.k}">${KL[r.k]}</i>за ${esc(fd(x.date))}${r.k!=="per"&&x.cat?" · "+esc(c.n):""}${r.ab?" · "+esc(r.ab):""}${r.u?` · изменено ${esc(pvhWhen(r.u))}${r.ub?" ("+esc(r.ub)+")":""}`:""}</small></span>
+      <span class="pvits ${cls}">${pvMoney(sign*(+x.sum||0),true)} ₽</span></div>`; });
+  box.innerHTML=`<div class="pvwtb"><div class="pfchips pvhf">${[["","Все"],["exp","Расходы"],["inc","Доходы"],["per","Личное"]].map(([v,l])=>`<button type="button" data-pvhf="${v}" class="${PVH.f===v?"on":""}" aria-pressed="${PVH.f===v}">${l}<i>${cnt[v]}</i></button>`).join("")}</div>
+      <label class="pvsearch pvwq">${pvIco("search")}<input id="pvh-q" type="search" placeholder="Найти…" value="${esc(PVH.q)}" autocomplete="off" aria-label="Поиск"></label></div>
+    ${PVH.evLoad?`<p class="muted pvhld">Уточняю время старых записей по журналу «События»…</p>`:""}
+    ${L.length?`<div class="pvwl pvhl">${rows}</div>${L.length>shown.length?`<button type="button" class="btn ghost pvwmore" data-pvhn="1">Показать ещё ${Math.min(60, L.length-shown.length)} из ${L.length-shown.length}</button>`:""}`
+      :`<p class="muted pvhe">${all.length?"Ничего не нашлось.":"Записей пока нет."}</p>`}`;
+  if(foc){ const i=$("#pvh-q"); if(i){ i.focus(); try{ i.setSelectionRange(pos,pos); }catch(_){} } } }
