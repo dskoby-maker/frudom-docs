@@ -3177,6 +3177,16 @@ dialog .ndr-a{display:flex;gap:6px;flex:none}
 #fd-app .pvrec:not(.open) .pvrec-in{border-color:transparent}
 #fd-app .pvyh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;font-size:12.5px;color:var(--muted)}#fd-app .pvyh b{color:var(--ink);font-weight:600}#fd-app .pvyh small{font-size:12px}
 #fd-app .pvyl{display:grid;gap:2px}
+#fd-app .pvlast{margin:8px 0 2px;background:#fff;border:1px solid rgba(28,34,32,.1);border-radius:12px;box-shadow:0 6px 20px rgba(28,34,32,.08);padding:6px;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-width:0;width:100%;box-sizing:border-box;text-transform:none;letter-spacing:0}
+#fd-app .pvlast[hidden]{display:none}
+#fd-app .pvlast.in{animation:pvlin .18s ease both}@keyframes pvlin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#fd-app .pvlast .pvlh{white-space:nowrap;max-width:none;width:auto;font-size:12px;font-weight:500;color:var(--muted);padding:4px 8px 2px;text-transform:none;letter-spacing:0}
+#fd-app .pvlr{min-width:0;display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;border-radius:8px;padding:8px;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+#fd-app .pvlr:hover,#fd-app .pvlr.on{background:rgba(106,44,78,.07)}
+#fd-app .pvln{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fd-app .pvln small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+#fd-app .pvlr b{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){#fd-app .pvlast.in{animation:none}}
 #fd-app .pvyr{display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;border-radius:8px;padding:7px 8px;font:inherit;color:var(--ink);cursor:pointer;transition:background .15s}
 #fd-app .pvyr:hover{background:var(--surface)}#fd-app .pvyr:active{transform:scale(.99)}
 #fd-app .pvyr.pick{animation:pvypick .6s ease}

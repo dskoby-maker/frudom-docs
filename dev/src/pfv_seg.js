@@ -752,7 +752,14 @@ function pvItemOpen(it, kind, date, copy){
   d.addEventListener("click", pvItemClick); d.addEventListener("keydown", e=>{ if(e.key!=="Enter") return; const r=e.target.closest(".pvxr");
     if(r && !(e.ctrlKey||e.metaKey)){ e.preventDefault(); if(e.target.classList.contains("pvxs") && r===d.querySelector(".pvxr:last-child")) pvRowAdd(); else { const f=[...d.querySelectorAll(".pvxr input")], i=f.indexOf(e.target); if(f[i+1]) f[i+1].focus(); } return; }
     if(r || /pvi-(sum|note)/.test(e.target.id)){ e.preventDefault(); pvItemSave(); } });
-  d.addEventListener("input", e=>{ if(e.target.id==="pvi-note") pvItemNote();
+  d.addEventListener("focusin", e=>{ if(e.target.id==="pvi-note") pvLastShow(); });
+  d.addEventListener("pointerdown", e=>{ if(e.target.id==="pvi-note") setTimeout(pvLastShow, 0); else if(!e.target.closest("#pvi-last")) pvLastHide(); });
+  d.addEventListener("focusout", e=>{ if(e.target.id==="pvi-note") setTimeout(()=>{ if(!d.querySelector("#pvi-last:hover") && document.activeElement?.id!=="pvi-note") pvLastHide(); }, 150); });
+  d.addEventListener("keydown", e=>{ if(e.target.id!=="pvi-note") return; const box=$("#pvi-last"); if(!box || box.hidden) return; const B=[...box.querySelectorAll("[data-pvlast]")]; if(!B.length) return;
+    if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); pvLastHide(); return; }
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); e.stopPropagation(); const i=B.findIndex(b=>b.classList.contains("on")); B.forEach(b=>b.classList.remove("on")); const j=e.key==="ArrowDown" ? (i+1)%B.length : (i<=0?B.length-1:i-1); B[j].classList.add("on"); return; }
+    if(e.key==="Enter"){ const on=box.querySelector(".on"); if(on){ e.preventDefault(); e.stopImmediatePropagation(); pvLastPick(on.dataset.pvlast); } } }, true);
+  d.addEventListener("input", e=>{ if(e.target.id==="pvi-note"){ pvItemNote(); pvLastShow(); }
     if(e.target.classList.contains("pvxn")){ const r=e.target.closest(".pvxr"), sel=r.querySelector(".pvxc"), n=e.target.value.trim().toLowerCase(); if(sel && n){   /* как в прошлый раз с тем же текстом */
       const last=pfArr("pother").filter(x=>(x.note||"").trim().toLowerCase()===n && pvKind(x)===PVI.k && x.cat).sort((a,b)=>a.date<b.date?1:-1)[0];
       if(last && [...sel.options].some(o=>o.value===last.cat)){ sel.value=last.cat; const x=PVI.rows.find(y=>y.id===r.dataset.r); if(x) x.cat=last.cat; } } } if(e.target.closest(".pvxr")||e.target.id==="pvi-sum") pvRowsTot(); });
@@ -820,7 +827,25 @@ function pvRecPick(id, el){ const x=pfArr("pother").find(y=>y.id===id); if(!x) r
   if(n){ n.value=x.note||""; } if(s){ s.value=pvGrp(String(x.sum)); s.dispatchEvent(new Event("input",{bubbles:true})); }
   [n,s].forEach(f=>{ if(!f) return; f.classList.remove("pvflash"); void f.offsetWidth; f.classList.add("pvflash"); });
   el.classList.remove("pick"); void el.offsetWidth; el.classList.add("pick"); pvItemNote(); pvRowsTot(); if(s){ s.focus(); s.select(); } }
+/* нажали «На что» — сразу 3 последние записи (этого вида; выбрана категория — этой категории), разные по тексту; нажатие — подставить «на что», сумму и категорию */
+function pvLastList(){ const seen=new Set(); return pfArr("pother").filter(x=>pvKind(x)===PVI.k && x.id!==PVI.id && (x.note||"").trim() && (!PVI.cat || x.cat===PVI.cat))
+  .sort((a,b)=> a.date<b.date?1 : a.date>b.date?-1 : String(b.at||"").localeCompare(String(a.at||"")))
+  .filter(x=>{ const k=x.note.trim().toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; }).slice(0,3); }
+function pvLastShow(){ const n=$("#pvi-note"); if(!n) return; let box=$("#pvi-last");
+  if((n.value||"").trim()){ pvLastHide(); return; }
+  const L=pvLastList(); if(!L.length){ pvLastHide(); return; }
+  if(!box){ n.closest(".pvdn").insertAdjacentHTML("afterend", `<div class="pvlast" id="pvi-last" role="listbox" hidden></div>`); box=$("#pvi-last"); }
+  box.innerHTML=`<div class="pvlh">Последние записи${PVI.cat?` · ${esc(pvCat(PVI.cat).n)}`:""}</div>`+L.map(x=>`<button type="button" class="pvlr" role="option" data-pvlast="${esc(x.id)}"><span class="pvln">${esc(x.note)}<small>${esc(fd(x.date))}${!PVI.cat&&x.cat?" · "+esc(pvCat(x.cat).n):""}</small></span><b>${fm(+x.sum||0)} ₽</b></button>`).join("");
+  if(box.hidden){ box.hidden=false; box.classList.remove("in"); void box.offsetWidth; box.classList.add("in"); setTimeout(()=>{ try{ box.scrollIntoView({block:"nearest", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); }catch(e){} }, 30); }
+  try{ if(typeof dlClose==="function") dlClose(); }catch(e){} }
+function pvLastHide(){ const b=$("#pvi-last"); if(b) b.hidden=true; }
+function pvLastPick(id){ const x=pfArr("pother").find(y=>y.id===id); if(!x) return; pvLastHide();
+  if(PVI.k!=="per" && x.cat && pvCatOk() && PVI.cat!==x.cat){ PVI.cat=x.cat; pvItemCats(); }
+  const n=$("#pvi-note"), s=$("#pvi-sum"); if(n) n.value=x.note||""; if(s){ s.value=pvGrp(String(x.sum)); s.dispatchEvent(new Event("input",{bubbles:true})); }
+  [n,s].forEach(f=>{ if(!f) return; f.classList.remove("pvflash"); void f.offsetWidth; f.classList.add("pvflash"); });
+  pvItemNote(); pvRowsTot(); if(s){ s.focus(); s.select(); } }
 function pvItemClick(e){
+  const pl=e.target.closest("[data-pvlast]"); if(pl){ pvLastPick(pl.dataset.pvlast); return; }
   const k=e.target.closest("[data-pvk]"); if(k){ pvItemKind(k.dataset.pvk); return; }
   const c=e.target.closest("[data-pvcat]"); if(c){ PVI.cat = PVI.cat===c.dataset.pvcat ? "" : c.dataset.pvcat; $("#pvi-cats").querySelectorAll("[data-pvcat]").forEach(b=>b.classList.toggle("on", b.dataset.pvcat===PVI.cat)); pvItemRec(); return; }
   const rr=e.target.closest("[data-pvrec]"); if(rr){ pvRecPick(rr.dataset.pvrec, rr); return; }
