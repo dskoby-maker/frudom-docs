@@ -458,6 +458,21 @@
 #fd-app .dc-cm .cma span{color:var(--muted);font-size:12px}
 @media (prefers-reduced-motion: reduce){#fd-app .jcm,#fd-app .dcard .dc-cm.flash{animation:none}#fd-app .dc-cm .cma{transition:none}}
 #fd-app .dcard .dc-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+/* акт сверки — окно выбора (aks_seg.js) */
+#fd-app dialog.dcard.aksd{width:min(640px,96vw)}
+#fd-app .aksf{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+#fd-app .aksf .aksper{grid-column:1/-1;display:grid;gap:6px}#fd-app .aksf .aksper>span{font-size:13px;color:var(--muted)}
+#fd-app .aksm{display:flex;gap:8px;align-items:flex-start;margin:12px 0 0;font-size:13px;color:var(--muted);cursor:pointer}
+#fd-app .aksm input{width:16px;height:16px;flex:none;margin-top:2px}
+#fd-app .aksks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+#fd-app .aksk{border:1px solid var(--line);border-radius:12px;padding:9px 11px;display:grid;gap:2px;min-width:0}
+#fd-app .aksk span{font-size:11.5px;color:var(--muted)}#fd-app .aksk b{font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#fd-app .aksk small{font-size:11.5px;color:var(--muted)}
+#fd-app .aksk.due{border-color:#E6B8A8;background:#FBF1EC}
+#fd-app .aksw{margin-top:12px;border-radius:12px;background:#FFF6DC;padding:9px 12px;font-size:13px;display:grid;gap:4px}
+#fd-app .aksh{font-size:12.5px;align-self:center}
+#fd-app .aksld{margin:10px 0 0}
+#fd-app .aksbtn{white-space:nowrap}
+@media (max-width:600px){#fd-app .aksf{grid-template-columns:1fr}#fd-app .aksks{grid-template-columns:1fr 1fr}#fd-app .aksh{width:100%;text-align:center}}
 @media (max-width:600px){#fd-app dialog.dcard{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:90vh;padding:18px 16px calc(14px + env(safe-area-inset-bottom,0px));transform:translateY(40px)}#fd-app dialog.dcard.out{transform:translateY(60px)}#fd-app .dcard .dc-acts .btn{flex:1 1 auto}#fd-app .dcard .dc-t{font-size:13px}#fd-app .dcard .dc-t th,#fd-app .dcard .dc-t td{padding:8px}}
 @media (prefers-reduced-motion:reduce){#fd-app dialog.dcard,#fd-app dialog.dcard.in,#fd-app dialog.dcard.out{transition:none;transform:none}#fd-app .dcard .dc-t tbody tr{animation:none}#fd-app dialog.dcard::backdrop{animation:none}}
 #fd-app dialog.dcard.wide{width:min(760px,calc(100vw - 24px))}
@@ -5922,7 +5937,7 @@ function showPreviewSet(items, title){
   $("#pv").hidden=false; document.body.style.overflow="hidden"; fitSheets(); syncSignUI();
 }
 const setDocs = set => { const m=new Map(); set.forEach(({kind,k})=>{ const id=k.dr.id; if(!m.has(id)) m.set(id,[]); m.get(id).push(kind); }); return m; };
-$("#pv-sign").onchange=e=>{ D.signOn=e.target.checked; saveLocal(); if(cur) { if(cur.set) showPreviewSet(cur.set, cur.title); else showPreview(cur.kind, cur.k); } syncSignUI(); };
+$("#pv-sign").onchange=e=>{ D.signOn=e.target.checked; saveLocal(); if(cur) { if(cur.aks) cur.aks.redraw(); else if(cur.set) showPreviewSet(cur.set, cur.title); else showPreview(cur.kind, cur.k); } syncSignUI(); };
 $("#d-sign").onchange=e=>{ D.signOn=e.target.checked; saveLocal(); syncSignUI(); toast("info", D.signOn?"С печатью и подписью":"Без печати и подписи", D.signOn?"Так будут и скачивание, и печать — здесь и в журнале. Снять галочку можно в любой момент.":""); };
 document.querySelectorAll("#fd-app [data-make]").forEach(b=>b.onclick=async()=>{
   const k0=calc(D.draft); if(!k0.lines.length){ $("#d-saved").textContent="Добавьте хотя бы один товар с количеством."; toast("err","Нет товаров в документе","Выберите товар и укажите количество больше нуля — затем нажмите кнопку снова."); return; }
@@ -6038,7 +6053,7 @@ $("#pv-pdf").onclick=async()=>{
   try{ await pdfLibs(); const box=$("#pv-pages"); box.classList.add("snap"); fitSheets(1); const st={};
     if(cur.set){ for(const sh of box.querySelectorAll(".sheet")) await addSheets(st, [sh], sh.classList.contains("landscape")); }
     else await addSheets(st, box.querySelectorAll(".sheet"), cur.o==="landscape");
-    st.pdf.save(fileSafe(cur.title)+".pdf"); if(cur.set) setDocs(cur.set).forEach((kinds,id)=>markDownloaded(id,kinds)); else markDownloaded(cur.k.dr.id,[cur.kind]); toast("ok","PDF скачан", fileSafe(cur.title)+".pdf");
+    st.pdf.save(fileSafe(cur.title)+".pdf"); if(cur.set) setDocs(cur.set).forEach((kinds,id)=>markDownloaded(id,kinds)); else if(cur.aks) logEvSoft("Акт сверки","Скачан PDF: "+cur.title); else markDownloaded(cur.k.dr.id,[cur.kind]); toast("ok","PDF скачан", fileSafe(cur.title)+".pdf");
   }catch(e){ $("#pv-warn").hidden=false; $("#pv-warn").textContent="Не получилось сделать PDF: "+e.message+". Воспользуйтесь кнопкой «Печать» → «Сохранить как PDF»."; toast("err","Не получилось сделать PDF", e.message+". Нажмите «Печать» и выберите «Сохранить как PDF» — результат тот же."); }
   finally{ $("#pv-pages").classList.remove("snap"); fitSheets(); btn.disabled=false; btn.textContent=txt; }
 };
@@ -6090,7 +6105,7 @@ function pdfKSync(){ const a=pdfKGet(), go=$("#d-pdfgo"); if(!go) return;
 document.querySelectorAll("#fd-app [data-pdfk]").forEach(b=>b.onclick=()=>{ const k=b.dataset.pdfk, a=pdfKGet(), on=a.includes(k);
   const nx=on?a.filter(x=>x!==k):a.concat(k); try{ localStorage.setItem("frudom-pdfk", JSON.stringify(PDFK_ALL.filter(x=>nx.includes(x)))); }catch(e){} pdfKSync(); });
 pdfKSync();
-$("#pv-close").onclick=()=>{ $("#pv").hidden=true; document.body.style.overflow=""; if(cur&&cur.decl){ const c=cur; cur=null; c.decl.close(); } };
+$("#pv-close").onclick=()=>{ $("#pv").hidden=true; document.body.style.overflow=""; if(cur&&cur.decl){ const c=cur; cur=null; c.decl.close(); } else if(cur&&cur.aks){ const o=cur.aks.o; cur=null; if(typeof aksOpenRe==="function") setTimeout(()=>aksOpenRe(o), 60); } };
 $("#pv-print").onclick=()=>{
   if(cur&&cur.decl){ cur.decl.print(); return; }
   const css=$("#fd-doc-css").textContent;
@@ -9929,14 +9944,15 @@ function plBox(c){ const box=$("#pl-box"); if(!box) return; const L=PL();
 
 /* ---------- карточки поставщиков и заказчиков ---------- */
 const editorSel={};
-function cardEditor({root, type, title, fields, make, onSelect, onChange}){
+function cardEditor({root, type, title, fields, make, onSelect, onChange, extra}){
   const list=D[type]; let sel=editorSel[type]; if(!list.some(x=>x.id===sel)) sel=(list[0]||{}).id; let armed=false;
   function draw(){
     const it=list.find(x=>x.id===sel);
-    root.innerHTML=`<h2>${title}</h2><div class="row"><select class="pick" style="flex:1;min-width:200px">${opts(list,sel)}</select><button class="btn add">+ Новый</button>${list.length>1?'<button class="btn ghost danger del">Удалить</button>':""}</div>
+    root.innerHTML=`<h2>${title}</h2><div class="row"><select class="pick" style="flex:1;min-width:200px">${opts(list,sel)}</select><button class="btn add">+ Новый</button>${extra?extra(sel):""}${list.length>1?'<button class="btn ghost danger del">Удалить</button>':""}</div>
       ${it?`<div class="grid">${fields.map(f=>`<label class="f${f.wide?" wide":""}">${f.l}${f.opts?`<select data-k="${f.k}"${f.dis?" disabled":""}${f.tip?` title="${esc(f.tip)}"`:""}>${Object.entries(f.opts).map(([v,t])=>`<option value="${v}"${String(it[f.k])===v?" selected":""}>${t}</option>`).join("")}</select>`
         :f.area?`<textarea data-k="${f.k}" rows="5" placeholder="${esc(f.ph||"")}">${esc(it[f.k])}</textarea>`:`<input data-k="${f.k}"${f.type?` type="${f.type}"`:""} value="${esc(it[f.k])}" placeholder="${esc(f.ph||"")}"${f.num?' inputmode="numeric"':""}${f.dis?" disabled":""}>`}</label>`).join("")}</div>`:""}`;
     root.querySelector("select.pick").onchange=e=>{ sel=editorSel[type]=e.target.value; draw(); onSelect&&onSelect(sel); };
+    { const xb=root.querySelector("[data-aksopen]"); if(xb) xb.onclick=()=>aksOpen(sel); }
     root.querySelector(".add").onclick=()=>{ const n=make(); list.push(n); sel=editorSel[type]=n.id; dirty(type,n.id); draw(); onSelect&&onSelect(sel); root.querySelector('[data-k="name"]').focus(); };
     const del=root.querySelector(".del");
     if(del) del.onclick=()=>{ if(!armed){ armed=true; del.textContent="Нажмите ещё раз для удаления"; return; }
@@ -10008,6 +10024,7 @@ $("#ca-perseg").addEventListener("click",e=>{ const b=e.target.closest("[data-pe
 
 function renderCustomers(){
   cardEditor({root:$("#cus-editor"), type:"customers", title:"Заказчик (покупатель)",
+    extra:sel=>(me().admin&&sel&&!isPriv(sel))?`<button class="btn aksbtn" data-aksopen title="Акт сверки взаимных расчётов за период">Акт сверки</button>`:"",
     make:()=>({id:uid(), name:"", inn:"", kpp:"", address:"", ship:"", contract:"", ikz:"", acct:"bank", bank:"", bik:"", rs:"", ks:""}),
     fields:[{k:"name",l:"Наименование (как в документах)",wide:true,ph:"ООО «Ромашка»"},
       {k:"short",l:"Короткое название — только на сайте, в документы не попадает",wide:true,ph:shortSrv()?"Например: КБ № 1, Цирк, МГУ":"Сначала обновите Code.gs в таблице",dis:!shortSrv()},
