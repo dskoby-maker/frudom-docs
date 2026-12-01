@@ -145,7 +145,7 @@ function mlRowHtml(r,i){ if(mlMob()) return mlRowMob(r,i); const A=mlAtts(r), o=
   return `<div class="mlr hav${mlUnread(r)?" un":""}${ML.sel===r.id?" sel":""}${mlDone(r)?" isdone":""}${mlTodo(r)?" istodo":""}${sp?" isspam":""}" data-mlid="${esc(r.id)}" role="listitem" tabindex="0" style="--c:${mlCol(r.acc)};--h:${mlHue(r.dir==="sent"?r.to:mlAddr(r))};--d:${Math.min(i,14)*18}ms">${qa}<span class="mlrav${mlAvOrg(r)?" org":""}" data-av="${esc(mlAvAddr(r))}" aria-hidden="true" style="${mlAvSt(r)}"><span class="mlravt">${esc(mlAvTxt(r))}</span></span>
     <span class="mlr1"><b>${esc(who)}</b>${ML.acc.length>1?mlBoxI(r.acc):""}<time>${mlDate(r.date)}</time></span>
     <span class="mlr2">${ML.f==="all"?mlWhere(r):""}${r.ans?`<i class="mlans" title="Вы ответили">${ML_IC.reply}</i>`:""}${esc(r.subject||"(без темы)")}</span>
-    <span class="mlr3">${esc(String(r.snippet||"").slice(0,140))}</span>
+    <span class="mlr3">${esc(mlTx(r.snippet).replace(/\s+/g," ").trim().slice(0,140))}</span>
     ${tg&&tg.kind==="cus"?`<span class="mltag cus" title="Отправитель отмечен как заказчик">Заказчик${cus(tg.customerId)?" · "+esc(cusNm(tg.customerId)):""}</span>`:tg&&tg.kind==="no"?`<span class="mltag no">Не заказчик</span>`:""}
     ${mlDone(r)?`<span class="mlr5"><span class="mldbadge">${ML_IC_OK}Обработано</span><small>${mlDoneTxt(mlDone(r))}</small></span>`:mlTodo(r)?`<span class="mlr5"><span class="mltbadge">${ML_IC_TODO}Не обработано</span><small>${mlDoneTxt(mlTodo(r))}</small></span>`:""}
     ${A.length||o?`<span class="mlr4">${A.length?`<span class="mlclip">${ML_IC.clip}${A.length>1?A.length+" ":""}${esc(A[0].n.length>28?A[0].n.slice(0,26)+"…":A[0].n)}</span>`:""}${o?`<span class="mlord${st&&st.st==="taken"?" done":""}">${st&&st.st==="taken"?"Документы сделаны":"Заявка"}${c?" · "+esc(cusNm(c.cid)):""}</span>`:""}</span>`:""}</div>`; }
@@ -155,7 +155,7 @@ function mlViewBody(){ if(ML.comp) return mlCompHtml(); const V=ML.view, mob=mlM
   const r=ML.rows.find(x=>x.id===ML.sel); if(!r) return "";
   const A=mlAtts(r), text=V&&V.id===r.id?V.text:"", load=!V||V.id!==r.id, O=mlOrd(r, text), st=mlOrdSt(r), adm=me().admin;
   const html=V&&V.id===r.id&&V.html;
-  const body = load ? `<div class="mlbody muted"><i class="spin"></i> Загружаю письмо…</div>` : ML.html && html ? `<iframe class="mlhtml" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Письмо" srcdoc="${esc(mlSrcdoc(html))}"></iframe>` : `<div class="mlbody">${mlLinks(text||r.snippet||"")}</div>`;
+  const body = load ? `<div class="mlbody muted"><i class="spin"></i> Загружаю письмо…</div>` : ML.html && html ? `<iframe class="mlhtml" sandbox="allow-popups allow-popups-to-escape-sandbox" title="Письмо" srcdoc="${esc(mlSrcdoc(html))}"></iframe>` : `<div class="mlbody">${mlLinks(mlTx(text||r.snippet||""))}</div>`;
   const ordBox = !mlRO() && r.dir!=="sent" && !load && (O.ok || (st&&st.st) || ML.force===r.id) && !(st&&st.st==="no") ? mlOrdHtml(r, O, st) : "";
   return `<div class="mlvh">${mob?"":`<button type="button" class="btn ghost sm mlback" data-ml="back">‹ Письма</button>`}
       <h3>${esc(r.subject||"(без темы)")}</h3>
@@ -185,6 +185,16 @@ function mlOrdHtml(r, O, st){ const c=(st&&st.cid&&cus(st.cid))?{cid:st.cid, how
     <div class="mlobtn">${F.map((o,k)=>`<button type="button" class="btn sm${k?"":" pri"}" data-mlmk="${o.i}" title="${esc(o.x.n)}">${ML_IC.ai}<span class="mlobt">Документы из «${esc(o.x.n.length>24?o.x.n.slice(0,22)+"…":o.x.n)}»</span><small>${how(o.x)}</small></button>`).join("")}
       <button type="button" class="btn sm${F.length?" ghost":" pri"}" data-mlmk="text">${F.length?"":ML_IC.ai}<span class="mlobt">Из текста письма</span><small>ИИ</small></button>
       ${st&&st.st?"":`<button type="button" class="mlx" data-ml="notord">Не заявка</button>`}</div></div>`; }
+/* Текст письма без «мусора» (01.12.2026, просьба Даниила — письмо Озона показывалось строками «&zwnj; &zwnj; …»):
+   рассылки кладут в текстовую часть письма коды вроде &zwnj; &nbsp; &#8203; и невидимые знаки, чтобы спрятать превью.
+   Коды превращаются в буквы, невидимые знаки убираются, строки из одних пробелов — пустые, 3+ пустые строки — одна; код, обрезанный на конце начала письма («… &zw»), убирается. Только на экране. */
+const ML_ENT={nbsp:" ",amp:"&",lt:"<",gt:">",quot:'"',apos:"'",laquo:"«",raquo:"»",mdash:"—",ndash:"–",hellip:"…",bull:"•",middot:"·",copy:"©",reg:"®",trade:"™",euro:"€",rub:"₽",shy:"",zwnj:"",zwj:"",lrm:"",rlm:"",zwsp:""};
+const ML_INV=/[\u00AD\u034F\u180E\u200B-\u200F\u2060-\u2064\uFEFF]/g;
+function mlTx(s){ s=String(s==null?"":s); if(!/[&\u00AD\u034F\u180E\u200B-\u200F\u2060-\u2064\uFEFF]/.test(s)) return s;
+  s=s.replace(/&(#[xX][0-9a-fA-F]{1,6}|#\d{1,7}|[a-zA-Z]{2,8});/g,(m,e)=>{
+    if(e[0]==="#"){ const n=/^#[xX]/.test(e)?parseInt(e.slice(2),16):parseInt(e.slice(1),10); return n>0&&n<0x110000&&!(n>=0xD800&&n<0xE000)?String.fromCodePoint(n):m; }
+    const v=ML_ENT[e.toLowerCase()]; return v==null?m:v; });
+  return s.replace(/&#?[a-zA-Z0-9]{0,7}$/,"").replace(ML_INV,"").replace(/[ \t\u00A0]+$/gm,"").replace(/\n{3,}/g,"\n\n").replace(/^\n+/,""); }
 function mlLinks(t){ return esc(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)»"'])/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>').replace(/^(&gt;.*)$/gm,'<span class="mlquo">$1</span>'); }
 function mlSrcdoc(h){ const csp=`default-src 'none'; style-src 'unsafe-inline'; img-src data: ${ML.imgs?"https: http:":""}; font-src data:`;
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank"><style>body{font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1c2220;margin:12px;word-wrap:break-word}img{max-width:100%;height:auto}table{max-width:100%}</style></head><body>${String(h).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,"")}</body></html>`; }
@@ -245,7 +255,7 @@ async function mlMake(r, what){ const cid=($("#ml-ocus")||{}).value||"", rem=($(
   if(cid && rem && r.from){ const p=getPrefs(); p.mlCus=Object.assign({}, p.mlCus||{}, {[String(r.from).toLowerCase()]:cid}); setPrefs(p, true); }
   if(cid && rem && r.from) mlTagSet(mlAddr(r), "cus", cid, true);
   let file=null, text="";
-  try{ if(what==="text"){ text=((ML.view&&ML.view.id===r.id?ML.view.text:r.snippet)||"").trim(); if(text.length<10) throw new Error("в письме нет текста заявки"); text="Тема письма: "+(r.subject||"")+"\nОт: "+(r.fromName||"")+" <"+(r.from||"")+">\n\n"+text; }
+  try{ if(what==="text"){ text=mlTx((ML.view&&ML.view.id===r.id?ML.view.text:r.snippet)||"").trim(); if(text.length<10) throw new Error("в письме нет текста заявки"); text="Тема письма: "+(r.subject||"")+"\nОт: "+(r.fromName||"")+" <"+(r.from||"")+">\n\n"+text; }
     else { const t=toast("info","Загружаю вложение…","",{sticky:true}); try{ file=await mlAttGet(r, +what); } finally { if(typeof t==="function") t(); } } }
   catch(e){ toast("err","Не получилось", e.message); return; }
   mlOrdPatch(r, {st:"taken", cid, at:new Date().toISOString(), by:curUser()}, true);
@@ -270,9 +280,9 @@ function mlCompose(kind){ const r=ML.rows.find(x=>x.id===ML.sel), V=ML.view&&r&&
   if(r && (kind==="reply"||kind==="replyall")){ C.reply=r.id; C.to=r.replyTo||r.from; C.subject=/^re:/i.test(r.subject||"")?r.subject:"Re: "+(r.subject||"");
     if(kind==="replyall"){ const all=(String(r.to||"")+","+String(r.cc||"")).split(",").map(s=>s.trim()).filter(s=>s && !mine.has((s.match(/<([^>]+)>/)||[,s])[1].toLowerCase())); C.cc=all.join(", "); }
     C.inReply=r.msgid||""; C.refs=((r.refs||"")+" "+(r.msgid||"")).trim();
-    const q=String((V&&V.text)||r.snippet||"").split("\n").slice(0,60).map(l=>"> "+l).join("\n");
+    const q=mlTx((V&&V.text)||r.snippet||"").split("\n").slice(0,60).map(l=>"> "+l).join("\n");
     C.text="\n\n"+(mlAccOf(acc).name||"Фруктовый Дом")+"\n\n"+mlFull(r.date)+", "+(r.fromName||r.from)+" <"+r.from+"> написал(а):\n"+q; }
-  if(r && kind==="fwd"){ C.subject="Fwd: "+(r.subject||""); C.text="\n\n---------- Пересланное письмо ----------\nОт: "+(r.fromName||"")+" <"+r.from+">\nДата: "+mlFull(r.date)+"\nТема: "+(r.subject||"")+"\nКому: "+(r.to||"")+"\n\n"+String((V&&V.text)||r.snippet||""); C.fwdAtts=mlAtts(r).map((x,i)=>({i, n:x.n, s:x.s, on:true})); C.fwdFrom=r.id; }
+  if(r && kind==="fwd"){ C.subject="Fwd: "+(r.subject||""); C.text="\n\n---------- Пересланное письмо ----------\nОт: "+(r.fromName||"")+" <"+r.from+">\nДата: "+mlFull(r.date)+"\nТема: "+(r.subject||"")+"\nКому: "+(r.to||"")+"\n\n"+mlTx((V&&V.text)||r.snippet||""); C.fwdAtts=mlAtts(r).map((x,i)=>({i, n:x.n, s:x.s, on:true})); C.fwdFrom=r.id; }
   if(mlMob()) mlLayer("v"); ML.comp=C; mlDraw(); mlScrollView(); setTimeout(()=>{ const f=kind==="new"||kind==="fwd"?$("#mlc-to"):$("#mlc-text"); if(f){ f.focus(); if(f.id==="mlc-text") f.setSelectionRange(0,0); } }, 50); }
 /* после перерисовки — курсор туда же, где печатали */
 function mlCompFocus(){ const C=ML.comp, f=C&&C.foc; if(!f) return; const el=document.getElementById(f.id); if(!el || document.activeElement===el) return;
@@ -678,7 +688,7 @@ function mlRowMob(r,i){ const A=mlAtts(r), un=mlUnread(r), o=r.dir!=="sent"&&mlI
     <span class="mrin"><button type="button" class="mrav${mlAvOrg(r)?" org":""}" data-av="${esc(mlAvAddr(r))}" style="${mlAvSt(r)}" data-mm="pick" aria-label="${pk?"Снять выбор":"Выбрать письмо"}"><span class="mravt">${esc(mlAvTxt(r))}</span><span class="mravc">${MI.check}</span></button>
       <span class="mrtx"><span class="mr1">${un?'<i class="mrdot" aria-label="не прочитано"></i>':""}<b>${esc(who)}</b>${ML.acc.length>1&&!ML.box?mlBoxI(r.acc,"mrbx"):""}<time>${mlDate(r.date)}</time></span>
         <span class="mr2">${r.ans?`<i class="mlans" title="Вы ответили">${ML_IC.reply}</i>`:""}<span>${esc(r.subject||"(без темы)")}</span></span>
-        <span class="mr3"><span>${esc(String(r.snippet||"").replace(/\s+/g," ").slice(0,160))}</span>${A.length?`<i class="mrclip" title="${esc(A.map(x=>x.n).join(", "))}">${ML_IC.clip}</i>`:""}</span>
+        <span class="mr3"><span>${esc(mlTx(r.snippet).replace(/\s+/g," ").trim().slice(0,160))}</span>${A.length?`<i class="mrclip" title="${esc(A.map(x=>x.n).join(", "))}">${ML_IC.clip}</i>`:""}</span>
         ${chips?`<span class="mr4">${chips}</span>`:""}</span></span></div>`; }
 /* счётчики папок */
 function mlCnt(){ const bx=r=>!ML.box||r.acc===ML.box, R=ML.rows.filter(bx);
