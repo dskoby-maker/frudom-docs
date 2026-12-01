@@ -3044,6 +3044,16 @@ dialog .ndr-a{display:flex;gap:6px;flex:none}
 #fd-app .pvfw-d .pfd-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:2px 0 12px}#fd-app .pvfw-d .pfd-sum>div.on{border-color:rgba(106,44,78,.45);box-shadow:inset 0 0 0 1px rgba(106,44,78,.25)}
 #fd-app .pvwtb{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px}#fd-app .pvwtb .pvwq{flex:1 1 200px;min-width:0}#fd-app .pvwso{margin-left:auto}
 #fd-app .pvwch{margin:0 0 8px}#fd-app .pvwsum{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--ink);padding:6px 4px;border-bottom:1px solid var(--line)}#fd-app .pvwsum small{font-size:11.5px}
+/* «История» записей «Расходы и доходы» */
+#fd-app .pvh-d .pvwtb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}#fd-app .pvh-d .pvhf{margin:0;flex:1 1 auto}#fd-app .pvh-d .pvwq{flex:1 1 200px;max-width:280px}
+#fd-app .pvhr{display:grid;grid-template-columns:42px auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px;border-radius:12px;cursor:pointer}
+#fd-app .pvhr:hover,#fd-app .pvhr:focus-visible{background:rgba(28,34,32,.04);outline:none}#fd-app .pvhr>time{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+#fd-app .pvhr .pvitn{min-width:0}#fd-app .pvhr .pvitn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fd-app .pvhr .pvitn small{display:block;color:var(--muted);font-size:12px;line-height:1.45}
+#fd-app .pvhr .pvits{white-space:nowrap;font-variant-numeric:tabular-nums}
+#fd-app .pvhk{font-style:normal;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;margin-right:6px;background:rgba(176,64,64,.1);color:#9A3B3B}
+#fd-app .pvhk.inc{background:rgba(46,125,82,.12);color:#2E7D52}#fd-app .pvhk.per{background:rgba(106,44,78,.1);color:#6A2C4E}
+#fd-app .pvhld,#fd-app .pvhe{font-size:13px;margin:8px 4px}
+@media (max-width:560px){#fd-app .pvhr{grid-template-columns:34px minmax(0,1fr) auto;gap:8px}#fd-app .pvhr>.pvb{display:none}#fd-app .pvh-d .pvwq{max-width:none;flex-basis:100%}#fd-app .pvh-d .pvhf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#fd-app .pvh-d .pvhf button{flex:none}}
 #fd-app .pvwl{display:grid;gap:2px;margin-top:4px}#fd-app .pvwday{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);padding:10px 4px 4px}#fd-app .pvwday b{color:var(--ink);font-weight:600}
 #fd-app .pvwr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;border-radius:12px;transition:background .15s}#fd-app .pvwr.doc{grid-template-columns:minmax(0,1fr) auto}#fd-app .pvwr.on{background:rgba(106,44,78,.06)}
 #fd-app .pvwck{display:flex;align-items:center;justify-content:center;width:30px;height:30px;cursor:pointer}#fd-app .pvwck input{width:17px!important;height:17px;margin:0;accent-color:#6a2c4e;cursor:pointer}
