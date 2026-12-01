@@ -85,3 +85,25 @@
 .doc-nk .nk-sg{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:26px}
 .doc-nk .nk-s{position:relative}
 .doc-nk .nk-f{font-size:8pt;color:#444;margin-top:14px}
+/* акт сверки (aks_seg.js) — альбомный лист, как в 1С */
+.doc-aks{font-size:8.5pt;line-height:1.25}
+.doc-aks .aks-h{text-align:center;font-size:14pt;margin:0 0 4px}
+.doc-aks p.c{margin:0 0 8px;line-height:1.4}
+.doc-aks .aks-in{margin:0 0 8px;text-align:justify}
+.doc-aks .aks-t{table-layout:fixed}
+.doc-aks .aks-t col.w1{width:7%}.doc-aks .aks-t col.w3{width:9.5%}
+.doc-aks .aks-t td{overflow-wrap:anywhere;padding:2px 4px}
+.doc-aks .aks-t td.r{white-space:nowrap}
+.doc-aks .aks-t th{font-weight:bold}
+.doc-aks .aks-t tr>:nth-child(4){border-right:2px solid #000}
+.doc-aks .aks-t thead tr:first-child>:first-child{border-right:2px solid #000}
+.doc-aks .aks-t thead{display:table-header-group}
+.doc-aks .aks-t tr{break-inside:avoid}
+.doc-aks .aks-fin,.doc-aks .aks-sg{display:grid;grid-template-columns:1fr 1fr;gap:0 14mm;margin-top:9px}
+.doc-aks .aks-fin p{margin:0;line-height:1.4}
+.doc-aks .aks-sg p{margin:0 0 9px}
+.doc-aks .aks-l{display:flex;align-items:flex-end;gap:6px;white-space:nowrap}
+.doc-aks .aks-l .u{display:inline-block;min-width:32mm}.doc-aks .aks-l .u.w{min-width:30mm}
+.doc-aks .aks-mp{position:relative;margin:8px 0 0 30mm;min-height:10mm}
+.doc-aks .sti.aks{left:-6mm;top:-20mm;width:34mm;height:34mm}
+.doc-aks .aks-pn{text-align:right;font-size:7pt;margin-top:6px}
