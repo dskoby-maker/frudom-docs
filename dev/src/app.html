@@ -693,6 +693,15 @@ body.fd-undo-on #fd-app main.wrap{padding-bottom:84px}
 #fd-fresh .fx{flex:none;border:0;background:none;color:#8a847b;font-size:18px;line-height:1;cursor:pointer;padding:2px 4px;border-radius:6px}#fd-fresh .fx:hover{background:#f2efe9;color:#1f1d1a}
 @keyframes fdspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#fd-fresh{transition:none}#fd-fresh .sp{animation-duration:2s}}
+/* сайт обновляется — плавная бегущая полоса по нижнему краю шапки (02.12.2026) */
+#fd-app header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;pointer-events:none;opacity:0;transition:opacity .45s ease;background:linear-gradient(90deg,transparent 0%,rgba(91,42,72,0) 8%,#5b2a48 26%,#c58a4a 44%,#7fb08f 58%,rgba(91,42,72,0) 76%,transparent 100%);background-size:55% 100%;background-repeat:no-repeat;background-position:-60% 0;border-radius:3px;filter:blur(.2px);box-shadow:0 0 10px rgba(197,138,74,.35)}
+html.fd-loading #fd-app header.top::after{opacity:1;animation:fdldbar 1.7s cubic-bezier(.45,.05,.35,1) infinite}
+@keyframes fdldbar{0%{background-position:-60% 0}100%{background-position:160% 0}}
+#fd-fresh.mini[data-s="load"]{overflow:hidden}
+#fd-fresh.mini[data-s="load"]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.7) 50%,transparent 70%);background-size:220% 100%;animation:fdldsh 1.7s ease-in-out infinite}
+@keyframes fdldsh{0%{background-position:130% 0}100%{background-position:-30% 0}}
+@media (prefers-reduced-motion:reduce){html.fd-loading #fd-app header.top::after{animation:none;background-position:50% 0;background-size:100% 100%}#fd-fresh.mini[data-s="load"]::after{animation:none;display:none}}
+
 #fd-toasts[popover]{top:auto;left:auto;margin:0;border:0;padding:0;background:transparent;overflow:visible;color:inherit;max-height:none}
 #fd-toasts{position:fixed;z-index:2147483000;right:20px;bottom:20px;display:flex;flex-direction:column;gap:10px;width:min(390px,calc(100vw - 32px));pointer-events:none;font-family:"Onest","Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 #fd-toasts .fd-toast{--c:#5b2a48;pointer-events:auto;position:relative;overflow:hidden;display:grid;grid-template-columns:28px 1fr 24px;gap:10px;align-items:start;background:#fff;color:#1f1d1a;border-radius:14px;padding:12px 10px 13px 12px;box-shadow:0 12px 32px rgba(20,15,10,.18),0 2px 6px rgba(20,15,10,.08);border:1px solid rgba(0,0,0,.06);font-size:14px;line-height:1.4;opacity:0;transform:translateY(18px) scale(.97);transition:transform .32s cubic-bezier(.2,.9,.25,1.15),opacity .22s ease}
@@ -5167,11 +5176,12 @@ function frPlace(){ const el=FR.el, st=$("#fd-status"); if(!el||!st) return; con
 function frShow(kind, title, sub, ms){ let el=FR.el; if(!el){ el=FR.el=document.createElement("div"); el.id="fd-fresh"; el.setAttribute("role","status"); el.setAttribute("aria-live","polite"); document.body.appendChild(el);
     el.addEventListener("click",e=>{ if(e.target.closest(".fb")){ frHide(); if(online()) pull(true); } else if(e.target.closest(".fx")) frHide(); }); }
   clearTimeout(FR.t); el.dataset.s=kind;
+  document.documentElement.classList.toggle("fd-loading", kind==="load");
   const ic = kind==="load" ? '<i class="sp"></i>' : TICON[kind==="warn"?"warn":"ok"].replace('stroke-width="3"','stroke-width="2.6"');
   el.classList.toggle("mini", kind==="load" || (kind==="ok" && !sub)); el.title = kind==="load" && sub ? sub : "";
   el.innerHTML=`<span class="fi">${ic}</span><span class="ft"><b>${esc(kind==="load"?"Обновляю…":title)}</b>${sub&&kind!=="load"?`<span>${esc(sub)}</span>`:""}</span>${kind==="warn"?'<button type="button" class="fb">Обновить</button><button type="button" class="fx" aria-label="Закрыть">×</button>':""}`;
   frPlace(); requestAnimationFrame(()=>el.classList.add("in")); if(ms) FR.t=setTimeout(frHide, ms); }
-function frHide(){ clearTimeout(FR.t); if(FR.el) FR.el.classList.remove("in"); }
+function frHide(){ clearTimeout(FR.t); document.documentElement.classList.remove("fd-loading"); if(FR.el) FR.el.classList.remove("in"); }
 addEventListener("resize",()=>{ if(FR.el && FR.el.classList.contains("in")) frPlace(); });
 { const _pull=pull; pull=async function(force){
     if(FR.busy) return; FR.busy=true; const loud=FR.first||!!force, was=lastPullAt, ids=new Set((D.journal||[]).map(j=>j.id)), old=FR.at;
