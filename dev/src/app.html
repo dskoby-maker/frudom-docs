@@ -10607,11 +10607,29 @@ function patchAstoria(){
   D.contracts=D.contracts||[]; D.contracts.push(x); dirty("contracts",x.id);
   logEv("Справочники","Добавлен заказчик «Астория» (ООО «АСТОРИЯ», ИНН 5012099201) и договор поставки № 121126 от 12.11.2026");
 }
+/* ООО «Далеан С» (на сайте «Далеан С», Саранск) — договор поставки № 02/12-26 от 02.12.2026 с ИП Скобёлкиным: компотная смесь ТМ «Фруктовый Дом»,
+   самовывоз, 100% предоплата, НДС 22% в цене, до 31.12.2027 с автопродлением; спецификации — на каждую партию отдельно (02.12.2026).
+   Заводится один раз: заказчик по ИНН, договор — если у заказчика ещё нет договора № 02/12-26. Заполняет только пустые поля. */
+function patchDalean(){
+  if(typeof isStaff==="function" && isStaff()) return;
+  let c=D.customers.find(x=>x.inn==="1327026344");
+  if(c && ctrs(c.id).some(x=>/02\/12-26/.test(x.basis||""))) return;
+  if(!c){ c={id:uid(), name:"", inn:"", kpp:"", address:"", ship:"", contract:"", ikz:"", acct:"bank", bank:"", bik:"", rs:"", ks:""}; D.customers.push(c); }
+  const F={name:"ООО «Далеан С»", short:"Далеан С", inn:"1327026344", kpp:"132701001", address:"430034, Республика Мордовия, г. Саранск, ул. 1-я Промышленная, соор. 17",
+    acct:"bank", bank:"Ульяновское отделение № 8588 ПАО Сбербанк", bik:"047308602", rs:"40702810039000008714", ks:"30101810000000000602"};
+  Object.entries(F).forEach(([k,v])=>{ if(!c[k] || (k==="acct" && !c.rs)) c[k]=v; });
+  dirty("customers",c.id);
+  const s=D.suppliers.find(x=>/Скоб[её]лкин/i.test(x.name));
+  const x={id:uid(), customerId:c.id, supplierId:s?s.id:"", basis:"Договор поставки № 02/12-26 от 02.12.2026", short:"Компотная смесь", ikz:"", maxSum:"", dateTo:"2027-12-31",
+    url:"https://drive.google.com/file/d/1jSPvNLSimL5Xz_9AIoWtK6jl9GiIotlz/view"};
+  D.contracts=D.contracts||[]; D.contracts.push(x); dirty("contracts",x.id);
+  logEv("Справочники","Добавлен заказчик «Далеан С» (ООО «Далеан С», ИНН 1327026344) и договор поставки № 02/12-26 от 02.12.2026");
+}
 /* кому отправляем документы в ЕИС / на Портал поставщиков — ставится один раз (просьба Даниила, 15.11.2026); снятое вручную («no») не трогаем */
 const GOV_SEED={"7724085040":"eis","7714061756":"eis","7718261509":"eis","7710031380":"pp","7723920242":"pp"};
 function patchGov(){ if(!govSrv() || !me().admin) return; const p=getPrefs(); if(p.govSeed) return;
   D.customers.forEach(c=>{ const v=GOV_SEED[c.inn]; if(v && !c.gov){ c.gov=v; dirty("customers",c.id); } }); p.govSeed=1; setPrefs(p, true); }
-function patchAll(){ patchPrivate(); patchKigm(); patchSuppliers(); if(!serverOld){ patchContracts(); patchKigmSpecs(); patchMokSte(); patchMokSpec(); patchMokSte2(); patchMgu(); patchMguSklad(); patchMguNames(); patchCircus(); patchKb1(); patchKb1Countries(); patchCircusSigns(); patchCircusCelery(); patchNiir(); patchNiirAliases(); patchNmic(); patchMguPoints(); patchMguPoints2(); patchAstoria(); patchGov(); } }
+function patchAll(){ patchPrivate(); patchKigm(); patchSuppliers(); if(!serverOld){ patchContracts(); patchKigmSpecs(); patchMokSte(); patchMokSpec(); patchMokSte2(); patchMgu(); patchMguSklad(); patchMguNames(); patchCircus(); patchKb1(); patchKb1Countries(); patchCircusSigns(); patchCircusCelery(); patchNiir(); patchNiirAliases(); patchNmic(); patchMguPoints(); patchMguPoints2(); patchAstoria(); patchDalean(); patchGov(); } }
 
 /* ---------- товары: список — dev/src/pdl_seg.js (renderProducts) ---------- */
 
