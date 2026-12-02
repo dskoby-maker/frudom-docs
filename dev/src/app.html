@@ -8256,7 +8256,10 @@ function jRange(f){ const n=new Date(), d0=new Date(n.getFullYear(),n.getMonth()
   if(f.per==="custom") return [f.from||"0000", f.to||"9999"];
   return ["0000","9999"]; }
 /* по умолчанию — последние 14 дней (и документы на будущие даты), у всех один раз (23.11.2026, просьба Даниила) */
-const JF = () => { D.jf = D.jf || {per:"14d", sup:"", cus:"", br:"", q:"", from:"", to:"", sort:"cr_d", v14:1}; if(!D.jf.v14){ D.jf.per="14d"; D.jf.from=D.jf.to=""; D.jf.v14=1; } return D.jf; };
+/* «Не отправлено в ЕИС/ПП» (gov="late", период «Всё время») — только до перезагрузки: метка страницы JF_SID; после обновления журнала снова 14 дней и все документы */
+const JF_SID=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const JF = () => { D.jf = D.jf || {per:"14d", sup:"", cus:"", br:"", q:"", from:"", to:"", sort:"cr_d", v14:1}; if(!D.jf.v14){ D.jf.per="14d"; D.jf.from=D.jf.to=""; D.jf.v14=1; }
+  if(D.jf.gov==="late" && D.jf.gs!==JF_SID){ D.jf.gov=""; if(D.jf.gper!==0){ D.jf.per="14d"; D.jf.from=D.jf.to=""; } } return D.jf; };
 const jCreated = j => (j.snap&&j.snap.meta&&j.snap.meta.created) || j.updated || j.date || "";
 function jSorter(s){ const num=j=>parseInt(j.number,10)||0, who=j=>norm(jWho(j).main+" "+jWho(j).pt), tie=(a,b)=>jCreated(b).localeCompare(jCreated(a));
   return ({ cr_d:(a,b)=>jCreated(b).localeCompare(jCreated(a)), cr_a:(a,b)=>jCreated(a).localeCompare(jCreated(b)),
@@ -8445,7 +8448,7 @@ const IC_EDIT='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" strok
 const IC_DOTS='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>';
 const IC_UNDO='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
 const IC_TRASH='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
-const jfSet=(k,v)=>{ JF()[k]=v; saveLocal(); renderJournal(); };
+const jfSet=(k,v)=>{ const f=JF(); f[k]=v; if(k==="gov"){ f.gs=JF_SID; f.gper=0; } saveLocal(); renderJournal(); };
 $("#jr-per").onchange=e=>jfSet("per",e.target.value);
 $("#jr-from").onchange=e=>jfSet("from",e.target.value); $("#jr-to").onchange=e=>jfSet("to",e.target.value);
 $("#jr-sup").onchange=e=>jfSet("sup",e.target.value); $("#jr-sk").onchange=e=>jfSet("sk",e.target.value); $("#jr-cus").onchange=e=>{ JF().br=""; jfSet("cus",e.target.value); }; $("#jr-br").onchange=e=>jfSet("br",e.target.value);
@@ -8503,7 +8506,7 @@ function jGovFilter(base, f){ const sel=$("#jr-gov"), w=$("#jr-govw"), any=D.jou
   if(sel){ sel.innerHTML=JGOV.filter(([v])=>!v.includes(":") || has.has(v.split(":")[0]) || v===f.gov).map(([v,t])=>{ const n=v?base.filter(j=>jGovOk(j,v)).length:0; return `<option value="${v}"${v===(f.gov||"")?" selected":""}>${t}${v?" · "+n:""}</option>`; }).join(""); }
   if(w) w.hidden=false; return f.gov ? base.filter(j=>jGovOk(j,f.gov)) : base; }
 $("#jr-gov").onchange=e=>jfSet("gov",e.target.value);
-function govLateShow(){ const f=JF(); f.gov="late"; f.per="all"; f.from=f.to=""; saveLocal(); if(curTab!=="journal") goTab("journal"); else renderJournal(); }
+function govLateShow(){ const f=JF(); f.gov="late"; f.gs=JF_SID; f.gper=1; f.per="all"; f.from=f.to=""; saveLocal(); if(curTab!=="journal") goTab("journal"); else renderJournal(); }
 $("#jr-gl").onclick=()=>{ const f=JF(); if(f.gov==="late"){ jfSet("gov",""); return; } govLateShow(); };
 /* уведомление один раз в день (на устройстве), если есть не отправленные дольше дня */
 function govLateTick(){ try{ if(!govLateOn() || !D.journal || !D.journal.length) return; const L=govLateAll(), u=curUser(), k="frudom-govlate:"+u, t=todayISO();
