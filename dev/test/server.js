@@ -5,7 +5,7 @@ const bkFile=b=>({getId:()=>b.id,getName:()=>b.name,getDateCreated:()=>b.at,getS
 const FAKE_PDF=(()=>{ const o=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>'];
   let t='%PDF-1.4\n'; const off=[]; o.forEach((x,i)=>{ off.push(t.length); t+=(i+1)+' 0 obj\n'+x+'\nendobj\n'; });
   const xr=t.length; t+='xref\n0 '+(o.length+1)+'\n0000000000 65535 f \n'+off.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+(o.length+1)+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF\n'; return Buffer.from(t,'latin1'); })();
-const mkFolder=()=>({getId:()=>'fold1',isTrashed:()=>false,getUrl:()=>'https://drive/folder',getFiles:()=>{ const L=backups.slice(); let i=0; return {hasNext:()=>i<L.length, next:()=>bkFile(L[i++])}; },createFile:b=>{ const id='f'+(++fileN); files[id]=b; return {getId:()=>id, setTrashed:()=>{ delete files[id]; }}; },
+const mkFolder=()=>({getId:()=>'fold1',isTrashed:()=>false,getUrl:()=>'https://drive/folder',getFiles:()=>{ const L=backups.slice(); let i=0; return {hasNext:()=>i<L.length, next:()=>bkFile(L[i++])}; },createFile:(b,c,mt)=>{ const id='f'+(++fileN); if(typeof b==='string'){ const nm=b; b={name:nm, getDataAsString:()=>String(c), getBytes:()=>Buffer.from(String(c)), getContentType:()=>mt}; } files[id]=b; return {getId:()=>id, setTrashed:()=>{ delete files[id]; }}; },
   getFilesByName:n=>{ const L=Object.keys(files).filter(k=>files[k]&&files[k].name===n); let i=0; return {hasNext:()=>i<L.length, next:()=>{ const id=L[i++]; return {getId:()=>id}; }}; }});
 function mkSheet(name){ const data=[]; const sh={name,data,
   getLastRow:()=>{ let n=data.length; while(n>0 && (!data[n-1]||data[n-1].every(v=>v===''||v==null))) n--; return n; },
@@ -60,7 +60,7 @@ const ctx={ SpreadsheetApp:{getActive:()=>ss}, LockService:{getScriptLock:()=>({
     if(/functions\.yandexcloud\.net/.test(url)){ const px=(ctx.__tb||{}).proxy||{}, k=((o&&o.headers)||{})['X-Proxy-Key'];
       if(!px.key) return {getResponseCode:()=>404,getContentText:()=>'not found'};
       if(k!==px.key) return {getResponseCode:()=>403,getContentText:()=>'{"error":"wrong secret"}'};
-      const b=JSON.parse(o.payload||'{}'); if(b.path==='/ping') return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(ctx.__mail?{ok:true,proxy:2,mail:1}:{ok:true,proxy:1})};
+      const b=JSON.parse(o.payload||'{}'); if(b.path==='/ping') return {getResponseCode:()=>200,getContentText:()=>JSON.stringify(ctx.__mail?{ok:true,proxy:2,mail:ctx.__mail.pxv||1}:{ok:true,proxy:1})};
       if(/^\/mail\//.test(b.path)){ const R=x=>({getResponseCode:()=>200,getContentText:()=>JSON.stringify(x)});   /* тестовая почта: ctx.__mail = {boxes:{логин:{pass, uidv, msgs:[письма как отдаёт посредник]}}, sent:[]} */
         if(!ctx.__mail) return {getResponseCode:()=>400,getContentText:()=>'{"error":"path not allowed"}'};
         const a=b.acc||{}, B=ctx.__mail.boxes[a.user]; if(!B||B.pass!==a.pass) return R(b.path==='/mail/test'?{imap:'ящик не пустил: Invalid credentials — проверьте логин и пароль для внешних приложений', smtp:'сервер отправки не пустил'}:{error:'ящик не пустил: Invalid credentials'});
@@ -68,7 +68,8 @@ const ctx={ SpreadsheetApp:{getActive:()=>ss}, LockService:{getScriptLock:()=>({
         if(b.path==='/mail/fetch'){ const since=String(b.uidv)===String(B.uidv)?(+b.since||0):0, L=B.msgs.filter(m=>m.uid>since).sort((x,y)=>x.uid-y.uid), take=L.slice(0, b.max||15);
           return R({uidv:B.uidv, last:take.length?take[take.length-1].uid:since, more:L.length>take.length, msgs:JSON.parse(JSON.stringify(take)).map(m=>{ m.atts=(m.atts||[]).map(x=>{ if(x.big){ delete x.data; } return x; }); return m; })}); }
         if(b.path==='/mail/att'){ const m=B.msgs.find(x=>x.uid===+b.uid), x=m&&m.atts[+b.idx||0]; if(!x) return R({error:'вложение не найдено'}); if(b.part){ const buf=Buffer.from(x.data,'base64'), P=+(ctx.__mailPart||2400000), off=+b.off||0, ch=buf.subarray(off,off+P); B.attCalls=(B.attCalls||0)+1; return R({name:x.name,mime:x.mime,size:buf.length,off,n:ch.length,data:ch.toString('base64')}); } return R({name:x.name,mime:x.mime,size:x.size,data:x.data}); }
-        if(b.path==='/mail/send'){ ctx.__mail.sent.push(b); return R({ok:true, saved:true, msgid:'<t'+ctx.__mail.sent.length+'@test>'}); }
+        if(b.path==='/mail/send'){ for(const x of ((b.msg||{}).atts||[])) if(x.pull){ let d=''; for(let k=0;k<x.pull.n;k++){ const j=ctx.handle_({action:'mailPull', t:x.pull.t, i:x.pull.i, k}); if(!j.ok) return R({error:'pull: '+j.error}); d+=j.data; } x.data=d; x.pulled=1; }
+          ctx.__mail.sent.push(b); return R({ok:true, saved:true, msgid:'<t'+ctx.__mail.sent.length+'@test>'}); }
         return R({error:'?'}); }
       ctx.__pxCalls=(ctx.__pxCalls||0)+1; const r=tbFake(b.path, b.token); return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({code:r.code, body:r.text})}; }
     const fake=process.env.AI_FAKE?fs.readFileSync(process.env.AI_FAKE,'utf8'):'{}'; const key=(o&&o.headers||{})['x-goog-api-key'];
@@ -85,6 +86,8 @@ const ctx={ SpreadsheetApp:{getActive:()=>ss}, LockService:{getScriptLock:()=>({
     const code=/:generateContent$/.test(url)?(key==='bad'?403:200):200, t=code===200?JSON.stringify({candidates:[{content:{parts:[{text:fake}]}}],usageMetadata:{totalTokenCount:1234}}):'{"error":{"message":"API key not valid"}}';
     return {getResponseCode:()=>code, getContentText:()=>t}; } },
   /* папка заказчика с актами: ctx.__dir = {id, name, files:[{id, name, mime, b64, at}]} (тест dev/test/akt-dir.py) */
+  MimeType:{PLAIN_TEXT:'text/plain'},
+  CacheService:{ getScriptCache:()=>({ get:k=>(ctx.__cache||{})[k]??null, put:(k,v)=>{ (ctx.__cache=ctx.__cache||{})[k]=String(v); }, remove:k=>{ if(ctx.__cache) delete ctx.__cache[k]; } }) },
   DriveApp:{ getStorageUsed:()=>5e9, getStorageLimit:()=>15e9, createFolder:n=>mkFolder(), getFolderById:id=>{ const d=ctx.__dir; if(d && id===d.id) return {getId:()=>d.id, getName:()=>d.name, getUrl:()=>'https://drive.google.com/drive/folders/'+d.id, isTrashed:()=>false,
         getFiles:()=>{ const L=d.files.slice(); let i=0; return {hasNext:()=>i<L.length, next:()=>{ const f=L[i++]; return {getId:()=>f.id, getName:()=>f.name, getMimeType:()=>f.mime, getLastUpdated:()=>new Date(f.at||'2026-11-06T10:00:00Z'), getSize:()=>Buffer.from(f.b64,'base64').length, isTrashed:()=>false}; }}; } };
       if(/^DIR/.test(id)) throw new Error('no folder'); return mkFolder(); },

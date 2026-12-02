@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 58;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 59;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -896,6 +896,14 @@ function mailPxRes_(r) {
   if (j.error) throw new Error(j.error);
   return j;
 }
+/* посредник забирает кусок большого вложения: одноразовый ключ живёт 15 минут, только пока идёт отправка письма */
+function mailPull_(p) {
+  const t = String(p.t || '').replace(/[^\w]/g, ''); if (!t) return { ok: false, error: 'no token' };
+  let parts = null; try { parts = JSON.parse(CacheService.getScriptCache().get('mpl_' + t) || 'null'); } catch (e) {}
+  const ids = parts && parts[+p.i]; if (!ids) return { ok: false, error: 'ключ устарел' };
+  const fid = ids[+p.k]; if (!fid) return { ok: false, error: 'нет куска' };
+  return { ok: true, data: DriveApp.getFileById(fid).getBlob().getDataAsString() };
+}
 function mailPx_(path, body) { const q = mailPxReq_(path, body); return mailPxRes_(UrlFetchApp.fetch(q.url, q)); }
 const mailCred_ = a => ({ user: a.user, pass: a.pass, email: a.email, ih: a.ih, ip: +a.ip || 993, sh: a.sh, sp: +a.sp || 465 });
 const mailAddrTxt_ = L => (L || []).map(x => x.n ? x.n + ' <' + x.a + '>' : x.a).join(', ');
@@ -1026,15 +1034,36 @@ function mail_(p, me) {
       } finally { lock.releaseLock(); }
       return { ok: true };
     }
+    if (op === 'up') {   /* кусок большого вложения (Code.gs ≥ 59): сайт шлёт файл кусками по 1,8 МБ, каждый кусок — base64 (длина куска кратна 3 — куски склеиваются строкой) */
+      const uid = String(p.uid || '').replace(/[^\w-]/g, ''), k = +p.k, d = String(p.data || '');
+      if (!uid || !(k >= 0 && k < 60) || !d || d.length > 3.3e6 || /[^A-Za-z0-9+/=]/.test(d)) return { ok: false, error: 'кусок файла не принят' };
+      const dir = mailDir_(), name = 'up_' + uid + '__' + k, it = dir.getFilesByName(name); while (it.hasNext()) it.next().setTrashed(true);
+      dir.createFile(name, d, MimeType.PLAIN_TEXT); return { ok: true };
+    }
     if (op === 'send') {
       const a = mailAcc_().find(y => y.id === String(p.acc || '')); if (!a) return { ok: false, error: 'выберите ящик, с которого отправить' };
       const m = p.msg || {}, to = (Array.isArray(m.to) ? m.to : []).map(String).filter(Boolean), cc = (Array.isArray(m.cc) ? m.cc : []).map(String).filter(Boolean);
       if (!to.length) return { ok: false, error: 'укажите, кому отправить' };
-      const atts = (Array.isArray(m.atts) ? m.atts : []).filter(x => x && x.data); if (atts.reduce((s, x) => s + String(x.data).length, 0) > 3.2e6) return { ok: false, error: 'вложения больше 2,3 МБ — отправьте их из обычной почты' };
-      const msg = { to: to, cc: cc, subject: String(m.subject || '').slice(0, 300), text: String(m.text || '').slice(0, 100000), fromName: a.name || '', inReply: String(m.inReply || ''), refs: String(m.refs || ''), atts: atts.map(x => ({ name: String(x.name || 'file'), mime: String(x.mime || ''), data: String(x.data) })) };
-      const j = mailPx_('/mail/send', { acc: Object.assign(mailCred_(a), { fromName: a.name || '' }), msg: msg });
-      const id = 'sent:' + Utilities.getUuid(), dir = mailDir_(), A = [];
-      msg.atts.forEach((x, i) => { const o = { n: x.name, m: x.mime, s: Math.round(x.data.length * 0.75) }; try { o.f = dir.createFile(Utilities.newBlob(Utilities.base64Decode(x.data), x.mime || 'application/octet-stream', id.replace(/:/g, '_') + '__' + i + '__' + x.name)).getId(); } catch (e) {} A.push(o); });
+      const atts = (Array.isArray(m.atts) ? m.atts : []).filter(x => x && (x.data || x.up));
+      if (atts.filter(x => x.data).reduce((s, x) => s + String(x.data).length, 0) > 3.2e6) return { ok: false, error: 'вложения больше 2,3 МБ — обновите страницу сайта (новая версия отправляет большие файлы кусками)' };
+      /* большие вложения (Code.gs ≥ 59): сайт заранее загрузил их кусками (op 'up'), посредник сам забирает куски отсюда (action mailPull) — так нет ограничения 3,5 МБ на запрос к функции */
+      const dir = mailDir_(), parts = [];
+      atts.forEach(x => { if (!x.up) return; const uid = String(x.up).replace(/[^\w-]/g, ''), n = Math.min(+x.n || 0, 60), ids = [];
+        for (let k = 0; k < n; k++) { const it = dir.getFilesByName('up_' + uid + '__' + k); if (!it.hasNext()) throw new Error('файл «' + (x.name || '') + '» загрузился не полностью — отправьте ещё раз'); ids.push(it.next().getId()); }
+        parts.push(ids); x.pi = parts.length - 1; });
+      let tok = '';
+      if (parts.length) { let pg = {}; try { pg = mailPx_('/ping', {}); } catch (e) {}
+        if (!(+pg.mail >= 4)) return { ok: false, error: 'oldproxy4' };
+        tok = Utilities.getUuid().replace(/-/g, ''); CacheService.getScriptCache().put('mpl_' + tok, JSON.stringify(parts), 900); }
+      const msg = { to: to, cc: cc, subject: String(m.subject || '').slice(0, 300), text: String(m.text || '').slice(0, 100000), fromName: a.name || '', inReply: String(m.inReply || ''), refs: String(m.refs || ''),
+        atts: atts.map(x => x.up ? { name: String(x.name || 'file'), mime: String(x.mime || ''), pull: { t: tok, i: x.pi, n: parts[x.pi].length } } : { name: String(x.name || 'file'), mime: String(x.mime || ''), data: String(x.data) }) };
+      let j; try { j = mailPx_('/mail/send', { acc: Object.assign(mailCred_(a), { fromName: a.name || '' }), msg: msg }); } finally { if (tok) try { CacheService.getScriptCache().remove('mpl_' + tok); } catch (e) {} }
+      const id = 'sent:' + Utilities.getUuid(), A = [];
+      msg.atts.forEach((x, i) => { const fn = id.replace(/:/g, '_') + '__' + i + '__' + x.name;
+        if (x.pull) { const ids = parts[x.pull.i]; let b64 = ''; ids.forEach(fid => { try { b64 += DriveApp.getFileById(fid).getBlob().getDataAsString(); } catch (e) {} });
+          const o = { n: x.name, m: x.mime, s: Math.round(b64.length * 0.75) }; try { o.f = dir.createFile(Utilities.newBlob(Utilities.base64Decode(b64), x.mime || 'application/octet-stream', fn)).getId(); } catch (e) {}
+          ids.forEach(fid => { try { DriveApp.getFileById(fid).setTrashed(true); } catch (e) {} }); A.push(o); return; }
+        const o = { n: x.name, m: x.mime, s: Math.round(x.data.length * 0.75) }; try { o.f = dir.createFile(Utilities.newBlob(Utilities.base64Decode(x.data), x.mime || 'application/octet-stream', fn)).getId(); } catch (e) {} A.push(o); });
       let body = ''; try { body = dir.createFile(Utilities.newBlob(JSON.stringify({ text: msg.text, html: '' }), 'application/json', id.replace(/:/g, '_') + '__body.json')).getId(); } catch (e) {}
       const now = new Date().toISOString(), rows = [{ id: id, acc: a.id, box: a.email, uid: '', date: now, fromName: a.name || me.name, from: a.email, to: to.join(', '), cc: cc.join(', '), subject: msg.subject,
         snippet: msg.text.replace(/\s+/g, ' ').trim().slice(0, 600), attsText: A.map(x => x.n).join(', '), atts: JSON.stringify(A), body: body, msgid: j.msgid || '', refs: msg.refs, inrep: msg.inReply, dir: 'sent', read: '1', ans: '', order: '', by: me.name, at: now }];
@@ -1171,6 +1200,7 @@ function status_(p, me) {
 }
 function handle_(p) {
   if (typeof USERS === 'undefined') return { ok: false, error: 'в Apps Script нет файла «Пароли» — создайте его по инструкции (dev/Passwords.template.gs)' };
+  if (p.action === 'mailPull') return mailPull_(p);   // посредник забирает большое вложение письма по одноразовому ключу (Code.gs ≥ 59), без пароля пользователя
   const me = auth_(p);
   if (!me) return { ok: false, error: 'auth' };
   if (/^backup(Tick|List|Now)$/.test(p.action || '')) return backup_(p, me);   // без общей блокировки: копия таблицы делается несколько секунд

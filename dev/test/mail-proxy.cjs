@@ -40,7 +40,7 @@ const smtp=tls.createServer({key,cert},s=>{ s.write('220 test smtp\r\n'); let bu
 const call=async(p)=>{ const r=await P.handler({headers:{'X-Proxy-Key':process.env.SECRET}, body:JSON.stringify(p)}); return JSON.parse(r.body); };
 (async()=>{ await new Promise(r=>imap.listen(0,r)); await new Promise(r=>smtp.listen(0,r));
   const acc={user:'user@test', pass:'app-pass', email:'user@test', ih:'localhost', ip:imap.address().port, sh:'localhost', sp:smtp.address().port};
-  const pg=await call({path:'/ping'}); ok(pg.proxy===2 && pg.mail===3, 'ping: новая версия посредника с почтой');
+  const pg=await call({path:'/ping'}); ok(pg.proxy===2 && pg.mail===4, 'ping: новая версия посредника с почтой');
   const t=await call({path:'/mail/test', acc}); ok(t.imap==='ok' && t.smtp==='ok' && t.uidv===777, 'вход в IMAP и SMTP '+JSON.stringify(t));
   const bad=await call({path:'/mail/test', acc:Object.assign({},acc,{pass:'wrong'})}); ok(/не пустил/.test(bad.imap) && /не пустил/.test(bad.smtp), 'неверный пароль — понятная ошибка: '+bad.imap+' / '+bad.smtp);
   const f=await call({path:'/mail/fetch', acc, since:0, days:3650}); ok(f.msgs && f.msgs.length===2 && f.last===9 && f.uidv===777, 'первая загрузка: 2 письма, последний UID 9');
@@ -70,6 +70,13 @@ const call=async(p)=>{ const r=await P.handler({headers:{'X-Proxy-Key':process.e
   const back=T.mimeMsg(Buffer.from(raw,'latin1')); ok(back.subject==='Re: Заявка' && back.text==='Здравствуйте!\n.точка в начале строки\nПринято.' && back.atts[0].name==='счёт.pdf' && back.from.n==='Фруктовый Дом', 'отправленное письмо читается обратно (тема, текст с точкой, вложение, имя)');
   ok(BOX.appended[0] && BOX.appended[0].box==='&BB4EQgQ,BEAEMAQyBDsENQQ9BD0ESwQ1-' && /In-Reply-To: <m1@msu.ru>/.test(BOX.appended[0].raw.toString('latin1')), 'копия в папке \\Sent с In-Reply-To');
   const ns=await call({path:'/mail/send', acc, msg:{to:[], subject:'x'}}); ok(/получатель/.test(ns.error), 'без получателя — ошибка');
+  /* большие вложения (mail:4): посредник сам забирает куски из таблицы (action mailPull) */
+  { const big=require('crypto').randomBytes(5*1048576+7), CH=1800000, parts=[]; for(let i=0;i<big.length;i+=CH) parts.push(big.subarray(i,i+CH).toString('base64'));
+    let asks=0; T.PULL.req=async b=>{ const q=JSON.parse(b); asks++; if(q.action!=='mailPull'||q.t!=='tok1') return {body:Buffer.from('{"ok":false,"error":"x"}')}; if(asks===2) throw new Error('сбой сети'); return {body:Buffer.from(JSON.stringify({ok:true, data:parts[q.k]}))}; };
+    const n0=BOX.sent.length, r=await call({path:'/mail/send', acc, msg:{to:['buh@msu.ru'], subject:'Акт', text:'x', atts:[{name:'Акт.pdf', mime:'application/pdf', pull:{t:'tok1', i:0, n:parts.length}}]}});
+    const m=BOX.sent[n0]&&T.mimeMsg(Buffer.from(BOX.sent[n0].raw,'latin1')), a=m&&m.atts[0];
+    ok(r.ok && a && a.name==='Акт.pdf' && Buffer.compare(a.buf, big)===0, 'большое вложение: посредник забрал '+parts.length+' кусков (один сбой — повтор), файл байт в байт');
+    const pg=await call({path:'/ping'}); ok(pg.mail===4, 'ping: mail 4'); }
   const nx=await P.handler({headers:{'X-Proxy-Key':'bad'}, body:'{}'}); ok(nx.statusCode===403, 'чужой секрет — 403');
   imap.close(); smtp.close(); console.log('ИТОГ:', fails?fails+' ошибок':'ошибок нет'); process.exit(fails?1:0);
 })().catch(e=>{ console.log('FAIL', e); process.exit(1); });
