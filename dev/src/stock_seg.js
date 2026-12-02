@@ -39,6 +39,9 @@ const skExp = b => (skRoot(b)||b).exp||"";
 const skLkP = e => String(e||"").split("@")[0], skLkC = e => String(e||"").split("@")[1]||"";
 const skLkKey = (pid, cid) => cid ? pid+"@"+cid : pid;
 const skLkSrv = () => (D.srvVer||0)>=43;
+/* «взяли со склада по факту» — может отличаться от количества в накладной (Code.gs ≥ 60: f в строке и операция lineFact) */
+const skFactSrv = () => (D.srvVer||0)>=60;
+const skFq = s => { const v=skNum(s&&s.f); return isFinite(v)&&v>0 ? r3(v) : 0; };
 const skItemOf = (pid, cid) => { const X=skIdx(); if(cid){ const c=X.item[X.link[pid+"@"+cid]]; if(c) return c; }
   const g=X.item[X.link[pid]]; if(g || cid!==undefined) return g||null; return X.S.items.find(i=>(i._links||[]).includes(pid))||null; };
 /* заказчик накладной по её ID (для строк, где передан только ID документа) */
@@ -104,7 +107,7 @@ function skQPcs(itemId, unit, q){ if(!(q>0) || !itemId) return ""; const ok=x=>!
 const skFreeU = (itemId, unit) => { const u=skUnitsOf(itemId).find(o=>skK(o.unit)===skK(unit)); return u?u.free:0; };
 /* строка накладной: сколько нужно со склада, в резерве, отгружено, нехватка (так же считает сервер) */
 function skLineInfo(docId, l, unit, cid){
-  const src=l.stk||{}, qty=r3(+l.qty||0), req = src.m==="s" ? qty : src.m==="x" ? Math.min(qty, Math.max(0,r3(+src.q||0))) : 0;
+  const src=l.stk||{}, qty=r3(+l.qty||0), fq=r3(+String(src.f||"").replace(",",".")||0), req = !src.m ? 0 : fq>0 ? fq : src.m==="s" ? qty : Math.min(qty, Math.max(0,r3(+src.q||0)));
   const X=skIdx(), lid=l.lid||"", d=X.done[docId+"|"+lid]||{shipped:0,closed:0,ret:0,direct:0,cost:0,retCost:0}, res=X.resL[docId+"|"+lid]||0;
   const need=r3(Math.max(0, req-d.shipped-d.closed));
   return {req, qty, res, need, short:r3(Math.max(0,need-res)), shipped:d.shipped, closed:d.closed, ret:d.ret, direct:d.direct, cost:d.cost, retCost:d.retCost, noCost:d.noCost, item:skItemOf(l.productId, cid!==undefined?cid:skDocCid(docId)), unit, m:src.m||""}; }
@@ -862,7 +865,7 @@ function skLineCost(j, l){ if(!SK_READY || !l.stk || !l.stk.m) return null;
   const X=skIdx(); let est=0, unk=!!si.noCost;
   X.S.res.filter(r=>r.docId===j.id && r.lineId===l.lid).forEach(r=>{ const b=X.batch[r.batchId]; if(!b || b.price===""||b.price==null) unk=true; else est+=(+r.qty)*(+b.price); });
   const actual=si.cost-si.retCost, prelim = si.need>0 || unk;
-  return {stockQ:si.req, directQ:r3(Math.max(0,l.qty-si.req)), stockCost:r2(actual+est), short:si.short, prelim, shipped:si.shipped, pd:l.stk.pd!=null&&l.stk.pd!==""?+l.stk.pd:null}; }
+  return {stockQ:si.req, directQ:l.stk.m==="s"?0:r3(Math.max(0,l.qty-Math.min(l.qty,Math.max(0,r3(+l.stk.q||0))))), stockCost:r2(actual+est), short:si.short, prelim, shipped:si.shipped, pd:l.stk.pd!=null&&l.stk.pd!==""?+l.stk.pd:null}; }
 /* единицы для товара в документе: стандартные (с кодом ОКЕИ) + добавленные на складе */
 function skDocUnits(cur){ const L=Object.keys(UNITS); (SK_READY?skIdx().units:[]).forEach(u=>{ if(!L.some(x=>skK(x)===skK(u))) L.push(u); }); if(cur && !L.some(x=>skK(x)===skK(cur))) L.push(cur); return L; }
 async function skNewUnit(){ const u=skN(prompt("Новая единица измерения (например, «мешок»):")||""); if(!u) return null;
@@ -1256,7 +1259,7 @@ const dzKey = l => l.lid || ("p:"+l.pid);
 const dzOn = () => SK_READY && skSrv!==false && skCan() && !!SK;
 function dzInit(j){ const k=calc(j.snap.dr, j.snap); DZ={doc:j.id, s:{}, ship:true, v:null};
   if(!dzOn()) return; const cid=j.snap.dr.customerId||""; k.lines.forEach(l=>{ const it=skItemOf(l.pid, cid), st=l.stk||{}, q=st.m==="x"?String(st.q||"").replace(".",","):"";
-    DZ.s[dzKey(l)]={m:st.m||"", q, itemId:it?it.id:"", m0:st.m||"", q0:q, it0:it?it.id:"", pd0:st.pd!=null&&st.pd!==""?String(st.pd):""}; }); }
+    const f=st.m==="s"&&st.f?String(st.f).replace(".",","):""; DZ.s[dzKey(l)]={m:st.m||"", q, f, f0:f, itemId:it?it.id:"", m0:st.m||"", q0:q, it0:it?it.id:"", pd0:st.pd!=null&&st.pd!==""?String(st.pd):""}; }); }
 function dzSt(j, l){ return DZ && DZ.doc===j.id ? DZ.s[dzKey(l)] : null; }
 /* сохранённое состояние строки на складе: сколько уже уехало со склада */
 function dzDone(j, l){ const si=skLineInfo(j.id, {productId:l.pid, qty:l.qty, lid:l.lid, stk:l.stk}, l.unit, j.snap.dr.customerId||""); return si; }
@@ -1269,7 +1272,7 @@ function dzEst(j, l, itemId, q){ const X=skIdx(), own={}; X.S.res.forEach(r=>{ i
   const unitOk=(X.byItem[itemId]||[]).some(b=>!b.cancel && skK(b.unit)===skK(l.unit));
   return {got, short:r3(left), cost:r2(cost), unk, avail, unitOk}; }
 /* сколько по строке берётся со склада по выбору в блоке */
-function dzQ(l, s){ if(!s||!s.m) return 0; if(s.m==="s") return r3(+l.qty||0); const v=skNum(s.q); return isFinite(v)&&v>0 ? r3(Math.min(+l.qty||0, v)) : 0; }
+function dzQ(l, s){ if(!s||!s.m) return 0; if(s.m==="s") return skFq(s)||r3(+l.qty||0); const v=skNum(s.q); return isFinite(v)&&v>0 ? r3(Math.min(+l.qty||0, v)) : 0; }
 /* себестоимость строки для живого расчёта: {cost|null, prelim} или null, если склад не участвует */
 function dzCost(j, l, priceVal){ const s=dzSt(j,l); if(!s) return null; const lk=dzLocked(j,l);
   if(lk){ const sk=skLineCost(j, l); if(!sk) return null; const dq=sk.directQ; if(dq>0 && priceVal==null) return {cost:null, stock:sk.stockCost};
@@ -1341,12 +1344,13 @@ document.addEventListener("click", async e=>{ const b=e.target.closest&&e.target
 function dzSrcHtml(j, l){ if(!dzOn() || !DZ || DZ.doc!==j.id) return ""; const s=dzSt(j,l); if(!s) return ""; const X=skIdx(); if(!X.S.items.length && !s.m0) return "";
   const k=esc(dzKey(l)), u=esc(l.unit||""), lk=dzLocked(j,l);
   if(lk){ const sk=skLineCost(j,l)||{}, sq=lk.req||0;
-    return `<div class="dzsk lock" data-k="${k}">${skIcon}<span>Со склада отгружено <b>${skQf(r3(lk.shipped-lk.ret),l.unit)}</b>${sq>lk.shipped-lk.ret+0.0005?` из ${skQf(sq,l.unit)}`:""}${sk.stockCost!=null?` · себестоимость <b>${fm(sk.stockCost)} ₽</b>`:""}${s.m0==="x"?` · остальное (${skQf(r3((+l.qty||0)-sq),l.unit)}) — по цене справа`:""}<small>Изменить — через «Возврат» в блоке «Склад» выше.</small></span></div>`; }
+    return `<div class="dzsk lock" data-k="${k}">${skIcon}<span>Со склада отгружено <b>${skQf(r3(lk.shipped-lk.ret),l.unit)}</b>${sq>lk.shipped-lk.ret+0.0005?` из ${skQf(sq,l.unit)}`:""}${sk.stockCost!=null?` · себестоимость <b>${fm(sk.stockCost)} ₽</b>`:""}${s.m0==="x"?` · остальное (${skQf(r3((+l.qty||0)-sq),l.unit)}) — по цене справа`:""}${skFactSrv()?"":`<small>Изменить — через «Возврат» в блоке «Склад» выше.</small>`}</span>${skFactSrv()?dzFactHtml(j,l,s,lk):""}</div>`; }
   const b=(m,t)=>`<button type="button" class="${s.m===m?"on":""}" data-dzm="${m}" data-k="${k}" aria-pressed="${s.m===m}">${t}</button>`;
   let det="";
   if(s.m){ const it=s.itemId?X.item[s.itemId]:null, sq=dzQ(l,s);
     const pick = !s.it0 || skLkSrv() ? skPickHtml("dz", k, l, s.itemId, {s, cid:j.snap.dr.customerId||"", pid:l.pid}) : "";
-    const qf = s.m==="x" ? `<label class="dzpq"><small>Со склада, ${u}</small><input class="dzq" data-k="${k}" inputmode="decimal" value="${esc(s.q)}" placeholder="из ${esc(nq3(l.qty))}"></label>` : "";
+    const qf = s.m==="x" ? `<label class="dzpq"><small>Со склада, ${u}</small><input class="dzq" data-k="${k}" inputmode="decimal" value="${esc(s.q)}" placeholder="из ${esc(nq3(l.qty))}"></label>`
+      : s.m==="s" && skFactSrv() ? `<label class="dzpq dzfq"><small>Взяли со склада по факту, ${u}</small><input class="dzf" data-k="${k}" inputmode="decimal" value="${esc(s.f||"")}" placeholder="${esc(nq3(l.qty))} — как в накладной"></label>` : "";
     let info="";
     if(!it) info=`<span class="miss">Выберите, какой товар взяли со склада.</span>`;
     else { const e=dzEst(j,l,it.id,sq||0);
@@ -1356,10 +1360,24 @@ function dzSrcHtml(j, l){ if(!dzOn() || !DZ || DZ.doc!==j.id) return ""; const s
       else info=`<span>«${esc(it.name)}»: ${skQi(sq,l.unit,it.id)} со склада · себестоимость ${e.unk?`<span class="miss">у партии нет цены</span>`:`<b>${fm(e.cost)} ₽</b> (${fm(r2(e.cost/sq))} ₽/${u})`}${s.m==="x"?` · от Саида ${skQf(r3((+l.qty||0)-sq),l.unit)} — цена справа`:""}</span>`; }
     det=`<div class="dzskd">${pick}${qf}<div class="dzinf">${info}</div></div>`; }
   return `<div class="dzsk" data-k="${k}"><div class="dzseg" role="group" aria-label="Откуда товар">${b("","Закупка")}${b("s","Со склада")}${b("x",`Часть<span class="dzlong"> со склада</span>`)}</div>${det}</div>`; }
+/* уже списанная строка: «По факту со склада» — можно поправить, сколько на самом деле взяли (больше — допишется отгрузка, меньше — вернётся в те же партии) */
+function dzFactHtml(j, l, s, lk){ const net=r3(lk.shipped-lk.ret), k=esc(dzKey(l)), u=esc(l.unit||""), v=s.fq!=null?s.fq:String(net).replace(".",","), d=r3(skNum(v)-net), ok=isFinite(d)&&Math.abs(d)>=0.0005;
+  const it=lk.item, e=ok&&d>0&&it?dzEst(j,l,it.id,d):null;
+  const hint=!ok?`<small class="muted">в накладной ${skQf(+l.qty||0,l.unit)}${Math.abs(net-(+l.qty||0))>0.0005?` · по факту отличается на ${skQf(r3(Math.abs(net-(+l.qty||0))),l.unit)}`:""}</small>`
+    : d>0 ? (e&&e.short>0?`<small class="miss">свободно на складе только ${skQf(e.avail,l.unit)}</small>`:`<small class="dzfd">спишется ещё ${skQf(d,l.unit)}${e&&!e.unk?` · +${fm(e.cost)} ₽ себестоимости`:""} — после «Сохранить закупку»</small>`)
+    : `<small class="dzfd">вернётся на склад ${skQf(-d,l.unit)} — после «Сохранить закупку»</small>`;
+  return `<div class="dzfrow"><label class="dzpq dzfq lk"><small>По факту взяли со склада, ${u}</small><input class="dzff" data-k="${k}" inputmode="decimal" value="${esc(v)}"></label><div class="dzfh">${hint}</div></div>`; }
 /* что поменялось по складу и всё ли можно провести */
 function dzChanges(j){ if(!dzOn() || !DZ || DZ.doc!==j.id) return {list:[]}; const k=calc(j.snap.dr, j.snap), list=[], X=skIdx();
-  for(const l of k.lines){ const s=dzSt(j,l); if(!s || dzLocked(j,l)) continue; const sq=dzQ(l,s);
-    const same = s.m===s.m0 && (s.m!=="x" || r3(skNum(s.q))===r3(skNum(s.q0))) && (!s.m || s.itemId===s.it0);
+  for(const l of k.lines){ const s=dzSt(j,l); if(!s) continue;
+    { const lk=dzLocked(j,l); if(lk){ if(s.fq==null || !skFactSrv()) continue; const v=skNum(s.fq), net=r3(lk.shipped-lk.ret);
+      if(!(isFinite(v)&&v>=0)) return {err:"«"+l.name+"»: по факту со склада — впишите число"};
+      if(Math.abs(r3(v)-net)<0.0005) continue; if(skK(l.unit)==="шт" && Math.round(v)!==v) return {err:"«"+l.name+"»: штуки — только целым числом"};
+      if(v>net){ const it=lk.item, e=it?dzEst(j,l,it.id,r3(v-net)):null; if(e && e.short>0) return {err:"«"+l.name+"»: на складе свободно только "+skQf(e.avail,l.unit)+" — не хватает "+skQf(e.short,l.unit)}; }
+      list.push({l, s, fact:r3(v), net}); continue; } }
+    const sq=dzQ(l,s);
+    const same = s.m===s.m0 && (s.m!=="x" || r3(skNum(s.q))===r3(skNum(s.q0))) && (s.m!=="s" || skFq(s)===skFq({f:s.f0})) && (!s.m || s.itemId===s.it0);
+    if(s.m==="s" && String(s.f||"").trim() && !skFq(s)) return {err:"«"+l.name+"»: по факту со склада — больше нуля (или оставьте пустым)"};
     if(same) continue;
     if(s.m){ const it=X.item[s.itemId]; if(!it) return {err:"«"+l.name+"»: выберите товар на складе"};
       if(s.m==="x" && !(sq>0 && sq<(+l.qty||0))) return {err:"«"+l.name+"»: впишите, сколько взяли со склада — больше 0 и меньше "+nq3(l.qty)};
@@ -1378,7 +1396,8 @@ async function dzApply(j, list, ship){
   const lines=clone(j.snap.dr.lines||[]), used=new Set(), what=[];
   list.forEach(c=>{ let i=lines.findIndex((x,n)=>!used.has(n) && c.l.lid && x.lid===c.l.lid); if(i<0) i=lines.findIndex((x,n)=>!used.has(n) && !x.lid && x.productId===c.l.pid); if(i<0) return; used.add(i);
     const x=lines[i]; if(!x.lid) x.lid=uid()+uid(); c.lid=x.lid;
-    if(!c.s.m) delete x.stk; else if(c.s.m==="s") x.stk={m:"s"}; else x.stk={m:"x", q:String(c.sq)};
+    if(c.fact!=null){ x.stk=Object.assign({}, x.stk||{m:c.s.m0||"s"}); if(Math.abs(c.fact-(+x.qty||0))<0.0005 && x.stk.m==="s") delete x.stk.f; else x.stk.f=String(c.fact); what.push(c.l.name+": по факту со склада "+nq3(c.net)+" → "+nq3(c.fact)+" "+c.l.unit); return; }
+    if(!c.s.m) delete x.stk; else if(c.s.m==="s") x.stk=skFq(c.s)&&Math.abs(skFq(c.s)-(+x.qty||0))>0.0005?{m:"s", f:String(skFq(c.s))}:{m:"s"}; else x.stk={m:"x", q:String(c.sq)};
     x.stkSet=1; delete x.stkA;
     what.push(c.l.name+": "+(!c.s.m?"от Саида (не со склада)":c.s.m==="s"?"со склада "+nq3(c.sq)+" "+c.l.unit:"со склада "+nq3(c.sq)+" из "+nq3(c.l.qty)+" "+c.l.unit)); });
   const meta=clone(j.snap.meta||{}); histPush(meta, what);
@@ -1387,14 +1406,15 @@ async function dzApply(j, list, ship){
   if(/на этом устройстве/.test(note||"")) throw new Error("накладная не дошла до таблицы — проверьте связь и сохраните ещё раз");
   const lbl="№ "+j.number+" от "+fd(j.date);
   /* сервер уже пересчитал резерв при сохранении накладной — берём свежие остатки; если резерва нет (старый скрипт / сбой) — просим явно */
-  const j2=D.journal.find(x=>x.id===j.id)||j, ids=new Set(list.filter(c=>c.s.m).map(c=>c.lid));
+  const j2=D.journal.find(x=>x.id===j.id)||j, ids=new Set(list.filter(c=>c.s.m && c.fact==null).map(c=>c.lid));
+  for(const c of list.filter(c=>c.fact!=null)) await skSend("lineFact",{docId:j.id, lineId:c.lid, qty:String(c.fact)},"По факту со склада "+lbl);
   try{ const st=await api({action:"stock", op:"load"}); skApply(st.stock); }catch(e){}
   if(skDocLines(j2).some(x=>ids.has(x.l.lid) && x.short>0) || list.some(c=>!c.s.m)) await skSend("reserve",{docId:j.id},"Резерв "+lbl);
   const L=skDocLines(j2).filter(x=>ids.has(x.l.lid));
   let shipped=[];
   if(ship){ const sl=L.filter(x=>x.res>0).map(x=>({lineId:x.l.lid, qty:String(r3(Math.min(x.res, x.need)))})).filter(x=>+x.qty>0);
     if(sl.length){ await skSend("ship",{docId:j.id, lines:sl},"Отгрузка "+lbl); shipped=sl; } }
-  const short=skDocLines(j2).filter(x=>ids.has(x.l.lid) && x.short>0);
+  const short=skDocLines(j2).filter(x=>ids.has(x.l.lid) && x.short>0); if(list.some(c=>c.fact!=null)) shipped=shipped.concat(list.filter(c=>c.fact!=null));
   return {n:list.length, shipped:shipped.length, short}; }
 /* ---------- строка товара на складе: «История товара» и «Скачать / Загрузить декларацию» ---------- */
 const SKI_HI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>';
@@ -1518,7 +1538,7 @@ function skItemHistHtml(){ const X=skIdx(), it=X.item[SKH.id]; if(!it) return sk
     + (old?`<p class="muted skh-note">Движения старше ${keep} дней по складу показаны в остатках итогом, здесь — только за последние ${keep} дней.</p>`:"")
     + `<div class="dc-acts"><button class="btn" data-skitem="${it.id}">Карточка товара</button><button class="btn pri" data-sk="close">Закрыть</button></div>`; }
 document.addEventListener("keydown", e=>{ const r=e.target; if(!(r.classList&&r.classList.contains("skrow")) || r.tagName==="BUTTON") return; if(e.key==="Enter"||e.key===" "){ e.preventDefault(); skItemCard(r.dataset.skitem); } });
-window.__sk = { send:(op,d,l)=>skSend(op,d,l||op), linkTo:(id,p,c,s)=>skLinkTo(id,p,c,s), item:(p,c)=>skItemOf(p,c), idx:()=>skIdx(), logN:()=>skQ().length+skD().log.length, state:()=>skD(), fact:id=>skFact(id), canCancel:id=>skCanCancel(skIdx().batch[id]), batch:id=>skBatchCard(id), item2:id=>skItemCard(id) };
+window.__sk = { send:(op,d,l)=>skSend(op,d,l||op), linkTo:(id,p,c,s)=>skLinkTo(id,p,c,s), item:(p,c)=>skItemOf(p,c), idx:()=>skIdx(), logN:()=>skQ().length+skD().log.length, state:()=>skD(), fact:id=>skFact(id), canCancel:id=>skCanCancel(skIdx().batch[id]), batch:id=>skBatchCard(id), item2:id=>skItemCard(id), free:id=>skFree(id), lineCost:jid=>{ const j=D.journal.find(x=>x.id===jid); return j?skLineCost(j, calc(j.snap.dr,j.snap).lines[0]):null; } };
 window.__mi = { open: skMultiIn, st: () => SKMI };
 SK_READY=true;
 

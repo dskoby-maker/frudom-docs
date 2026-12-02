@@ -458,6 +458,10 @@
 #fd-app .dc-cm .cma span{color:var(--muted);font-size:12px}
 @media (prefers-reduced-motion: reduce){#fd-app .jcm,#fd-app .dcard .dc-cm.flash{animation:none}#fd-app .dc-cm .cma{transition:none}}
 #fd-app .dcard .dc-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
+/* «По факту взяли со склада» в закупке накладной */
+#fd-app .dzsk .dzfq{display:inline-grid;gap:3px;margin:6px 10px 2px 0;vertical-align:top}#fd-app .dzsk .dzfq input{width:150px;height:36px}
+#fd-app .dcard .dzsk.lock{flex-wrap:wrap}#fd-app .dcard .dzsk.lock>span{flex:1 1 0;min-width:0}#fd-app .dcard .dzsk.lock .dzfrow{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 12px;padding-left:21px}#fd-app .dzsk .dzfq.lk{margin:4px 0 0}#fd-app .dzfh{margin:0 0 9px;font-size:12px}#fd-app .dcard .dzsk.lock .dzfh small{display:inline}#fd-app .dzfh .dzfd{color:#8A5A12;font-weight:600}
+@media (max-width:480px){#fd-app .dzsk .dzfq{display:grid;width:100%}#fd-app .dzsk .dzfq input{width:100%}#fd-app .dcard .dzsk.lock .dzfrow{padding-left:0}}
 /* акт сверки — окно выбора (aks_seg.js) */
 #fd-app dialog.dcard.aksd{width:min(640px,96vw)}
 #fd-app .aksf{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
@@ -9250,7 +9254,8 @@ document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.close
 document.addEventListener("change", e=>{ const el=e.target; if(!el.closest || !el.closest("#dc-zki")) return; const wrap=$("#dc-zk"), j=wrap&&D.journal.find(x=>x.id===wrap.dataset.doc); if(!j||!DZ) return;
   if(el.classList.contains("dzshipc")){ DZ.ship=el.checked; return; } });
 document.addEventListener("input", e=>{ const el=e.target; if(!el.closest || !el.closest("#dc-zki")) return; const wrap=$("#dc-zk"), j=wrap&&D.journal.find(x=>x.id===wrap.dataset.doc); if(!j) return;
-  if(el.classList.contains("dzq")){ const s=DZ&&DZ.s[el.dataset.k]; if(s) s.q=el.value; const l=calc(j.snap.dr, j.snap).lines.find(x=>dzKey(x)===el.dataset.k), inf=el.closest(".dzsk"); if(l&&inf){ const t=document.createElement("div"); t.innerHTML=dzSrcHtml(j,l); const n=t.querySelector(".dzinf"), o=inf.querySelector(".dzinf"); if(n&&o) o.replaceWith(n); } dcZkSum(j, $("#dc-zki")); $("#dc-zkmsg").textContent=""; return; }
+  if(el.classList.contains("dzff")){ const s=DZ&&DZ.s[el.dataset.k]; if(s) s.fq=el.value; const l=calc(j.snap.dr, j.snap).lines.find(x=>dzKey(x)===el.dataset.k), lk=l&&dzLocked(j,l), h=el.closest(".dzsk")&&el.closest(".dzsk").querySelector(".dzfh"); if(l&&lk&&h){ const t=document.createElement("div"); t.innerHTML=dzFactHtml(j,l,s,lk); const n=t.querySelector(".dzfh"); if(n) h.replaceWith(n); } $("#dc-zkmsg").textContent=""; return; }
+  if(el.classList.contains("dzq")||el.classList.contains("dzf")){ const s=DZ&&DZ.s[el.dataset.k]; if(s){ if(el.classList.contains("dzf")) s.f=el.value; else s.q=el.value; } const l=calc(j.snap.dr, j.snap).lines.find(x=>dzKey(x)===el.dataset.k), inf=el.closest(".dzsk"); if(l&&inf){ const t=document.createElement("div"); t.innerHTML=dzSrcHtml(j,l); const n=t.querySelector(".dzinf"), o=inf.querySelector(".dzinf"); if(n&&o) o.replaceWith(n); } dcZkSum(j, $("#dc-zki")); $("#dc-zkmsg").textContent=""; return; }
   if(!(el.classList.contains("dzc")||el.classList.contains("dze"))) return; dcZkSum(j, $("#dc-zki")); $("#dc-zkmsg").textContent=""; });
 document.addEventListener("keydown", e=>{ if(e.key!=="Enter" || !e.target.closest || !e.target.closest("#dc-zki") || e.target.tagName==="SELECT" || e.target.type==="checkbox") return; e.preventDefault(); if(e.target.classList.contains("dzq")){ e.target.blur(); return; } const b=$('#dc-zki [data-zkc="'+(e.target.classList.contains("dzs")?"spread":"save")+'"]'); b&&b.click(); });
 /* ---------- сумма за товар под ценой (накладная и комплект): вписали сумму — цена за единицу считается сама (сумма ÷ куплено),
