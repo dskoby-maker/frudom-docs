@@ -585,7 +585,7 @@ function ozPayCard(k){ const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!per){
   const sT=ozSec("tanya", "Расчёт с Таней", X.F.TL.length?x.tanya:null, X.F.TL.length?X.F.TL.map(p=>tm==="net"?ozTRow(p, X, x.tg):`<div class="ozd-r ozd-c"><span data-ozp="${esc(p.key)}" role="button" tabindex="0"><b>${esc(p.name)}</b><small>${p.q} шт${p.c!=null?" × "+fm(p.c)+" = "+fm(p.cost):" · впишите её цену за 1 шт"}</small></span><input type="text" inputmode="decimal" data-money data-ozc="${esc(p.key)}" value="${p.c==null?"":esc(String(p.c))}" placeholder="её цена" class="${p.miss?"miss":""}"></div>`).join("")
       +(Math.abs(x.tg)>=0.5?line("Её товар", tm==="net"?"Озон перечислил"+(ozTtax()?" − налог":""):"по её цене", x.tanyaG)+line("Доля общих расходов магазина", "её товар — "+ozPN(Math.round(X.tk*1000)/10)+"% выплаты"+(tm==="net"&&ozTtax()?", после налога":""), x.tg):"")
       +line("Отдать Тане", "", x.tanya, "tot")
-      +`<div class="ozpaid">${x.paid?`<span class="ok">✓ Отдал Тане ${fm(+x.paid.s||x.tanya)} ₽ · ${fd(String(x.paid.at||"").slice(0,10))}</span><button type="button" class="btn sm ghost" data-ozpaid="off">Снять отметку</button>`:`<button type="button" class="btn sm pri" data-ozpaid="on"${x.open?" disabled title=\"Неделя ещё идёт\"":""}>Отдал Тане ${fm(x.tanya)} ₽</button>`}<button type="button" class="btn sm ghost" data-oztpdf><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Отчёт для Тани (PDF)</button><button type="button" class="btn sm ghost" data-oz="own">Как считать ›</button></div>`
+      +`<div class="ozpaid">${x.paid?`<span class="ok">✓ Отдал Тане ${fm(+x.paid.s||x.tanya)} ₽ · ${fd(String(x.paid.at||"").slice(0,10))}</span><button type="button" class="btn sm ghost" data-ozpaid="off">Снять отметку</button>`:`<button type="button" class="btn sm pri" data-ozpaid="on"${x.open?" disabled title=\"Неделя ещё идёт\"":""}>Отдал Тане ${fm(x.tanya)} ₽</button>`}<button type="button" class="btn sm ghost" data-oztpdf><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Отчёт для Тани (PDF)</button><button type="button" class="btn sm ghost" data-oztcopy><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Скопировать кратко</button><button type="button" class="btn sm ghost" data-oz="own">Как считать ›</button></div>`
       :`<p class="ozsn">В этой выплате нет продаж товара Тани со склада FBO. <button type="button" class="btn sm ghost" data-oz="own">Отметить товар Тани ›</button></p>`,
     X.F.TL.length?(tm==="net"?"Сколько на самом деле вышло за её товар после комиссий Озона"+(ozTtax()?", налога":"")+" и её доли общих расходов.":"По её цене за 1 шт"+(Math.abs(X.tg)>=0.5?", минус её доля общих расходов.":".")):"");
   const pfv=ozPrefK("ozPf", per.k);
@@ -657,6 +657,24 @@ function ozTRep(x){ const X=x.X, per=x.per, rate=X.A.rate, tr=(+rate*100).toLoca
     ${h2("Как посчитано")}${sum}${row("<b>Тане к выплате</b>", `<b style="font-size:18px;color:#2F6B4F">${fm(x.tanya)} ₽</b>`, "border-top:2px solid #1F2A27;padding-top:9px")}
     ${h2("По каждому товару")}${items}${gen}
     <div data-b style="margin-top:26px;padding-top:12px;border-top:1px solid #E7E4DE;color:#8A8F8B;font-size:11.5px">Суммы — из начислений Озона за ${ozPerName(per)} ${yr}. Озон платит за неделю с понедельника по воскресенье, примерно через месяц. Плюсы — начислено, минусы — удержано Озоном.</div></div>`; }
+/* краткий отчёт для Тани — текстом в буфер (02.12.2026) */
+function ozTShort(x){ const X=x.X, per=x.per, rate=X.A.rate, tr=(+rate*100).toLocaleString("ru-RU")+"%", tm=ozTm(), yr=per.b.slice(0,4), r=v=>fm(v)+" ₽";
+  const L=["Озон · товар Тани за "+ozPerName(per)+" "+yr, ""];
+  X.F.TL.slice().sort((a,b)=>b.net-a.net).forEach(p=>{ const sh=X.ft>0?x.tg*p.net/X.ft:0, tot=tm==="net"?p.cost+sh:p.cost, u=p.q?tot/p.q:0;
+    L.push("• "+p.name+" — "+p.q+" шт: Тане "+r(tot)+(p.q?" ("+r(u)+" за 1 шт"+(p.tc!=null?", себестоимость "+r(p.tc):"")+")":"")); });
+  L.push("");
+  if(tm==="net"){ L.push("Озон перечислил за товар Тани: "+r(X.ft)); L.push("− налог "+tr+": "+r(Math.abs(X.ft*rate))); }
+  else L.push("Товар Тани по её цене: "+r(x.tanyaG));
+  if(Math.abs(x.tg)>=0.005) L.push((x.tg<0?"− ":"+ ")+"доля общих расходов магазина: "+r(Math.abs(x.tg)));
+  L.push("Тане к выплате: "+r(x.tanya));
+  const fact=x.open?null:ozPayFact(per, x.W, new Set());
+  L.push(x.paid?"Отдано "+fd(String(x.paid.at||"").slice(0,10)):x.open?"Неделя ещё идёт":"Озон перечисл"+(fact?"ил "+fd(fact.d||per.pay):"ит ≈ "+fd(per.pay)));
+  return L.join("\n"); }
+function ozTCopy(k, btn){ const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!per) return; const x=ozPay(per); if(!x.X.F.TL.length){ toast("info","В этой выплате нет товара Тани"); return; }
+  const t=ozTShort(x), ok=()=>{ toast("ok","Краткий отчёт скопирован","Вставьте его в сообщение Тане"); if(btn){ btn.classList.add("ok"); setTimeout(()=>btn.classList.remove("ok"),1200); } },
+    old=()=>{ const ta=document.createElement("textarea"); ta.value=t; ta.style.cssText="position:fixed;left:-9999px"; (btn&&btn.closest("dialog")||document.body).appendChild(ta); ta.select(); try{ document.execCommand("copy"); ok(); }catch(e){ toast("err","Не получилось скопировать",""); } ta.remove(); };
+  window.__ozTShort=t;
+  try{ if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(t).then(ok, old); return; } }catch(e){} old(); }
 async function ozTPdf(k, btn){ const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!per) return; const x=ozPay(per); if(!x.X.F.TL.length){ toast("info","В этой выплате нет товара Тани"); return; }
   const txt=btn&&btn.innerHTML; if(btn){ btn.disabled=true; btn.textContent="Готовлю PDF…"; }
   const box=document.createElement("div"); box.style.cssText="position:absolute;left:-20000px;top:0;pointer-events:none";
@@ -711,6 +729,7 @@ function ozDlgClick(e, d){ const t=e.target;
     else { ozPrefSet("ozTpd", k, {s:r2(x.tanya), at:new Date().toISOString(), by:curUser()}); logEv("Прибыль", "Озон: отдал Тане "+fm(x.tanya)+" ₽ за выплату "+ozPerName(per)); toast("ok","Отмечено: отдали Тане "+fm(x.tanya)+" ₽"); }
     ozDraw(); ozPayCard(k); return true; }
   const tp=t.closest("[data-oztpdf]"); if(tp){ if(d._ozpk) ozTPdf(d._ozpk, tp); return true; }
+  if(t.closest("[data-oztcopy]")){ if(d._ozpk) ozTCopy(d._ozpk, t.closest("[data-oztcopy]")); return true; }
   const o=t.closest('[data-oz="own"]'); if(o){ ozOwnOpen(); return true; }
   return false; }
 document.addEventListener("change", e=>{ const t=e.target, d=$("#fd-dcard"); if(!d||!d.contains(t)) return;
