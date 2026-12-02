@@ -19,6 +19,16 @@ function gasReq(url, body, left) {
     if (body != null) req.write(body); req.end();
   });
 }
+/* кусок большого вложения из скрипта таблицы (действие mailPull) — до 4 кусков сразу */
+const PULL = { req: b => gasReq(process.env.GAS_URL || GAS_URL, b, 5) };
+async function pullAtt(pl) {
+  const n = Math.min(+pl.n || 0, 60), out = new Array(n); let k = 0;
+  const one = async i => { let last; for (let t = 0; t < 3; t++) { try { const r = await PULL.req(JSON.stringify({ action: 'mailPull', t: pl.t, i: pl.i, k: i }));
+        const j = JSON.parse(r.body.toString('utf8')); if (j && j.ok && j.data) return j.data; last = new Error((j && j.error) || 'пустой ответ'); } catch (e) { last = e; } }
+      throw new Error('не удалось забрать вложение из таблицы: ' + (last && last.message || '')); };
+  await Promise.all([0, 1, 2, 3].map(async () => { while (k < n) { const i = k++; out[i] = await one(i); } }));
+  return out.join('');
+}
 const ALLOWED = [/^\/api\/v4\/bank-accounts(\?.*)?$/, /^\/api\/v1\/statement\?[\w=&%.:\-+]*$/];
 
 function get(path, token, strict) {
@@ -50,7 +60,7 @@ module.exports.handler = async (event) => {
     } catch (e) { return res(200, { error: 'google: ' + String(e && e.message || e).slice(0, 200) }); }
   }
   if (!process.env.SECRET || key !== process.env.SECRET) return out(403, { error: 'wrong secret' });
-  if (path === '/ping') return out(200, { ok: true, proxy: 2, mail: 3, gas: 1 });
+  if (path === '/ping') return out(200, { ok: true, proxy: 2, mail: 4, gas: 1 });
   if (/^\/mail\//.test(path)) { try { return out(200, await mailOp(path, p)); } catch (e) { return out(200, { error: String(e && e.message || e).slice(0, 300) }); } }
   if (!ALLOWED.some(r => r.test(path))) return out(400, { error: 'path not allowed' });
   try {
@@ -125,9 +135,11 @@ async function mailOp(path, p) {
   if (path === '/mail/send') {
     const m = p.msg || {}, to = [].concat(m.to || [], m.cc || []).map(String).filter(Boolean);
     if (!to.length) throw new Error('не указан получатель');
+    /* большие вложения (mail:4): данные не приходят в запросе (лимит функции 3,5 МБ) — посредник сам забирает куски из скрипта таблицы по одноразовому ключу */
+    for (const x of (m.atts || [])) if (x && x.pull && !x.data) x.data = await pullAtt(x.pull);
     const raw = mimeBuild(Object.assign({ from: a.email || a.user }, m));
     const s = await smtpOpen(a);
-    try { await s.send(a.email || a.user, to, raw); } finally { s.quit().catch(() => {}); }
+    try { if (s.max && raw.length > s.max) throw new Error('письмо ' + (raw.length / 1048576).toFixed(1).replace('.', ',') + ' МБ, а почтовый сервер пропускает не больше ' + Math.floor(s.max / 1048576) + ' МБ — уберите часть вложений'); await s.send(a.email || a.user, to, raw); } finally { s.quit().catch(() => {}); }
     let saved = false; try { const c = await imapOpen(a); try { saved = await c.appendSent(raw); } finally { c.logout().catch(() => {}); } } catch (e) {}
     return { ok: true, saved, msgid: (raw.toString('latin1').match(/^Message-ID: (<[^>]+>)/mi) || [])[1] || '' };
   }
@@ -196,7 +208,8 @@ function smtpOpen(a) {
       const e = await say('EHLO frudom', /^250$/);
       if (/AUTH[ =][^\n]*PLAIN/i.test(e.text)) await say('AUTH PLAIN ' + Buffer.from('\0' + a.user + '\0' + a.pass).toString('base64'), /^235$/);
       else { await say('AUTH LOGIN', /^334$/); await say(Buffer.from(a.user).toString('base64'), /^334$/); await say(Buffer.from(a.pass).toString('base64'), /^235$/); }
-      resolve({
+      const sz = +((e.text.match(/SIZE\s+(\d+)/i) || [])[1] || 0);
+      resolve({ max: sz,
         async send(from, to, raw) { await say('MAIL FROM:<' + from + '>', /^250$/); for (const t of to) await say('RCPT TO:<' + mailAddr(t).a + '>', /^25[01]$/);
           await say('DATA', /^354$/); const body = raw.toString('latin1').replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
           const p = next(); sock.write(Buffer.from(body + (body.endsWith('\r\n') ? '' : '\r\n') + '.\r\n', 'latin1')); const r = await p; if (!/^250$/.test(String(r.code))) throw new Error('SMTP: ' + r.text.slice(0, 200)); },
@@ -271,4 +284,4 @@ function mimeBuild(m) {
     b += '--' + B + '\r\nContent-Type: ' + (x.mime || 'application/octet-stream') + '; name="' + encW(n).replace(/"/g, '') + '"\r\nContent-Disposition: attachment; ' + fn + '\r\nContent-Transfer-Encoding: base64\r\n\r\n' + b64lines(Buffer.from(String(x.data), 'base64')) + '\r\n'; });
   return Buffer.from(b + '--' + B + '--\r\n', 'latin1');
 }
-module.exports._t = { mimeMsg, mimeBuild, imapOpen, smtpOpen, mailOp };
+module.exports._t = { mimeMsg, mimeBuild, imapOpen, smtpOpen, mailOp, PULL };

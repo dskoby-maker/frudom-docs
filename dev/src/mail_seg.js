@@ -13,7 +13,7 @@ const ML_IC={minor:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" 
   pen:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>',
   ai:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9.5l-4.2 1.9L12 16l-1.8-4.6L6 9.5l4.2-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>'};
 /* понятный текст вместо технической ошибки посредника */
-const mlErrTxt = e => { e=String(e||""); return /crashed|JobExecution|ответ 50[234]|out of memory|heap/i.test(e) ? "посредник в Яндекс Облаке не справился — скорее всего, очень большое письмо (например, после переноса старой почты). Обновите код посредника: «⚙ Ящики» → «Посредник» → «Скопировать код», и в Яндекс Облаке поставьте память функции 512 МБ" : e; };
+const mlErrTxt = e => { e=String(e||""); if(e==="oldproxy4") return "код посредника в Яндекс Облаке старый — большие вложения он не отправляет. «⚙ Ящики» → «Скопировать код посредника» → Яндекс Облако → ваша функция → «Редактор» → заменить весь index.js → «Сохранить изменения»"; if(/unknown op/.test(e)) return "скрипт таблицы старый — обновите Code.gs, чтобы уходили большие вложения"; return /crashed|JobExecution|ответ 50[234]|out of memory|heap/i.test(e) ? "посредник в Яндекс Облаке не справился — скорее всего, очень большое письмо (например, после переноса старой почты). Обновите код посредника: «⚙ Ящики» → «Посредник» → «Скопировать код», и в Яндекс Облаке поставьте память функции 512 МБ" : e; };
 const mlAccOf = id => ML.acc.find(a=>a.id===id) || {};
 const mlCol = id => mlAccOf(id).color || ML_COL[Math.max(0, ML.acc.findIndex(a=>a.id===id)) % ML_COL.length];
 /* буква ящика вместо цветной точки (просьба Даниила, 20.11.2026): I — info@frudom.ru, F — frudom.ru@mail.ru, другие — первая буква адреса */
@@ -298,7 +298,7 @@ function mlCompHtml(){ const C=ML.comp; C.k=C.k||Math.random().toString(36).slic
 ${esc(C.text)}</textarea></label>
     <div class="mlcf">${(C.fwdAtts||[]).map(x=>`<label class="mlchip"><input type="checkbox" data-mlfa="${x.i}"${x.on?" checked":""}> ${ML_IC.clip} ${esc(x.n)} <small>${x.s?mlSize(x.s):""}</small></label>`).join("")}
       ${C.files.map((f,i)=>`<span class="mlchip">${ML_IC.clip} ${esc(f.name)} <small>${mlSize(f.size)}</small><button type="button" data-mlfx="${i}" aria-label="Убрать">×</button></span>`).join("")}
-      <label class="btn ghost sm">${ML_IC.clip} Прикрепить файл<input type="file" id="mlc-file" multiple hidden></label>${mlMob()?"":`<span class="mlcdh">или перетащите файлы сюда</span>`}${sum>2.3e6?`<span class="neg" style="font-size:12.5px">вложения больше 2,3 МБ — так не уйдёт</span>`:""}</div>
+      <label class="btn ghost sm">${ML_IC.clip} Прикрепить файл<input type="file" id="mlc-file" multiple hidden></label>${mlMob()?"":`<span class="mlcdh">или перетащите файлы сюда</span>`}${sum>ML_MAX?`<span class="neg" style="font-size:12.5px">вложения ${mlSize(sum)} — почта пропускает не больше 20 МБ, уберите часть файлов</span>`:sum>ML_INL?`<span class="muted" style="font-size:12.5px">всего ${mlSize(sum)} — отправка займёт до минуты</span>`:""}</div>
     <div class="mlcb"><button type="button" class="btn pri" data-ml="send" ${C.busy?"disabled":""}>${C.busy?`<i class="spin"></i>Отправляю…`:"Отправить"}</button><button type="button" class="btn ghost" data-ml="cclose">Отмена</button></div></div>`; }
 function mlCompRead(){ const C=ML.comp; if(!C) return; const form=document.querySelector('.mlcomp[data-ck="'+(C.k||"")+'"]'); if(!form) return;   /* поля именно этого письма (а не прошлого черновика) */
   const ae=document.activeElement; C.foc = ae && form.contains(ae) && ae.id ? {id:ae.id, s:ae.selectionStart, e:ae.selectionEnd, t:ae.scrollTop} : null;
@@ -309,13 +309,28 @@ async function mlSend(){ mlCompRead(); const C=ML.comp, to=mlSplit(C.to), cc=mlS
   if(!to.length){ toast("warn","Укажите, кому отправить",""); $("#mlc-to").focus(); return; } if(bad.length){ toast("warn","Адрес написан неверно", bad.join(", ")); return; }
   if(!C.subject.trim() && !confirm("Отправить письмо без темы?")) return;
   C.busy=true; mlDraw();
-  try{ const atts=[]; for(const f of C.files) atts.push({name:f.name, mime:f.type||"application/octet-stream", data:await mlB64(f)});
-    if(C.fwdFrom){ const r=ML.rows.find(x=>x.id===C.fwdFrom); for(const x of (C.fwdAtts||[]).filter(y=>y.on)){ const f=await mlAttGet(r, x.i); atts.push({name:f.name, mime:f.type, data:await mlB64(f)}); } }
-    if(atts.reduce((s,x)=>s+x.data.length,0)>3.2e6) throw new Error("вложения больше 2,3 МБ — отправьте их из обычной почты");
-    const j=await apiFetch(API_URL,{method:"POST", tmo:120000, body:JSON.stringify({key:pass(), user:curUser(), action:"mail", op:"send", acc:C.acc, reply:C.reply, msg:{to, cc, subject:C.subject, text:C.text, inReply:C.inReply, refs:C.refs, atts}})});
+  try{ const fs=[...C.files];
+    if(C.fwdFrom){ const r=ML.rows.find(x=>x.id===C.fwdFrom); for(const x of (C.fwdAtts||[]).filter(y=>y.on)){ mlSendProg("Беру вложения письма…"); fs.push(await mlAttGet(r, x.i)); } }
+    const tot=fs.reduce((s,f)=>s+(f.size||0),0); if(tot>ML_MAX) throw new Error("вложения "+mlSize(tot)+" — почта пропускает не больше 20 МБ, уберите часть файлов");
+    const atts=[];
+    if(tot<=ML_INL){ for(const f of fs) atts.push({name:f.name, mime:f.type||"application/octet-stream", data:await mlB64(f)}); }
+    else { let done=0; for(const f of fs){ atts.push(await mlUp(f, b=>{ done+=b; mlSendProg("Загружаю вложения… "+Math.min(99,Math.round(done/tot*100))+"%"); })); } mlSendProg("Отправляю…"); }
+    const j=await apiFetch(API_URL,{method:"POST", tmo:tot>ML_INL?240000:120000, body:JSON.stringify({key:pass(), user:curUser(), action:"mail", op:"send", acc:C.acc, reply:C.reply, msg:{to, cc, subject:C.subject, text:C.text, inReply:C.inReply, refs:C.refs, atts}})});
     if(j.row) ML.rows.unshift(j.row); if(C.reply){ const r=ML.rows.find(x=>x.id===C.reply); if(r) r.ans=new Date().toISOString(); }
     ML.comp=null; mlDraw(); toast("ok","Письмо отправлено", to.join(", ")+(j.saved?"":" · копия в «Отправленных» ящика не сохранилась"));
-  }catch(e){ C.busy=false; mlDraw(); toast("err","Письмо не ушло", e.message); } }
+  }catch(e){ C.busy=false; mlDraw(); toast("err","Письмо не ушло", mlErrTxt(e.message)); } }
+/* большие вложения (Code.gs ≥ 59, посредник mail:4): файл уходит в таблицу кусками по 1,8 МБ (каждый запрос меньше 3,5 МБ — проходит и через посредника для сотрудников),
+   письмо потом собирает посредник сам — до 20 МБ вложений, как в обычной почте */
+const ML_UPC=1800000, ML_INL=2300000, ML_MAX=20*1048576;
+function mlSendProg(t){ const b=document.querySelector('.mlcomp [data-ml="send"]'); if(b) b.innerHTML='<i class="spin"></i>'+esc(t); }
+async function mlUp(f, onp){ const uid=Date.now().toString(36)+Math.random().toString(36).slice(2,10), n=Math.max(1,Math.ceil((f.size||0)/ML_UPC));
+  if(n>60) throw new Error("файл «"+f.name+"» слишком большой");
+  for(let k=0;k<n;k++){ const part=f.slice(k*ML_UPC,(k+1)*ML_UPC), data=await mlB64(part); let err=null;
+    for(let t=0;t<3;t++){ try{ await apiFetch(API_URL,{method:"POST", tmo:90000, body:JSON.stringify({key:pass(), user:curUser(), action:"mail", op:"up", uid, k, data})}); err=null; break; }
+      catch(e){ err=e; if(/unknown op|auth/.test(e.message)) break; await new Promise(r=>setTimeout(r,1500*(t+1))); } }
+    if(err) throw new Error(/unknown op/.test(err.message)?"unknown op":"файл «"+f.name+"» не загрузился: "+err.message);
+    onp(part.size||0); }
+  return {name:f.name||"file", mime:f.type||"application/octet-stream", up:uid, n}; }
 /* ---------- настройки ящиков (только Даниил) ---------- */
 function mlSetHtml(){ const E=ML.edit, px=ML.px;
   const pxBox = !ML.proxy ? `<div class="mlpx"><b>Посредник в Яндекс Облаке не подключён</b><p>Google не умеет заходить в почтовые ящики Mail.ru и Timeweb напрямую — письма забирает тот же посредник, что и выписку банка.</p>
@@ -323,7 +338,7 @@ function mlSetHtml(){ const E=ML.edit, px=ML.px;
       <li>Код: кнопка «Скопировать код» → вставить в файл index.js → «Сохранить изменения».</li><li>Ссылку на функцию вставьте сюда и нажмите «Подключить».</li></ol>
       <div class="mlpxf"><label class="f">Ссылка на функцию<input id="mlpx-url" placeholder="https://functions.yandexcloud.net/…" autocomplete="off"></label><label class="f">Секрет<input id="mlpx-sec" value="${esc(typeof bnSecret==="function"?bnSecret():"")}" autocomplete="off"></label></div>
       <div class="row"><button class="btn" type="button" data-ml="pxcopy">Скопировать код</button><button class="btn pri" type="button" data-ml="pxsave">Подключить</button></div></div>`
-    : `<div class="mlpx ok"><b>Посредник подключён</b> <span class="muted">(тот же, что для банка)</span>${px&&px.mail===0?`<p class="neg">Его код старый — он умеет только банк. Обновите: «Скопировать код» → Яндекс Облако → ваша функция → «Редактор» → заменить весь index.js → «Сохранить изменения». Там же поставьте таймаут 60 секунд.</p>`:px&&(px.mail===1||px.mail===2)?`<p class="neg">Код посредника нужно обновить — старая версия не открывает вложения больше 2,5 МБ и падает на очень больших письмах (например, после переноса старой почты). «Скопировать код» → Яндекс Облако → ваша функция → «Редактор» → заменить весь index.js → «Сохранить изменения». Там же в настройках функции поставьте память 512 МБ и таймаут 60 секунд.</p>`:px&&px.mail?`<p class="pos">Код новый — почту забирает.</p>`:`<p class="muted">Проверяю версию…</p>`}
+    : `<div class="mlpx ok"><b>Посредник подключён</b> <span class="muted">(тот же, что для банка)</span>${px&&px.mail===0?`<p class="neg">Его код старый — он умеет только банк. Обновите: «Скопировать код» → Яндекс Облако → ваша функция → «Редактор» → заменить весь index.js → «Сохранить изменения». Там же поставьте таймаут 60 секунд.</p>`:px&&px.mail===3?`<p class="neg">Код посредника нужно обновить, чтобы уходили письма с вложениями больше 2,3 МБ (до 20 МБ). «Скопировать код» → Яндекс Облако → ваша функция → «Редактор» → заменить весь index.js → «Сохранить изменения».</p>`:px&&(px.mail===1||px.mail===2)?`<p class="neg">Код посредника нужно обновить — старая версия не открывает вложения больше 2,5 МБ и падает на очень больших письмах (например, после переноса старой почты). «Скопировать код» → Яндекс Облако → ваша функция → «Редактор» → заменить весь index.js → «Сохранить изменения». Там же в настройках функции поставьте память 512 МБ и таймаут 60 секунд.</p>`:px&&px.mail?`<p class="pos">Код новый — почту забирает.</p>`:`<p class="muted">Проверяю версию…</p>`}
       <div class="row"><button class="btn ghost sm" type="button" data-ml="pxcopy">Скопировать код посредника</button><button class="btn ghost sm" type="button" data-ml="pxcheck">Проверить</button></div></div>`;
   const list=ML.acc.map(a=>`<div class="mlsa" style="--c:${mlCol(a.id)}">${mlBoxI(a.id,"big")}<span><b>${esc(a.email)}</b><small>${esc(a.name||"")} · ${esc(a.ih)} / ${esc(a.sh)} · пароль …${esc(a.tail)}${a.at?" · проверен "+mlFull(a.at):""}</small>${a.err?`<small class="neg">Ошибка: ${esc(mlErrTxt(a.err))}</small>`:""}</span>
       <button class="btn ghost sm" type="button" data-mlae="${a.id}">Изменить</button><button class="btn ghost sm danger" type="button" data-mlad="${a.id}">${E&&E.del===a.id?"Точно отключить?":"Отключить"}</button></div>`).join("");
