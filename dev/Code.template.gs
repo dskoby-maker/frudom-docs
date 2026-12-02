@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 59;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 60;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -1635,7 +1635,8 @@ function stDocLines_(c, row) {
   (sn.dr.lines || []).forEach((l, i) => {
     if (!l.productId || !(+l.qty > 0)) return;
     const lid = String(l.lid || ('i' + i + ':' + l.productId)), src = l.stk || {}, qty = stR3_(+l.qty), unit = stN_(((sn.prods || {})[l.productId] || {}).unit);
-    const req = src.m === 's' ? qty : src.m === 'x' ? Math.min(qty, Math.max(0, stR3_(+src.q || 0))) : 0;
+    const fq = stR3_(+String(src.f || '').replace(',', '.') || 0);   /* f — сколько по факту взяли со склада (Code.gs ≥ 60), может отличаться от количества в накладной */
+    const req = !src.m ? 0 : fq > 0 ? fq : src.m === 's' ? qty : Math.min(qty, Math.max(0, stR3_(+src.q || 0)));
     out.push({ lid: lid, pid: l.productId, itemId: c.link[l.productId + '@' + (sn.dr.customerId || '')] || c.link[l.productId] || '', qty: qty, req: stR3_(req), unit: unit, price: +l.price || 0, name: String(l.name || ((sn.prods || {})[l.productId] || {}).name || ''), m: src.m || '' });
   });
   return { sn: sn, lines: out, arch: arch };
@@ -2101,6 +2102,31 @@ const ST_OPS = {
     if (!any) stErr_('Укажите, сколько отгружено');
     const st = W.smoves.upsert.filter(m => m.type === 'ship'), dr = W.smoves.upsert.filter(m => m.type === 'direct');
     stLog_(W, rid, me, 0, { action: 'Отгрузка', object: lbl + ' — ' + party, after: (st.length ? 'со склада: ' + st.map(m => m.itemName + ' ' + stQ_(-m.qty, m.unit)).join(', ') : '') + (dr.length ? (st.length ? '; ' : '') + 'от Саида: ' + dr.map(m => m.itemName + ' ' + stQ_(m.qty, m.unit)).join(', ') : ''), docId: row.id });
+    return { W: W };
+  },
+  /* сколько со склада по факту ушло по строке (Code.gs ≥ 60): довести списанное до нужного — больше → дописать отгрузку из партий (с самой ранней), меньше → вернуть в те же партии */
+  lineFact: function (d, me, c, rid) {
+    const row = stDocRow_(String(d.docId || '')); if (!row) stErr_('Накладная не найдена в таблице');
+    const D = stDocLines_(c, row); if (D.arch) stErr_('Накладная в архиве');
+    const lid = String(d.lineId || ''), L = D.lines.find(x => x.lid === lid); if (!L) stErr_('Строка накладной не найдена');
+    if (!L.itemId) stErr_('«' + L.name + '» не связан со складским товаром');
+    const q = stR3_(+String(d.qty === '' || d.qty == null ? 'x' : d.qty).replace(',', '.')); if (!(q >= 0) || !isFinite(q)) stErr_('Неверное количество');
+    if (stK_(L.unit) === 'шт' && Math.round(q) !== q) stErr_('Штуки — только целым числом');
+    const at = new Date().toISOString(), W = { smoves: { upsert: [] }, sres: { upsert: [], del: [] } }, lbl = '№ ' + row.number + ' от ' + stD_(row.date), party = (D.sn.c && D.sn.c.name) || row.customerName || '', it = c.item[L.itemId] || {};
+    const ships = c.smoves.filter(m => m.docId === row.id && m.lineId === lid && m.type === 'ship'), byB = {};
+    ships.forEach(m => { const x = byB[m.batchId] = byB[m.batchId] || { out: 0, back: 0, cost: m.cost, at: m.at, unit: m.unit }; x.out += -(+m.qty || 0); });
+    c.smoves.filter(m => m.docId === row.id && m.lineId === lid && m.type === 'ret').forEach(m => { if (byB[m.batchId]) byB[m.batchId].back += +m.qty || 0; });
+    const net = stR3_(Object.keys(byB).reduce((a, k) => a + byB[k].out - byB[k].back, 0)), diff = stR3_(q - net); let n = 0;
+    if (Math.abs(diff) < 0.0005) stErr_('Со склада уже списано ' + stQ_(net, L.unit));
+    if (diff < 0) { let left = -diff;
+      Object.keys(byB).sort((a, b) => String(byB[b].at).localeCompare(String(byB[a].at))).forEach(bid => { if (left <= 0) return; const x = byB[bid], t = stR3_(Math.min(left, x.out - x.back)); if (t <= 0) return; left = stR3_(left - t);
+        W.smoves.upsert.push({ id: rid + ':m' + (n++), at: at, by: me.name, type: 'ret', typeName: ST_TYPES.ret, itemId: L.itemId, itemName: it.name || '', batchId: bid, qty: t, unit: x.unit || L.unit, cost: x.cost, doc: lbl, party: party, docId: row.id, lineId: lid, reason: 'По факту со склада взяли меньше' }); });
+    } else { let left = diff; const uk = stK_(L.unit);
+      c.sbatches.filter(b => b.itemId === L.itemId && !b.cancel && stK_(b.unit) === uk).sort(stBatchSort_).forEach(b => { if (left <= 0) return; const fr = stFree_(c, b.id, row.id), t = stR3_(Math.min(left, Math.max(0, fr))); if (t <= 0) return; left = stR3_(left - t);
+        W.smoves.upsert.push({ id: rid + ':m' + (n++), at: at, by: me.name, type: 'ship', typeName: ST_TYPES.ship, itemId: L.itemId, itemName: it.name || '', batchId: b.id, qty: -t, unit: b.unit || L.unit, cost: b.price, price: String(L.price), doc: lbl, party: party, docId: row.id, lineId: lid }); });
+      if (left > 0.0005) stErr_('На складе свободно меньше — не хватает ' + stQ_(left, L.unit) + ' «' + (it.name || L.name) + '»'); }
+    c.sres.filter(r => r.docId === row.id && r.lineId === lid).forEach(r => W.sres.del.push(r.id));
+    stLog_(W, rid, me, n, { action: 'По факту со склада', object: lbl + ' — ' + (it.name || L.name), before: stQ_(net, L.unit), after: stQ_(q, L.unit), docId: row.id, itemId: L.itemId });
     return { W: W };
   },
   /* закрыть недопоставку (остаток к допоставке) с причиной — резерв этой строки снимается */
