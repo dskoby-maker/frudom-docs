@@ -5259,11 +5259,12 @@ const tabOk = t => { const b=t&&document.querySelector(`#fd-app nav.tabs button[
 function tabFromHash(){ const h=decodeURIComponent(String(location.hash||"").replace(/^#/,"")).toLowerCase(); return SLUG_TAB[h] || (TAB_SLUG[h]?h:""); }
 function tabRemember(t){ if(!TAB_SLUG[t] || !pass()) return; lsSet(LTKEY(), t);
   const want="#"+TAB_SLUG[t]; if(location.hash!==want){ try{ history.replaceState(history.state, "", location.pathname+location.search+want); }catch(e){} } }
+let CAL_TODAY_DONE=false;
 function startTab(){ if(!pass()) return; if(MAILAPP){ showTab("mail"); return; } if(/^#scheta$/i.test(location.hash||"")){ showTab("doc"); setTimeout(()=>{ if(typeof invAll==="function") invAll(); },300); return; }   /* старая ссылка на вкладку «Счета» */
   const h=tabFromHash(), last=lsGet(LTKEY()), t0=START_TAB[curUser()];
   const t = tabOk(h) ? h : tabOk(last) ? last : t0;
   if(!t){ tabRemember(curTab||"doc"); return; }
-  if(t==="calendar" && !tabOk(h)){ const c=CAL(), d=todayISO(); c.sel=d; c.ym=d.slice(0,7); saveLocal(); }   /* календарь при новом открытии — на сегодня */
+  if(!CAL_TODAY_DONE){ CAL_TODAY_DONE=true; const c=CAL(), d=todayISO(); if(c.sel!==d || c.ym!==d.slice(0,7)){ c.sel=d; c.ym=d.slice(0,7); saveLocal(); } }   /* после обновления страницы календарь — всегда на сегодня (и по ссылке #kalendar) */
   showTab(t); }
 window.addEventListener("hashchange", ()=>{ const t=tabFromHash(); if(t && t!==curTab && tabOk(t)) showTab(t); });
 const PDF_URL="https://frudom.ru/pdf", CONTRACTS_URL="https://frudom.ru/contracts";
