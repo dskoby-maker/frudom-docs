@@ -290,7 +290,7 @@ function ozCalc(o){ const [a,b]=o&&o.a?[o.a,o.b]:ozRange(), SCH=o&&o.sch||OZU.sc
     tot+=x.s; byS[x.sid]=(byS[x.sid]||0)+x.s; byD[x.d]=(byD[x.d]||0)+x.s;
     const t=T[x.type]=T[x.type]||{type:x.type, grp:x.grp, s:0, un:0, arts:{}}; t.s+=x.s; if(x.art) t.arts[x.art]=(t.arts[x.art]||0)+x.s; else t.un+=x.s;
     if(rf) return; if(!x.art){ un+=x.s; return; }
-    const key=x.art+(OWN[x.art]&&schOf(x)==="FBO"?"~t":"");   /* товар Тани — только продажи со склада FBO, realFBS всегда ваш */
+    const sc0=schOf(x), key=x.art+((/FBS/.test(sc0)?OWN["R:"+x.art]:OWN[x.art]&&sc0==="FBO")?"~t":"");   /* товар Тани: FBO — ozOwn[артикул], realFBS — ozOwn["R:"+артикул] (03.12.2026) */
     const p=P[key]=P[key]||{key, art:x.art, tanya:key!==x.art, name:nm(x.art), q:0, sales:0, net:0, sch:{}, types:{}, st:{}};
     if(x.type==="Выручка") p.q+=x.q; if(x.grp==="Продажи") p.sales+=x.s; p.net+=x.s; p.types[x.type]=(p.types[x.type]||0)+x.s; p.st[x.sid]=1; const sc=schOf(x); if(sc) p.sch[sc==="FBS"?"RFBS":sc]=1; });
   const rfP=Object.values(P).filter(p=>p.sch.RFBS&&p.sales>0), rfS=rfP.reduce((s,p)=>s+p.sales,0);
@@ -322,7 +322,7 @@ function ozGuard(p, rate){ p.g=null; if(!(p.q>0) || !(p.sales>0)) return;
   g.st=price<g.p0-0.5?"loss":price<g.pt-0.5?"low":"ok"; }
 const ozPN=v=>v==null?"—":v.toLocaleString("ru-RU");
 /* ---- вкладка ---- */
-function renderOzon(){ if(!me().admin) return; const box=$("#oz"); if(!box) return; OZU.v="pay";
+function renderOzon(){ if(!me().admin) return; const box=$("#oz"); if(!box) return; if(OZU.v!=="own") OZU.v="pay";
   if(typeof bnSync==="function" && typeof BNK==="function" && !BNK().ops.length && !OZ.bnTry){ OZ.bnTry=1; bnSync(true).then(()=>{ if(curTab==="ozon") ozDraw(); }).catch(()=>{}); }
   if(!OZ.d){ box.innerHTML=`<div class="ozbusy"><span class="spin"></span> Загружаю…</div>`; ozLoad().then(()=>{ if(curTab==="ozon") renderOzon(); }); return; }
   ozDraw(true); ozPull();
@@ -495,14 +495,14 @@ async function ozKeysOpen(){ if(OZ.keys==null||OZ.kmem){ await ozKeysLoad(); ozD
       catch(x){ b.disabled=false; b.textContent="Подключить"; toast("err","Не получилось подключить", x.message); } } }); }
 /* ---- из чего сложилась выплата: FBO (ваш и Тани) + realFBS + общие расходы магазина (просьба Даниила 25.11.2026: «Пришло на счёт как будто не сходится») ---- */
 function ozParts(R){ const A=ozCalc(Object.assign({}, R||{}, {sch:"all"})), F=ozCalc(Object.assign({}, R||{}, {sch:"FBO"})), RF=ozCalc(Object.assign({}, R||{}, {sch:"RFBS"}));
-  const ft=F.TL.reduce((s,p)=>s+p.net,0), fm=F.tot-ft, rf=RF.tot, gen=A.tot-F.tot-RF.tot, base=ft+fm+rf, tk=ozTgen()&&ft>0&&base>0?ft/base:0;
-  return {A, F, RF, ft, fm, rf, gen, tk, tg:gen*tk}; }
+  const ftF=F.TL.reduce((s,p)=>s+p.net,0), ftR=RF.TL.reduce((s,p)=>s+p.net,0), ft=ftF+ftR, fm=F.tot-ftF, rf=RF.tot-ftR, gen=A.tot-F.tot-RF.tot, base=ft+fm+rf, tk=ozTgen()&&ft>0&&base>0?ft/base:0;
+  return {A, F, RF, ft, ftF, ftR, fm, rf, gen, tk, tg:gen*tk, TL:F.TL.concat(RF.TL), tanyaG:F.tanya+RF.tanya}; }
 function ozGen(R){ const X=ozParts(R), L=Object.values(X.A.T).filter(t=>Math.abs(t.un)>=0.5 && !OZ_RFX.test(t.type)).map(t=>({type:t.type, grp:t.grp, v:t.un})).sort((a,b)=>a.v-b.v);
   return {s:X.gen, L, rest:X.gen-L.reduce((s,t)=>s+t.v,0)}; }
 function ozSplit(C){ const X=ozParts(), one=OZU.sch!=="all", c=(cls, attr, lab, v, sub)=>`<div class="ozspc ${cls}" ${attr} role="button" tabindex="0"><small>${lab}</small><b>${fm(v)}</b>${sub?`<span>${sub}</span>`:""}</div>`;
   return `<div class="ozsplit"><div class="ozsph">${one?"Вы смотрите одну схему. Весь магазин за период":"Из чего сложилась сумма к выплате"} — <b>${fm(X.A.tot)} ₽</b></div><div class="ozsp">
     ${c(OZU.sch==="FBO"?"on":"", 'data-ozsch="FBO"', "FBO · ваш товар", X.fm, "")}
-    ${X.F.TL.length||ozOwnN()?c("t", 'data-oz="own"', "FBO · товар Тани", X.ft, X.F.TL.length?"Тане "+fm(X.F.tanya+X.tg):"")+"":""}
+    ${X.TL.length||ozOwnN()?c("t", 'data-oz="own"', "FBO · товар Тани", X.ft, X.TL.length?"Тане "+fm(X.tanyaG+X.tg):"")+"":""}
     ${c(OZU.sch==="RFBS"?"on":"", 'data-ozsch="RFBS"', "realFBS · ваш товар", X.rf, "")}
     ${c("neg", 'data-ozk="gen"', "Общие расходы магазина", X.gen, "хранение, реклама, приёмка…")}
   </div>${one?`<small>Общие расходы магазина не относятся ни к одной схеме, поэтому при выборе FBO или realFBS их не видно. FBO + realFBS + общие = вся сумма.</small>`:""}</div>`; }
@@ -530,10 +530,10 @@ const ozZ=k=>(getPrefs().ozPz||{})[k]||{};
 function ozZL(k, s, L){ const Z=ozZ(k); return L.map(p=>{ const key=p.key||p.art, v=Z[s+":"+key], own=v!=null&&v!==""&&isFinite(+v), c=own?+v:ozCost(key);
   return {p, key, c, own, sum:c==null?0:c*p.q, miss:c==null&&p.q>0}; }); }
 function ozPay(per){ const X=ozParts(per), A=X.A, rate=A.rate, tax=A.tot*rate, my=X.F.L.filter(p=>!p.tanya), rfz=ozPrefK("ozRfz", per.k);
-  const myL=ozZL(per.k, "F", my), rfL=ozZL(per.k, "R", X.RF.L), rfm=ozPrefK("ozRfm", per.k)||(rfz!=null?"sum":"items");
+  const myL=ozZL(per.k, "F", my), rfL=ozZL(per.k, "R", X.RF.L.filter(p=>!p.tanya)), rfm=ozPrefK("ozRfm", per.k)||(rfz!=null?"sum":"items");
   const myCost=myL.reduce((s,z)=>s+z.sum,0), myMiss=myL.filter(z=>z.miss).map(z=>z.p), rfAuto=rfL.reduce((s,z)=>s+z.sum,0), rfMiss=rfL.filter(z=>z.miss).map(z=>z.p);
   const rfCost=rfm==="sum"&&rfz!=null?+rfz:rfAuto, approx=myMiss.length>0||(rfm==="sum"?rfz==null&&X.RF.L.length>0:rfMiss.length>0);
-  const tg=X.tg*ozTgK(rate), tanyaG=X.F.tanya, tanya=tanyaG+tg, tMiss=X.F.TL.filter(p=>p.miss), c=A.cov[Object.keys(A.cov)[0]]||{days:0,n:0};
+  const tg=X.tg*ozTgK(rate), tanyaG=X.tanyaG, tanya=tanyaG+tg, tMiss=X.TL.filter(p=>p.miss), c=A.cov[Object.keys(A.cov)[0]]||{days:0,n:0};
   const x={per, X, W:A.tot, tax, tanya, tanyaG, tg, tMiss, myCost, myMiss, myL, rfL, rfm, approx, rfz:rfz!=null?+rfz:null, rfAuto, rfMiss, rfCost, net:A.tot-tanya-tax-myCost-rfCost, miss:c.days-c.n, none:!c.n, sold:A.q,
     paid:ozPrefK("ozTpd", per.k), open:per.b>=todayISO()};
   x.sc=ozSch(x); return x; }
@@ -571,11 +571,11 @@ function ozPayCardOld(k){ const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!pe
   const pq=p=>p.q?p.q+" шт · на руки "+fm(p.net/p.q)+" за шт":"без продаж — возвраты и корректировки";
   const pr=(L, cap)=>L.length?`<div class="ozsub">${cap}</div>`+L.slice().sort((a,b)=>b.net-a.net).map(p=>ozPr(p, p.net, pq(p))).join(""):"";
   const tile=(go, cls, cap, v, sub)=>`<div class="oztile ${cls}" data-ozjump="${go}" role="button" tabindex="0" title="Подробнее"><small>${cap}</small><b class="${v<0&&go==="me"?"neg":""}">${v}</b><span>${sub}</span></div>`;
-  const src=[[X.F.TL.length||Math.abs(X.ft)>=0.5, "FBO · товар Тани", sumq(X.F.TL), X.ft], [my.length||Math.abs(X.fm)>=0.5, "FBO · ваш товар", sumq(my), X.fm], [X.RF.L.length||Math.abs(X.rf)>=0.5, "realFBS · ваш товар", X.RF.q, X.rf]].filter(r=>r[0]).map(r=>line(r[1], r[2]+" шт", r[3])).join("");
+  const src=[[X.TL.length||Math.abs(X.ft)>=0.5, "FBO · товар Тани", sumq(X.TL), X.ft], [my.length||Math.abs(X.fm)>=0.5, "FBO · ваш товар", sumq(my), X.fm], [X.RF.L.length||Math.abs(X.rf)>=0.5, "realFBS · ваш товар", X.RF.q, X.rf]].filter(r=>r[0]).map(r=>line(r[1], r[2]+" шт", r[3])).join("");
   const warn=`${x.open?`<div class="ozwarn">Неделя ещё не закончилась — сумма будет расти до воскресенья.</div>`:""}${x.miss>0&&!x.open?`<div class="ozwarn">Нет данных Озона за ${x.miss} ${plural(x.miss,["день","дня","дней"])} этого периода — сумма может быть меньше настоящей. Нажмите «Обновить из Озона» на вкладке.</div>`:""}`;
   const hero=`<div class="oztiles ozflow">
       ${tile("src", "", "Выплата", fm(x.W), x.open?"неделя идёт":fact?"пришла "+(fact.d?fd(fact.d):""):"≈ "+fd(per.pay))}
-      ${tile("tanya", "op"+(x.tanya>0.5&&!x.paid?" warn":""), "Тане", fm(x.tanya), x.paid?"отдал ✓":X.F.TL.length?"ещё не отдал":"её товара нет")}
+      ${tile("tanya", "op"+(x.tanya>0.5&&!x.paid?" warn":""), "Тане", fm(x.tanya), x.paid?"отдал ✓":X.TL.length?"ещё не отдал":"её товара нет")}
       ${tile("money", "op", "Налог "+tr, fm(x.tax), "со всей выплаты")}
       ${tile("zak", "op"+(x.approx?" warn":""), "Закупка", fm(zak), x.approx?"вписана не вся":"вписана")}
       ${tile("sch", "me "+(x.net<0?"bad":"good"), "Вам чистыми", (x.approx?"≈ ":"")+fm(x.net), x.approx?"примерно — не вся закупка вписана":"после Тани, налога и закупки")}</div>`;
@@ -583,20 +583,20 @@ function ozPayCardOld(k){ const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!pe
     <div class="ozd-r" data-ozgenr role="button" tabindex="0"><span><b>Общие расходы магазина</b><small>${G.L.slice(0,3).map(t=>esc(t.type)).join(", ")||"хранение, реклама…"} · нажмите — все</small></span><b class="${X.gen<0?"neg":""}">${fm(X.gen)}</b><i aria-hidden="true">⌄</i></div>
     <div class="ozgenl" hidden>${G.L.map(t=>line(esc(t.type), esc(t.grp), t.v)).join("")}</div>
     ${fact&&Math.abs(fact.s-x.W)>=1?`<div class="ozwarn">На р/с пришло ${fm(fact.s)} ₽ (${fact.by}) — на ${fm(fact.s-x.W)} ₽ ${fact.s>x.W?"больше":"меньше"}, чем начислено за эти дни. Обычно это удержание или доплата Озона из другого периода.</div>`:""}`);
-  const sT=ozSec("tanya", "Расчёт с Таней", X.F.TL.length?x.tanya:null, X.F.TL.length?X.F.TL.map(p=>tm==="net"?ozTRow(p, X, x.tg):`<div class="ozd-r ozd-c"><span data-ozp="${esc(p.key)}" role="button" tabindex="0"><b>${esc(p.name)}</b><small>${p.q} шт${p.c!=null?" × "+fm(p.c)+" = "+fm(p.cost):" · впишите её цену за 1 шт"}</small></span><input type="text" inputmode="decimal" data-money data-ozc="${esc(p.key)}" value="${p.c==null?"":esc(String(p.c))}" placeholder="её цена" class="${p.miss?"miss":""}"></div>`).join("")
+  const sT=ozSec("tanya", "Расчёт с Таней", X.TL.length?x.tanya:null, X.TL.length?X.TL.map(p=>tm==="net"?ozTRow(p, X, x.tg):`<div class="ozd-r ozd-c"><span data-ozp="${esc(p.key)}" role="button" tabindex="0"><b>${esc(p.name)}</b><small>${p.q} шт${p.c!=null?" × "+fm(p.c)+" = "+fm(p.cost):" · впишите её цену за 1 шт"}</small></span><input type="text" inputmode="decimal" data-money data-ozc="${esc(p.key)}" value="${p.c==null?"":esc(String(p.c))}" placeholder="её цена" class="${p.miss?"miss":""}"></div>`).join("")
       +(Math.abs(x.tg)>=0.5?line("Её товар", tm==="net"?"Озон перечислил"+(ozTtax()?" − налог":""):"по её цене", x.tanyaG)+line("Доля общих расходов магазина", "её товар — "+ozPN(Math.round(X.tk*1000)/10)+"% выплаты"+(tm==="net"&&ozTtax()?", после налога":""), x.tg):"")
       +line("Отдать Тане", "", x.tanya, "tot")
       +`<div class="ozpaid">${x.paid?`<span class="ok">✓ Отдал Тане ${fm(+x.paid.s||x.tanya)} ₽ · ${fd(String(x.paid.at||"").slice(0,10))}</span><button type="button" class="btn sm ghost" data-ozpaid="off">Снять отметку</button>`:`<button type="button" class="btn sm pri" data-ozpaid="on"${x.open?" disabled title=\"Неделя ещё идёт\"":""}>Отдал Тане ${fm(x.tanya)} ₽</button>`}<button type="button" class="btn sm ghost" data-oztpdf><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Отчёт для Тани (PDF)</button><button type="button" class="btn sm ghost" data-oztcopy><svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Скопировать кратко</button><button type="button" class="btn sm ghost" data-oz="own">Как считать ›</button></div>`
       :`<p class="ozsn">В этой выплате нет продаж товара Тани со склада FBO. <button type="button" class="btn sm ghost" data-oz="own">Отметить товар Тани ›</button></p>`,
-    X.F.TL.length?(tm==="net"?"Сколько на самом деле вышло за её товар после комиссий Озона"+(ozTtax()?", налога":"")+" и её доли общих расходов.":"По её цене за 1 шт"+(Math.abs(X.tg)>=0.5?", минус её доля общих расходов.":".")):"");
+    X.TL.length?(tm==="net"?"Сколько на самом деле вышло за её товар после комиссий Озона"+(ozTtax()?", налога":"")+" и её доли общих расходов.":"По её цене за 1 шт"+(Math.abs(X.tg)>=0.5?", минус её доля общих расходов.":".")):"");
   const pfv=ozPrefK("ozPf", per.k);
   const sMe=ozSec("money", "Ваши деньги", x.net, `${line("Выплата", "", x.W)}${x.tanya?line("− Тане", "", -x.tanya):""}${line("− Налог "+tr, "со всей выплаты", -x.tax)}
     ${line("− Закупка FBO", x.myMiss.length?"не вписана у "+x.myMiss.length+" "+plural(x.myMiss.length,["товара","товаров","товаров"]):"", -x.myCost)}
     ${X.RF.L.length||x.rfz!=null?line("− Закупка realFBS", x.rfm==="sum"?(x.rfz==null?"сумма не вписана — пока по себестоимости":"одной суммой"):x.rfMiss.length?"не вписана у "+x.rfMiss.length+" "+plural(x.rfMiss.length,["товара","товаров","товаров"]):"", -x.rfCost):""}
     ${line("Вам чистыми", "", x.net, "tot")}
     ${x.open?"":`<label class="ozfact"><span><b>Пришло на р/с фактически</b><small>необязательно — для сверки с банком</small></span><input type="text" inputmode="decimal" data-money id="oz-pf" value="${pfv==null?"":esc(String(pfv))}" placeholder="${fact&&fact.by==="банк"?fm(fact.s):"0,00"}"></label>`}${ozPfHtml(per, x)}`);
-  const nP=X.F.TL.length+my.length+X.RF.L.length;
-  const sP=nP?`<details class="ozbx ozfold" id="ozs-prod"><summary class="ozsh"><b>За какие товары эти деньги</b><span>${nP} ${plural(nP,["товар","товара","товаров"])}</span></summary>${pr(X.F.TL, "FBO · товар Тани")}${pr(my, "FBO · ваш товар")}${pr(X.RF.L, "realFBS")}</details>`:"";
+  const nP=X.TL.length+my.length+X.RF.L.length;
+  const sP=nP?`<details class="ozbx ozfold" id="ozs-prod"><summary class="ozsh"><b>За какие товары эти деньги</b><span>${nP} ${plural(nP,["товар","товара","товаров"])}</span></summary>${pr(X.TL, "FBO · товар Тани")}${pr(my, "FBO · ваш товар")}${pr(X.RF.L, "realFBS")}</details>`:"";
   const body=`${warn}${hero}<p class="ozhint">Нажмите на число — покажу, из чего оно сложилось.</p>${sSrc}${sT}${ozZBlock(per, x)}${ozSchBlock(x)}${sMe}${sP}`;
   CARD_RE=()=>ozPayCard(k); openCard(ozHead("Озон · выплата на р/с", fm(x.W)+" ₽ за "+ozPerName(per), x.open?"неделя ещё идёт":(fact?"пришла "+(fact.d?fd(fact.d):""):"Озон перечислит ≈ "+fd(per.pay)))+`<div class="ozd ozpc" data-ozr="${per.a}_${per.b}" data-ozpk="${per.k}">${body}</div>`, true, ()=>{}); ozDlg();
   const d=$("#fd-dcard"); if(d){ d._ozpk=k; } }
@@ -623,11 +623,11 @@ function ozZBlock(per, x){ const X=x.X, hd=(t, v)=>`<div class="ozsub"><span>${t
     "Цена закупки за 1 шт в этой выплате. Пусто — берётся себестоимость с вкладки «Озон»."); }
 /* ---- отчёт для Тани в PDF (просьба Даниила 25.11.2026: «скачать отчёт для Тани, где всё разложено понятно») ---- */
 function ozTRep(x){ const X=x.X, per=x.per, rate=X.A.rate, tr=(+rate*100).toLocaleString("ru-RU")+"%", tm=ozTm(), G=ozGen({a:per.a, b:per.b}), M=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
-  const yr=per.b.slice(0,4), pk=ozPN(Math.round(X.tk*1000)/10)+"%", q=X.F.TL.reduce((s,p)=>s+p.q,0), dd=d=>{ const t=String(d||"").slice(0,10); return t?+t.slice(8)+" "+M[+t.slice(5,7)-1]+" "+t.slice(0,4):""; };
+  const yr=per.b.slice(0,4), pk=ozPN(Math.round(X.tk*1000)/10)+"%", q=X.TL.reduce((s,p)=>s+p.q,0), dd=d=>{ const t=String(d||"").slice(0,10); return t?+t.slice(8)+" "+M[+t.slice(5,7)-1]+" "+t.slice(0,4):""; };
   const fact=x.open?null:ozPayFact(per, x.W, new Set()), sg=v=>`<b style="color:${v<0?"#B04A3E":"#1F2A27"}">${fm(v)}</b>`;
   const row=(a, b, st)=>`<div data-b style="display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid #E7E4DE;${st||""}"><span>${a}</span>${b}</div>`;
   const h2=t=>`<div style="font-weight:700;font-size:16px;line-height:1.3;margin:26px 0 8px;color:#5A2E52">${t}</div>`;
-  const items=X.F.TL.slice().sort((a,b)=>b.net-a.net).map(p=>{ const sh=X.ft>0?x.tg*p.net/X.ft:0, tot=tm==="net"?p.cost+sh:p.cost, u=p.q?tot/p.q:0, d=p.tc!=null&&p.q?u-p.tc:null;
+  const items=X.TL.slice().sort((a,b)=>b.net-a.net).map(p=>{ const sh=X.ft>0?x.tg*p.net/X.ft:0, tot=tm==="net"?p.cost+sh:p.cost, u=p.q?tot/p.q:0, d=p.tc!=null&&p.q?u-p.tc:null;
     const T=Object.entries(p.types||{}).filter(([,v])=>Math.abs(v)>=0.005).sort((a,b)=>b[1]-a[1]);
     return `<div data-b style="border:1px solid #E2DED7;border-radius:12px;padding:14px 16px;margin:0 0 12px">
       <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><b style="font-size:15px">${esc(p.name)}</b><span style="color:#6B706C;white-space:nowrap">${esc(ozBase(p.key))}</span></div>
@@ -653,7 +653,7 @@ function ozTRep(x){ const X=x.X, per=x.per, rate=X.A.rate, tr=(+rate*100).toLoca
       <div style="text-align:right;color:#6B706C;font-size:12.5px;white-space:nowrap">Подготовлено ${dd(todayISO())}<br>${x.open?"неделя ещё идёт":fact?"Озон перечислил "+dd(fact.d||per.pay):"Озон перечислит ≈ "+dd(per.pay)}</div></div>
     <div data-b style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;margin:24px 0 6px">
       <div style="background:#EAF4EE;border-radius:14px;padding:14px 16px"><div style="color:#4A6B5A;font-size:12.5px">Тане к выплате</div><div style="font-size:28px;font-weight:700;color:#2F6B4F;margin-top:2px">${fm(x.tanya)} ₽</div><div style="color:#4A6B5A;font-size:12.5px">${x.paid?"✓ отдано "+dd(String(x.paid.at||"").slice(0,10)):"ещё не отдано"}</div></div>
-      <div style="background:#F5F3EF;border-radius:14px;padding:14px 16px"><div style="color:#6B706C;font-size:12.5px">Продано товара Тани</div><div style="font-size:22px;font-weight:700;margin-top:4px">${q} шт</div><div style="color:#6B706C;font-size:12.5px">${X.F.TL.length} ${plural(X.F.TL.length,["товар","товара","товаров"])}</div></div>
+      <div style="background:#F5F3EF;border-radius:14px;padding:14px 16px"><div style="color:#6B706C;font-size:12.5px">Продано товара Тани</div><div style="font-size:22px;font-weight:700;margin-top:4px">${q} шт</div><div style="color:#6B706C;font-size:12.5px">${X.TL.length} ${plural(X.TL.length,["товар","товара","товаров"])}</div></div>
       <div style="background:#F5F3EF;border-radius:14px;padding:14px 16px"><div style="color:#6B706C;font-size:12.5px">Вся выплата Озона</div><div style="font-size:22px;font-weight:700;margin-top:4px">${fm(x.W)} ₽</div><div style="color:#6B706C;font-size:12.5px">за все товары магазина</div></div></div>
     ${h2("Как посчитано")}${sum}${row("<b>Тане к выплате</b>", `<b style="font-size:18px;color:#2F6B4F">${fm(x.tanya)} ₽</b>`, "border-top:2px solid #1F2A27;padding-top:9px")}
     ${h2("По каждому товару")}${items}${gen}
@@ -688,7 +688,7 @@ async function ozPfAct(k, a, btn){ const per=ozPers(ozPayN()+12).find(p=>p.k===k
 /* краткий отчёт для Тани — текстом в буфер (02.12.2026) */
 function ozTShort(x){ const X=x.X, per=x.per, rate=X.A.rate, tr=(+rate*100).toLocaleString("ru-RU")+"%", tm=ozTm(), yr=per.b.slice(0,4), r=v=>fm(v)+" ₽";
   const L=["Озон · товар Тани за "+ozPerName(per)+" "+yr, ""];
-  X.F.TL.slice().sort((a,b)=>b.net-a.net).forEach(p=>{ const sh=X.ft>0?x.tg*p.net/X.ft:0, tot=tm==="net"?p.cost+sh:p.cost, u=p.q?tot/p.q:0;
+  X.TL.slice().sort((a,b)=>b.net-a.net).forEach(p=>{ const sh=X.ft>0?x.tg*p.net/X.ft:0, tot=tm==="net"?p.cost+sh:p.cost, u=p.q?tot/p.q:0;
     L.push("• "+p.name+" — "+p.q+" шт: Тане "+r(tot)+(p.q?" ("+r(u)+" за 1 шт"+(p.tc!=null?", себестоимость "+r(p.tc):"")+")":"")); });
   L.push("");
   if(tm==="net"){ L.push("Озон перечислил за товар Тани: "+r(X.ft)); L.push("− налог "+tr+": "+r(Math.abs(X.ft*rate))); }
@@ -698,12 +698,12 @@ function ozTShort(x){ const X=x.X, per=x.per, rate=X.A.rate, tr=(+rate*100).toLo
   const fact=x.open?null:ozPayFact(per, x.W, new Set());
   L.push(x.paid?"Отдано "+fd(String(x.paid.at||"").slice(0,10)):x.open?"Неделя ещё идёт":"Озон перечисл"+(fact?"ил "+fd(fact.d||per.pay):"ит ≈ "+fd(per.pay)));
   return L.join("\n"); }
-function ozTCopy(k, btn){ const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!per) return; const x=ozPay(per); if(!x.X.F.TL.length){ toast("info","В этой выплате нет товара Тани"); return; }
+function ozTCopy(k, btn){ const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!per) return; const x=ozPay(per); if(!x.X.TL.length){ toast("info","В этой выплате нет товара Тани"); return; }
   const t=ozTShort(x), ok=()=>{ toast("ok","Краткий отчёт скопирован","Вставьте его в сообщение Тане"); if(btn){ btn.classList.add("ok"); setTimeout(()=>btn.classList.remove("ok"),1200); } },
     old=()=>{ const ta=document.createElement("textarea"); ta.value=t; ta.style.cssText="position:fixed;left:-9999px"; (btn&&btn.closest("dialog")||document.body).appendChild(ta); ta.select(); try{ document.execCommand("copy"); ok(); }catch(e){ toast("err","Не получилось скопировать",""); } ta.remove(); };
   window.__ozTShort=t;
   try{ if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(t).then(ok, old); return; } }catch(e){} old(); }
-async function ozTPdf(k, btn){ const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!per) return; const x=ozPay(per); if(!x.X.F.TL.length){ toast("info","В этой выплате нет товара Тани"); return; }
+async function ozTPdf(k, btn){ const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!per) return; const x=ozPay(per); if(!x.X.TL.length){ toast("info","В этой выплате нет товара Тани"); return; }
   const txt=btn&&btn.innerHTML; if(btn){ btn.disabled=true; btn.textContent="Готовлю PDF…"; }
   const box=document.createElement("div"); box.style.cssText="position:absolute;left:-20000px;top:0;pointer-events:none";
   try{ await pdfLibs(); box.innerHTML=ozTRep(x); $("#fd-app").appendChild(box); const root=box.firstElementChild; try{ await document.fonts.ready; }catch(e){}
@@ -726,7 +726,7 @@ function ozTRow(p, X, tg){ const sh=X.ft>0?tg*p.net/X.ft:0, tot=p.cost+sh, u=p.q
     <small class="muted">Озон перечислил ${fm(p.net)}${ozTtax()?" − налог "+fm(p.net*X.A.rate):""}${Math.abs(sh)>=0.01?" − доля общих "+fm(-sh):""}</small></span><b>${fm(tot)}</b></div>`; }
 /* ---- товар Тани: какие товары на FBO её и как с ней считаться ---- */
 const ozOwnN=()=>Object.values(getPrefs().ozOwn||{}).filter(v=>v==="t").length;
-function ozOwnOpen(){ const M={}, D0=OZ.d||{days:{}}, nm=x=>(D0.names||{})[x]||(x.startsWith("sku:")?"SKU "+x.slice(4):x), am=x=>x&&x.startsWith("sku:")&&(D0.sku||{})[x.slice(4)]?D0.sku[x.slice(4)]:x;
+function ozOwnOpenOld(){ const M={}, D0=OZ.d||{days:{}}, nm=x=>(D0.names||{})[x]||(x.startsWith("sku:")?"SKU "+x.slice(4):x), am=x=>x&&x.startsWith("sku:")&&(D0.sku||{})[x.slice(4)]?D0.sku[x.slice(4)]:x;
   Object.values(D0.days).forEach(DD=>Object.values(DD).forEach(x=>(x.r||[]).forEach(r=>{ if(r[3]==="FBO" && r[2] && r[1]==="Выручка"){ const a=am(r[2]); M[a]=(M[a]||0)+(+r[4]||0); } })));
   Object.keys(getPrefs().ozOwn||{}).forEach(a=>{ if(!(a in M)) M[a]=0; });
   const L=Object.keys(M).sort((a,b)=>(ozOwnT(b)-ozOwnT(a))||nm(a).localeCompare(nm(b),"ru")), tm=ozTm();
@@ -743,7 +743,7 @@ function ozOwnOpen(){ const M={}, D0=OZ.d||{days:{}}, nm=x=>(D0.names||{})[x]||(
       <div class="pfchips" data-ozowna="${esc(a)}">${ozChips([["m","Мой"],["t","Тани"]], t?"t":"m", "ozown")}</div>${t?`<input type="text" inputmode="decimal" data-money data-ozc="${esc(a)}~t" value="${ozCost(a+"~t")==null?"":esc(String(ozCost(a+"~t")))}" placeholder="${tm==="price"?"её цена":"себест."}" aria-label="${tm==="price"?"Цена Тани за 1 шт":"Себестоимость Тани за 1 шт"}" class="${tm==="price"&&ozCost(a+"~t")==null?"miss":""}">`:""}</div>`; }).join("")||`<div class="pvempty sm"><b>Продаж со склада FBO пока нет в загруженных данных</b></div>`}`;
   CARD_RE=()=>ozOwnOpen(); openCard(ozHead("Озон", "Товар Тани", "Её товар на складе FBO и расчёт с ней по каждой выплате")+`<div class="ozd">${body}</div>`, true, ()=>{}); ozDlg(); }
 function ozOwnSet(art, t){ const p=getPrefs(); p.ozOwn=Object.assign({}, p.ozOwn||{}); if(t) p.ozOwn[art]="t"; else delete p.ozOwn[art]; setPrefs(p,true);
-  logEv("Прибыль", "Озон: «"+((OZ.d.names||{})[art]||art)+"» на FBO — "+(t?"товар Тани":"мой товар")); ozDraw(); }
+  const R=/^R:/.test(art), a=art.replace(/^R:/,""); logEv("Прибыль", "Озон: «"+((OZ.d.names||{})[a]||a)+"» на "+(R?"realFBS":"FBO")+" — "+(t?"товар Тани":"мой товар")); ozDraw(); }
 function ozDlgClick(e, d){ const t=e.target;
   const ow=t.closest("[data-ozown]"); if(ow){ const box=ow.closest("[data-ozowna]"), a=box&&box.dataset.ozowna; if(!a) return true;
     if((ow.dataset.ozown==="t")===ozOwnT(a)) return true; ozOwnSet(a, ow.dataset.ozown==="t"); if(d._re) d._re(); return true; }
@@ -894,7 +894,7 @@ function ozRow(x){ const p=x.per, tt=x.tanya>0.5||x.tMiss.length>0, b=Math.max(x
       <div class="ozpr-s"><span class="me">Ваши <b class="${x.mine<0?"neg":""}">${fm(x.mine)}</b></span>${tt?`<span class="t${x.paid?" paid":""}">Тане <b>${x.tMiss.length?"? ":""}${fm(x.tanya)}</b>${x.paid?" · отдал ✓":""}</span>`:""}</div></div>
     ${x.st==="ask"?`<button type="button" class="btn sm pri ozpr-ok" data-ozpfok="${p.k}" title="Отметить, что на р/с пришло ${fm(x.W)} ₽">Пришло</button>`:`<i class="ozpr-go" aria-hidden="true">›</i>`}</div>`; }
 function ozMain(){ const R=ozRows(), pm=ozPm(), t=todayISO(), cur=pm===t.slice(0,7), m=+pm.slice(5,7)-1, rate=ozTax()/100;
-  const hasT=ozOwnN()>0||R.some(x=>x.X.F.TL.length);
+  const hasT=ozOwnN()>0||R.some(x=>x.X.TL.length);
   const got=R.filter(x=>x.st==="got"&&x.when.slice(0,7)===pm).sort((a,b)=>b.when.localeCompare(a.when));
   const ask=R.filter(x=>x.st==="ask"), wait=R.filter(x=>x.st==="wait"||x.st==="now").sort((a,b)=>a.per.pay.localeCompare(b.per.pay));
   const S=got.reduce((a,x)=>(a.s+=x.base, a.t+=x.tanya, a.m+=x.mine, a.left+=x.paid?0:x.tanya, a),{s:0,t:0,m:0,left:0});
@@ -911,19 +911,25 @@ function ozMain(){ const R=ozRows(), pm=ozPm(), t=todayISO(), cur=pm===t.slice(0
   ${cur&&wait.length?sec("Ещё придут", "≈ "+fm(wait.reduce((s,x)=>s+x.W,0))+" ₽", wait, ""):""}
   ${sec("Пришли в "+OZ_MNP[m], got.length?fm(S.s)+" ₽":null, got, "В этом месяце пришедших выплат пока нет.")}
   <p class="ozprf">Озон платит раз в неделю — за продажи с понедельника по воскресенье, примерно через месяц. Нажмите на выплату: за какие товары эти деньги и как они делятся между вами и Таней.</p>`; }
-function ozDraw(){ const box=$("#oz"); if(!box||!OZ.d) return; OZU.v="pay";
+function ozDraw(){ const box=$("#oz"); if(!box||!OZ.d) return; if(OZU.v!=="own") OZU.v="pay"; const own=OZU.v==="own", fq=document.activeElement&&document.activeElement.id==="oz-oq";
   const S=ozStores(), keys=OZ.keys||[], hasKey=keys.length>0, any=Object.values(OZ.d.days).some(x=>Object.keys(x).length);
   const st=OZ.busy?`<span class="spin"></span> ${esc(OZ.busy)}`:OZ.err?`<span class="ozerr">Не получилось загрузить из Озона: ${esc(OZ.err)}</span>`:"";
   box.innerHTML=`<div class="ozhead"><div><h2>Озон <small>выплаты на р/с · видно только вам</small></h2><small class="muted">Сколько Озон перечислил на счёт, за какие товары и сколько из этого ваше, а сколько Танино.</small>
     ${hasKey?`<small class="ozautol"><i aria-hidden="true"></i>Сам обновляется из Озона каждые 5 минут · <span id="oz-auto">${OZ.at?"обновлено в "+new Date(OZ.at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}):""}</span></small>`:OZ.keys==null?`<small class="ozautol off">${OZ.kerr?"Не удалось проверить ключ Озона ("+esc(OZ.kerr)+") — попробую ещё раз через минуту":"Проверяю ключ Озона…"}</small>`:`<small class="ozautol off">Подключите Озон API — тогда данные будут приходить сами.${OZ.kerr?" Ошибка: "+esc(OZ.kerr):""}</small>`}</div>
-    <div class="ozacts">${hasKey?`<button type="button" class="btn sm" data-oz="sync"${OZ.busy?" disabled":""}>Обновить</button>`:""}<button type="button" class="btn sm ghost" data-oz="own">Товар Тани${ozOwnN()?" · "+ozOwnN():""}</button><details class="ozmore"><summary class="btn sm ghost" aria-label="Ещё">⋯</summary><div><label class="btn sm ghost">Загрузить отчёт Excel<input type="file" id="oz-file" accept=".xlsx,.xls" hidden></label><button type="button" class="btn sm ghost" data-oz="keys">${hasKey?"Подключение Озона":"Подключить Озон API"}</button></div></details></div></div>
+    <div class="ozacts">${hasKey?`<button type="button" class="btn sm" data-oz="sync"${OZ.busy?" disabled":""}>Обновить</button>`:""}<details class="ozmore"><summary class="btn sm ghost" aria-label="Ещё">⋯</summary><div><label class="btn sm ghost">Загрузить отчёт Excel<input type="file" id="oz-file" accept=".xlsx,.xls" hidden></label><button type="button" class="btn sm ghost" data-oz="keys">${hasKey?"Подключение Озона":"Подключить Озон API"}</button></div></details></div></div>
   ${S.length>1?`<div class="pfchips ozseg ozst">${ozChips([["all","Все магазины"]].concat(S.map(s=>[s.id,s.n])), OZU.st, "ozst")}</div>`:""}
+  <div class="pfchips ozseg ozv2">${ozChips([["pay","Выплаты на р/с"],["own","Чьи товары"+(ozOwnN()?" · Тани "+ozOwnN():"")]], own?"own":"pay", "ozv2")}</div>
   <div class="ozst-line" id="oz-st">${st}</div>
-  ${any?ozMain():ozHello(hasKey)}`;
+  ${own?ozOwnPage():any?ozMain():ozHello(hasKey)}`;
+  if(own){ ozOqApply(); if(fq){ const q=$("#oz-oq"); if(q){ q.focus(); q.setSelectionRange(q.value.length, q.value.length); } } }
   ozAgTick(); }
 function ozPfMark(k, s, d, quiet){ ozPrefSet("ozPf", k, r2(s)); ozPrefSet("ozPfD", k, d);
   const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!quiet) logEv("Прибыль", "Озон: пришла выплата за "+(per?ozPerName(per):k)+" — "+fm(s)+" ₽ ("+fd(d)+")"); }
 function ozMainClick(t){
+  const v2=t.closest("[data-ozv2]"); if(v2){ OZU.v=v2.dataset.ozv2; ozUiSave(); ozDraw(); if(OZU.v==="pay") ozSync(false); return true; }
+  const ow=t.closest("[data-ozownk] [data-ozown]"); if(ow){ const k=ow.closest("[data-ozownk]").dataset.ozownk, on=ow.dataset.ozown==="t"; if(on!==((getPrefs().ozOwn||{})[k]==="t")) ozOwnSet(k, on); return true; }
+  const tm=t.closest("[data-oztm]"); if(tm){ const p=getPrefs(); p.ozTm2=tm.dataset.oztm; setPrefs(p,true); ozDraw(); return true; }
+  const tg=t.closest("[data-oztg]"); if(tg){ const p=getPrefs(); if(tg.dataset.oztg==="me") p.ozTgen="me"; else delete p.ozTgen; setPrefs(p,true); ozDraw(); return true; }
   const pm=t.closest("[data-ozpm]"); if(pm){ ozPmShift(+pm.dataset.ozpm); ozUiSave(); ozDraw(); ozSync(false); return true; }
   const ok=t.closest("[data-ozpfok]"); if(ok){ const k=ok.dataset.ozpfok, per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!per) return true; const x=ozPay(per);
     ozPfMark(k, x.W, per.pay); ozDraw(); toast("ok", "Отмечено: пришло "+fm(x.W)+" ₽", "Сумма другая — откройте выплату и исправьте"); return true; }
@@ -933,8 +939,8 @@ function ozMainClick(t){
   return false; }
 function ozPayCard(k){ const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!per){ toast("info","Выплата не найдена"); return; }
   const x=ozPay(per), X=x.X, A=X.A, rate=A.rate, tr=(+rate*100).toLocaleString("ru-RU")+"%", t=todayISO(), tm=ozTm();
-  const fact=x.open?null:ozPayFact(per, x.W, new Set()), base=fact?fact.s:x.W, mine=base-x.tanya, diff=fact?fact.s-x.W:0, hasT=X.F.TL.length>0;
-  const my=X.F.L.filter(p=>!p.tanya).concat(X.RF.L), G=ozGen({a:per.a, b:per.b});
+  const fact=x.open?null:ozPayFact(per, x.W, new Set()), base=fact?fact.s:x.W, mine=base-x.tanya, diff=fact?fact.s-x.W:0, hasT=X.TL.length>0;
+  const my=X.F.L.filter(p=>!p.tanya).concat(X.RF.L.filter(p=>!p.tanya)), G=ozGen({a:per.a, b:per.b});
   const line=(lab, sub, v, cls)=>`<div class="ozd-r static${cls?" "+cls:""}"><span><b>${lab}</b>${sub?`<small>${sub}</small>`:""}</span><b class="${v<0?"neg":""}">${fm(v)}</b></div>`;
   const pq=p=>(p.q?p.q+" шт · на руки "+fm(p.net/p.q)+" за шт":"возвраты и корректировки")+(p.sch&&p.sch.RFBS&&!p.sch.FBO?" · realFBS":p.sch&&p.sch.FBO?" · FBO":"");
   const prs=L=>L.slice().sort((a,b)=>b.net-a.net).map(p=>ozPr(p, p.net, pq(p))).join("");
@@ -949,18 +955,18 @@ function ozPayCard(k){ const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!per){
   const sFact=ozSec("fact", "Пришло на р/с", fact?fact.s:null, x.open?`<p class="ozsn">Отметить можно, когда неделя закончится и Озон перечислит деньги.</p>`
     :(fact?`<div class="ozfok"><span>✓ ${fm(fact.s)} ₽ · ${fd(fact.d)} · ${fact.by}</span><span><button type="button" class="btn sm ghost" data-ozpfe>Изменить</button>${fact.by!=="банк"?`<button type="button" class="btn sm ghost" data-ozpfx>Убрать</button>`:""}</span></div>`:"")+form
       +`<p class="ozsn">Озон начислил за эти дни ${fm(x.W)} ₽ — обычно на р/с приходит столько же.</p>`);
-  const tRows=hasT?(tm==="net"?X.F.TL.map(p=>ozTRow(p, X, x.tg)).join(""):X.F.TL.map(p=>line(esc(p.name), p.q+" шт"+(p.c!=null?" × "+fm(p.c):" · цена не вписана"), p.cost)).join("")+(Math.abs(x.tg)>=0.5?line("Доля общих расходов магазина", "её товар — "+ozPN(Math.round(X.tk*1000)/10)+"% выплаты", x.tg):"")):"";
+  const tRows=hasT?(tm==="net"?X.TL.map(p=>ozTRow(p, X, x.tg)).join(""):X.TL.map(p=>line(esc(p.name), p.q+" шт"+(p.c!=null?" × "+fm(p.c):" · цена не вписана"), p.cost)).join("")+(Math.abs(x.tg)>=0.5?line("Доля общих расходов магазина", "её товар — "+ozPN(Math.round(X.tk*1000)/10)+"% выплаты", x.tg):"")):"";
   const sSplit=ozSec("split", "Чьи это деньги", null, `${line(fact?"Пришло на р/с":"Придёт на р/с ≈", "", base)}
     ${hasT?line("− Тане", tm==="net"?"сколько вышло за её товар после комиссий Озона, налога и её доли общих расходов":"по её цене за 1 шт", -x.tanya):""}
     ${line("Ваши", "", mine, "tot")}
     ${Math.abs(diff)>=1?`<div class="ozwarn">Пришло на ${fm(Math.abs(diff))} ₽ ${diff>0?"больше":"меньше"}, чем Озон начислил за эти дни (${fm(x.W)} ₽). Обычно это удержание или доплата из другого периода — разница отнесена к вашим.</div>`:""}
-    ${hasT?`<details class="ozfold ozti"><summary>Как посчитано Тане · ${X.F.TL.length} ${plural(X.F.TL.length,["товар","товара","товаров"])}</summary>${tRows}${line("Тане", "", x.tanya, "tot")}</details>
+    ${hasT?`<details class="ozfold ozti"><summary>Как посчитано Тане · ${X.TL.length} ${plural(X.TL.length,["товар","товара","товаров"])}</summary>${tRows}${line("Тане", "", x.tanya, "tot")}</details>
     <div class="ozpaid">${x.paid?`<span class="ok">✓ Отдал Тане ${fm(+x.paid.s||x.tanya)} ₽ · ${fd(String(x.paid.at||"").slice(0,10))}</span><button type="button" class="btn sm ghost" data-ozpaid="off">Снять отметку</button>`:`<button type="button" class="btn sm pri" data-ozpaid="on"${x.open?" disabled title=\"Неделя ещё идёт\"":""}>Отдал Тане ${fm(x.tanya)} ₽</button>`}<button type="button" class="btn sm ghost" data-oztpdf>Отчёт для Тани (PDF)</button><button type="button" class="btn sm ghost" data-oztcopy>Скопировать кратко</button><button type="button" class="btn sm ghost" data-oz="own">Как считать ›</button></div>`
     :`<p class="ozsn">В этой выплате нет товара Тани — все деньги ваши. <button type="button" class="linkbtn" data-oz="own">Отметить товар Тани ›</button></p>`}`,
     "Налог "+tr+" считается со всей суммы, которая пришла на р/с, и платите его вы — поэтому он уже внутри «Ваших».");
   const nMy=my.length, sFor=ozSec("for", "За что эти деньги", x.W, `
     ${nMy||Math.abs(X.fm+X.rf)>=0.5?`<div class="ozsub"><span>Ваш товар${nMy?" · "+nMy:""}</span><span>${fm(X.fm+X.rf)}</span></div>${prs(my)}`:""}
-    ${hasT||Math.abs(X.ft)>=0.5?`<div class="ozsub"><span>Товар Тани · ${X.F.TL.length}</span><span>${fm(X.ft)}</span></div>${prs(X.F.TL)}`:""}
+    ${hasT||Math.abs(X.ft)>=0.5?`<div class="ozsub"><span>Товар Тани · ${X.TL.length}</span><span>${fm(X.ft)}</span></div>${prs(X.TL)}`:""}
     ${Math.abs(X.gen)>=0.5?`<div class="ozd-r" data-ozgenr role="button" tabindex="0"><span><b>Общие расходы магазина</b><small>${G.L.slice(0,3).map(t=>esc(t.type)).join(", ")||"хранение, реклама…"} · нажмите — все</small></span><b class="${X.gen<0?"neg":""}">${fm(X.gen)}</b><i aria-hidden="true">⌄</i></div>
     <div class="ozgenl" hidden>${G.L.map(t=>line(esc(t.type), esc(t.grp), t.v)).join("")}</div>`:""}
     ${line("Озон начислил за "+ozPerName(per), "продажи минус комиссия, логистика и другие удержания", x.W, "tot")}`,
@@ -976,3 +982,29 @@ function ozPfClick(e, d){ const t=e.target, k=d._ozpk; if(!k) return;
     if(!/^\d{4}-\d\d-\d\d$/.test(dv)){ toast("err","Укажите дату, когда пришло"); return; }
     ozPfMark(k, n, dv); ozDraw(); ozPayCard(k); toast("ok","Сохранено: пришло "+fm(n)+" ₽"); } }
 document.addEventListener("keydown", e=>{ const t=e.target; if(e.key!=="Enter"||!t.matches||!t.matches("#fd-dcard #oz-pf2, #fd-dcard #oz-pfd")) return; e.preventDefault(); const b=$("#fd-dcard [data-ozpfs]"); if(b) b.click(); });
+/* ===== раздел «Чьи товары» (03.12.2026, просьба Даниила): все товары, что продавались, FBO и realFBS отдельно — у каждого «Мой / Тани» ===== */
+function ozOwnOpen(){ const d=$("#fd-dcard"); if(d&&d.open){ try{ navReset(); }catch(e){} try{ d.close(); }catch(e){} } OZU.v="own"; ozUiSave(); if(curTab!=="ozon") goTab("ozon"); else ozDraw(); try{ window.scrollTo({top:0, behavior:"smooth"}); }catch(e){} }
+function ozOwnData(){ const D0=OZ.d||{days:{}}, am=x=>x&&x.startsWith("sku:")&&(D0.sku||{})[x.slice(4)]?D0.sku[x.slice(4)]:x, M={F:{}, R:{}};
+  Object.values(D0.days||{}).forEach(DD=>Object.entries(DD||{}).forEach(([d,x])=>((x&&x.r)||[]).forEach(r=>{ if(!r[2]||r[1]!=="Выручка") return; const g=r[3]==="FBO"?"F":/FBS/.test(r[3]||"")?"R":""; if(!g) return;
+    const a=am(r[2]), o=M[g][a]=M[g][a]||{a, q:0, s:0, last:""}; o.q+=+r[4]||0; o.s+=+r[5]||0; if(d>o.last) o.last=d; })));
+  Object.keys(getPrefs().ozOwn||{}).forEach(k=>{ const g=/^R:/.test(k)?"R":"F", a=k.replace(/^R:/,""); if(!M[g][a]) M[g][a]={a, q:0, s:0, last:""}; });
+  return M; }
+function ozOwnPage(){ const M=ozOwnData(), D0=OZ.d||{}, nm=x=>(D0.names||{})[x]||(x.startsWith("sku:")?"SKU "+x.slice(4):x), O=getPrefs().ozOwn||{}, tm=ozTm();
+  const row=(g, o)=>{ const k=(g==="R"?"R:":"")+o.a, t=O[k]==="t", c=ozCost(o.a+"~t");
+    return `<div class="ozor${t?" on":""}" data-n="${esc((nm(o.a)+" "+o.a).toLowerCase())}"><span class="ozorn"><b>${esc(nm(o.a))}</b><small>${esc(o.a.startsWith("sku:")?"":o.a)}${o.q?(o.a.startsWith("sku:")?"":" · ")+"продано "+ozPN(o.q)+" шт":""}${o.last?" · последняя продажа "+fd(o.last).slice(0,5):""}</small></span>
+      ${t?`<label class="ozorc"><span>${tm==="price"?"её цена":"себест."}</span><input type="text" inputmode="decimal" data-money data-ozc="${esc(o.a)}~t" value="${c==null?"":esc(String(c))}" placeholder="за 1 шт" aria-label="${tm==="price"?"Цена Тани за 1 шт":"Себестоимость Тани за 1 шт"}: ${esc(nm(o.a))}" class="${tm==="price"&&c==null?"miss":""}"></label>`:"<span></span>"}
+      <div class="pfchips ozseg ozorw" data-ozownk="${esc(k)}">${ozChips([["m","Мой"],["t","Тани"]], t?"t":"m", "ozown")}</div></div>`; };
+  const grp=(g, title, sub)=>{ const L=Object.values(M[g]).sort((x,y)=>(y.q-x.q)||nm(x.a).localeCompare(nm(y.a),"ru")), nt=L.filter(o=>O[(g==="R"?"R:":"")+o.a]==="t").length;
+    return `<section class="ozog"><div class="ozogh"><div><b>${title}</b><small>${sub}</small></div><span>${L.length} ${plural(L.length,["товар","товара","товаров"])}${nt?` · <em>Тани ${nt}</em>`:""}</span></div>
+      ${L.length?L.map(o=>row(g, o)).join(""):`<p class="ozprn">В загруженных данных продаж ${g==="F"?"со склада FBO":"realFBS"} нет.</p>`}<p class="ozprn ozoe" hidden>Ничего не нашлось.</p></section>`; };
+  return `<p class="ozprf ozoi">Отметьте, чей товар. Деньги за товар Тани идут ей — то, что Озон перечислил за него, минус налог и её доля общих расходов. Всё остальное — ваше. Отметка действует на все выплаты.</p>
+  <div class="ozot"><input type="search" id="oz-oq" placeholder="Найти товар или артикул" value="${esc(OZU.oq||"")}" autocomplete="off">
+    <details class="ozoset"><summary class="btn sm ghost">Как считать Тане</summary><div>
+      <div class="ozd-h">Сколько отдавать Тане</div><div class="pfchips">${ozChips([["net","Сколько вышло за её товар"],["price","По её цене за 1 шт"]], tm, "oztm")}</div>
+      <p class="muted ozgn">${tm==="price"?"Тане — продано штук × её цена за 1 шт. Разница с тем, что перечислил Озон, — ваша.":"Тане — Озон перечислил за её товар (после комиссии и логистики) минус налог "+(+ozTax()).toLocaleString("ru-RU")+"% и её доля общих расходов. Себестоимость — только для сравнения."}</p>
+      <div class="ozd-h">Общие расходы магазина</div><div class="pfchips">${ozChips([["split","Делить с Таней по доле выплаты"],["me","Все на мне"]], ozTgen()?"split":"me", "oztg")}</div>
+      <p class="muted ozgn">${ozTgen()?"Хранение, реклама и другие расходы без товара делятся по доле: товар Тани принёс 25% выплаты — 25% общих расходов на ней.":"Хранение, реклама и другие расходы без товара — ваши."}</p></div></details></div>
+  ${grp("F", "FBO", "со склада Озона")}
+  ${grp("R", "realFBS", "со своего склада, доставка Озоном")}`; }
+function ozOqApply(){ const q=(OZU.oq||"").trim().toLowerCase(); document.querySelectorAll("#oz .ozog").forEach(g=>{ let n=0; g.querySelectorAll(".ozor").forEach(r=>{ const ok=!q||r.dataset.n.includes(q); r.hidden=!ok; if(ok) n++; }); const e=g.querySelector(".ozoe"); if(e) e.hidden=!(q&&!n&&g.querySelector(".ozor")); }); }
+document.addEventListener("input", e=>{ if(e.target&&e.target.id==="oz-oq"){ OZU.oq=e.target.value; ozUiSave(); ozOqApply(); } });

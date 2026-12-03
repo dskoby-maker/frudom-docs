@@ -4098,6 +4098,25 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
   #fd-app #oz .ozpr{grid-template-columns:minmax(0,1fr) auto;padding:12px 13px;gap:6px 10px}#fd-app #oz .ozpr-d{grid-column:1/-1;display:flex;gap:8px;align-items:baseline}
   #fd-app #oz .ozpr-a b{font-size:19px}#fd-app #oz .ozacts .ozmore{flex:none}
 }
+/* Озон — раздел «Чьи товары» (03.12.2026) */
+#fd-app #oz .ozv2{margin:0 0 12px;width:max-content;max-width:100%}
+#fd-app #oz .ozoi{margin:0 0 10px}
+#fd-app #oz .ozot{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 10px;margin:0 0 14px}#fd-app #oz .ozot>input{flex:1 1 260px;height:40px;border-radius:10px}
+#fd-app #oz .ozoset{flex:none}#fd-app #oz .ozoset>summary{list-style:none;height:40px}#fd-app #oz .ozoset>summary::-webkit-details-marker{display:none}
+#fd-app #oz .ozoset[open]{flex:1 1 100%;order:3}#fd-app #oz .ozoset>div{margin-top:8px;padding:12px 14px;background:#fff;border:1px solid var(--ozl);border-radius:14px}
+#fd-app #oz .ozog{background:#fff;border:1px solid var(--ozl);border-radius:18px;padding:14px 16px 8px;margin:0 0 14px}
+#fd-app #oz .ozogh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 6px}#fd-app #oz .ozogh>div{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#fd-app #oz .ozogh b{font-size:17px;font-weight:650}#fd-app #oz .ozogh small,#fd-app #oz .ozogh>span{font-size:12.5px;color:var(--muted)}#fd-app #oz .ozogh>span{white-space:nowrap}#fd-app #oz .ozogh em{font-style:normal;color:#7A3B8C;font-weight:600}
+#fd-app #oz .ozor{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;align-items:center;gap:6px 12px;padding:9px 4px;border-top:1px solid var(--ozl)}
+#fd-app #oz .ozor[hidden]{display:none}#fd-app #oz .ozor.on{background:linear-gradient(90deg,rgba(168,107,184,.08),transparent 70%)}
+#fd-app #oz .ozorn{display:grid;gap:1px;min-width:0}#fd-app #oz .ozorn b{font-size:14px;font-weight:600;line-height:1.3}#fd-app #oz .ozorn small{font-size:12px;color:var(--muted)}
+#fd-app #oz .ozorc{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}#fd-app #oz .ozorc input{height:34px;border-radius:9px;text-align:right;min-width:0}
+#fd-app #oz .ozorw{margin:0;flex-wrap:nowrap}#fd-app #oz .ozorw button{min-width:62px}#fd-app #oz .ozorw button.on[data-ozown="t"]{color:#7A3B8C}
+@media (max-width:700px){
+  #fd-app #oz .ozv2{width:100%}
+  #fd-app #oz .ozog{padding:12px 12px 6px;border-radius:16px}
+  #fd-app #oz .ozor{grid-template-columns:minmax(0,1fr) auto}#fd-app #oz .ozorn{grid-column:1/-1}#fd-app #oz .ozorc{grid-column:1}#fd-app #oz .ozorw{grid-column:2}
+}
 #fd-app .oact{display:flex;flex-direction:column;gap:18px}
 #fd-app .oact-save{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #fd-app .oact-save .btn{min-height:46px;padding:10px 26px;font-size:15px}
