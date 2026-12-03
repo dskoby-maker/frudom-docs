@@ -742,7 +742,7 @@ function pvItemOpen(it, kind, date, copy){
       <p class="pvperh">Личные траты не уменьшают прибыль бизнеса — они вычитаются отдельно, в «Остаётся вам».</p>
       <label class="pvsum"><span>Сумма</span><input id="pvi-sum" inputmode="decimal" placeholder="0" value="${it?esc(pvGrp(String(it.sum))):""}" autocomplete="off"><em>₽</em></label>
       <div class="pvcatl"><span>Категория</span>${pvCatOk()?"":`<small class="muted">сохранится после обновления скрипта таблицы</small>`}<div class="pvcg" id="pvi-cats"></div><div class="pvrec" id="pvi-rec" aria-live="polite"><div class="pvrec-in" id="pvi-recin"></div></div></div>
-      <div class="grid pvdn"><label class="f">Дата<input type="date" id="pvi-date" value="${ed?esc(it.date):dDef}"></label>
+      <div class="grid pvdn"><label class="f"><span class="pvdl">Дата<button type="button" class="pvtd${(ed?it.date:dDef)===todayISO()?" on":""}" data-pvtoday title="Поставить сегодняшнюю дату">Сегодня</button></span><input type="date" id="pvi-date" value="${ed?esc(it.date):dDef}"></label>
         <label class="f wide"><span id="pvi-nl">${k==="inc"?"Откуда":"На что"}</span><input id="pvi-note" list="pvi-notes" maxlength="200" placeholder="${PV_PH[k]}" value="${it?esc(it.note||""):""}"><datalist id="pvi-notes">${notes.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></label></div>
       <p class="pvhint" id="pvi-hint" hidden></p>
       ${ed?"":`<div class="pvxs-w" id="pvi-rows"></div><div class="pvxadd"><button type="button" class="pvmore" data-pvi="row"><span>+</span>Ещё строка</button><span class="pvxtot" id="pvi-tot"></span></div>`}
@@ -763,6 +763,10 @@ function pvItemOpen(it, kind, date, copy){
     if(e.target.classList.contains("pvxn")){ const r=e.target.closest(".pvxr"), sel=r.querySelector(".pvxc"), n=e.target.value.trim().toLowerCase(); if(sel && n){   /* как в прошлый раз с тем же текстом */
       const last=pfArr("pother").filter(x=>(x.note||"").trim().toLowerCase()===n && pvKind(x)===PVI.k && x.cat).sort((a,b)=>a.date<b.date?1:-1)[0];
       if(last && [...sel.options].some(o=>o.value===last.cat)){ sel.value=last.cat; const x=PVI.rows.find(y=>y.id===r.dataset.r); if(x) x.cat=last.cat; } } } if(e.target.closest(".pvxr")||e.target.id==="pvi-sum") pvRowsTot(); });
+  /* «Сегодня» у даты (03.12.2026, просьба Даниила) */
+  d.addEventListener("click", e=>{ const b=e.target.closest("[data-pvtoday]"); if(!b) return; e.preventDefault(); const i=$("#pvi-date"); if(!i) return;
+    i.value=todayISO(); i.dispatchEvent(new Event("input",{bubbles:true})); i.dispatchEvent(new Event("change",{bubbles:true})); b.classList.add("on","pop"); setTimeout(()=>b.classList.remove("pop"),300); });
+  d.addEventListener("change", e=>{ if(e.target.id==="pvi-date"){ const b=d.querySelector("[data-pvtoday]"); if(b) b.classList.toggle("on", e.target.value===todayISO()); } });
   d.addEventListener("change", e=>{ const r=e.target.closest(".pvxr"), x=r&&PVI.rows.find(y=>y.id===r.dataset.r);
     if(x && e.target.classList.contains("pvxc")) x.cat=e.target.value;
     if(x && e.target.classList.contains("pvxd")){ x.date=e.target.value; x.dm=true; }
