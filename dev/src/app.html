@@ -4062,6 +4062,42 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
   #fd-app #oz .ozsp{grid-template-columns:1fr 1fr}#fd-app #oz .ozsp>.ozspc+.ozspc{box-shadow:none}
   #fd-app #oz .ozprods,#fd-app #oz .ozexp,#fd-app #oz .ozguard,#fd-app #oz .ozag{padding:14px;border-radius:16px}
 }
+/* Озон — только выплаты на р/с (03.12.2026) */
+#fd-app #oz .ozacts{align-items:center}#fd-app #oz .ozmore{position:relative}#fd-app #oz .ozmore>summary{list-style:none;min-width:38px;justify-content:center}#fd-app #oz .ozmore>summary::-webkit-details-marker{display:none}
+#fd-app #oz .ozmore>div{position:absolute;right:0;top:calc(100% + 6px);z-index:5;display:grid;gap:4px;padding:6px;background:#fff;border:1px solid var(--ozl);border-radius:12px;box-shadow:0 10px 30px rgba(28,34,32,.12);min-width:220px}
+#fd-app #oz .ozmore>div .btn{justify-content:flex-start;width:100%}
+#fd-app #oz .ozmn{display:flex;align-items:center;gap:6px;margin:4px 0 10px}#fd-app #oz .ozmn b{font-size:17px;font-weight:650;min-width:150px;text-align:center}#fd-app #oz .ozmn .btn{min-width:38px;justify-content:center;font-size:18px;padding:0 10px}
+#fd-app #oz .oztile.t b,#fd-app .ozpc2 .oztile.t b{color:#7A3B8C}
+#fd-app .ozpc2 .ozmt .oztile b{font-size:20px}
+#fd-app #oz .ozask{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;background:#FFF8E8;border:1px solid #F0D9A6;border-radius:14px;padding:11px 14px;margin:0 0 12px;font-size:13.5px}
+#fd-app #oz .ozask>span{flex:1 1 320px}#fd-app #oz .ozask .btn{flex:none}
+#fd-app #oz .ozprs{display:grid;gap:8px;margin:0 0 16px}
+#fd-app #oz .ozprh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 4px;font-size:12px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+#fd-app #oz .ozprh span{text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums}
+#fd-app #oz .ozprn,#fd-app #oz .ozprf{margin:0;padding:4px;font-size:13px;color:var(--muted)}
+#fd-app #oz .ozpr{display:grid;grid-template-columns:86px minmax(0,1fr) auto;align-items:center;gap:6px 16px;padding:13px 16px;background:#fff;border:1px solid var(--ozl);border-radius:16px;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .15s}
+#fd-app #oz .ozpr:hover{border-color:rgba(28,34,32,.16);box-shadow:0 4px 14px rgba(28,34,32,.06)}#fd-app #oz .ozpr:active{transform:scale(.995)}
+#fd-app #oz .ozpr.now{border-style:dashed;background:transparent}#fd-app #oz .ozpr.ask{border-color:#F0D9A6}
+#fd-app #oz .ozpr-d{display:grid;gap:1px}#fd-app #oz .ozpr-d b{font-size:15px;font-weight:650;white-space:nowrap}#fd-app #oz .ozpr-d small{font-size:11.5px;color:var(--muted);line-height:1.25}
+#fd-app #oz .ozpr.got .ozpr-d small{color:var(--ok)}#fd-app #oz .ozpr.ask .ozpr-d small{color:#A0700F}#fd-app #oz .ozpr.now .ozpr-d small{color:#5B6BA8}
+#fd-app #oz .ozpr-m{display:grid;gap:7px;min-width:0}
+#fd-app #oz .ozpr-a{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}#fd-app #oz .ozpr-a b{font-size:20px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}#fd-app #oz .ozpr-a small{font-size:12.5px;color:var(--muted)}
+#fd-app #oz .ozpr-bar{display:flex;height:6px;border-radius:99px;overflow:hidden;background:var(--ozs)}#fd-app #oz .ozpr-bar i{background:#4E9A6B}#fd-app #oz .ozpr-bar em{background:#A86BB8}
+#fd-app #oz .ozpr-s{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--muted)}#fd-app #oz .ozpr-s b{font-variant-numeric:tabular-nums;font-weight:650}
+#fd-app #oz .ozpr-s .me b{color:var(--ok)}#fd-app #oz .ozpr-s .me b.neg{color:var(--err)}#fd-app #oz .ozpr-s .t b{color:#7A3B8C}#fd-app #oz .ozpr-s .t.paid b{color:var(--muted)}
+#fd-app #oz .ozpr-go{font-style:normal;color:var(--muted);font-size:20px}#fd-app #oz .ozpr-ok{flex:none}
+#fd-app .ozpc2 .ozpff{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin:6px 0 4px}#fd-app .ozpc2 .ozpff[hidden]{display:none}
+#fd-app .ozpc2 .ozpff label{display:grid;gap:4px;font-size:12px;color:var(--muted);flex:1 1 150px}#fd-app .ozpc2 .ozpff input{height:40px;border-radius:10px}
+#fd-app .ozpc2 .ozpff .btn{height:40px;flex:none}
+#fd-app .ozpc2 .ozfok{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:8px 4px;font-size:14px}#fd-app .ozpc2 .ozfok>span:first-child{color:var(--ok);font-weight:600}#fd-app .ozpc2 .ozfok>span:last-child{display:flex;gap:6px}
+#fd-app .ozpc2 .ozti{margin:6px 0 2px;border:0}#fd-app .ozpc2 .ozti>summary{cursor:pointer;font-size:13px;color:var(--brand,#6B2D5C);font-weight:600;padding:6px 4px;list-style:none}#fd-app .ozpc2 .ozti>summary::-webkit-details-marker{display:none}
+#fd-app .ozpc2 .ozsn .linkbtn{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--brand,#6B2D5C);cursor:pointer;width:auto;height:auto;min-height:0}
+@media (max-width:700px){
+  #fd-app #oz .ozmn b{flex:1}#fd-app #oz .ozmt{grid-template-columns:1fr 1fr}#fd-app #oz .ozmt>.oztile:first-child{grid-column:1/-1}
+  #fd-app .ozpc2 .ozmt{grid-template-columns:1fr 1fr}#fd-app .ozpc2 .ozmt>.oztile:first-child{grid-column:1/-1}
+  #fd-app #oz .ozpr{grid-template-columns:minmax(0,1fr) auto;padding:12px 13px;gap:6px 10px}#fd-app #oz .ozpr-d{grid-column:1/-1;display:flex;gap:8px;align-items:baseline}
+  #fd-app #oz .ozpr-a b{font-size:19px}#fd-app #oz .ozacts .ozmore{flex:none}
+}
 #fd-app .oact{display:flex;flex-direction:column;gap:18px}
 #fd-app .oact-save{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #fd-app .oact-save .btn{min-height:46px;padding:10px 26px;font-size:15px}
