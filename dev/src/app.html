@@ -11351,6 +11351,7 @@ function ftParse(src, cid0){
   let lines=null, skipped=[];
   for(const T of (src.tables||[])){ const r=ftTable(T, C.c); if(r){ lines=(lines||[]).concat(r.lines); skipped=skipped.concat(r.skipped); } }
   if(!lines) lines=ftLines(src.lines);
+  if(new Set(lines.map(l=>ptKey(l.addr||"")).filter(Boolean)).size>1){ delete meta.branch; delete meta.ship; }   /* несколько адресов — подразделение у каждой накладной своё, по её адресу */
   if(!lines.length) throw new Error("не нашёл в заявке ни одного товара с количеством. Проверьте, что в тексте есть строки вида «Курага 5 кг»");
   if(skipped.length) warn.push({t:"w", m:"Без количества пропущено: "+skipped.slice(0,8).join("; ")+(skipped.length>8?" и ещё "+(skipped.length-8):"")+". Если нужно — добавьте в форме."});
   return {meta, lines};
@@ -11406,10 +11407,12 @@ function aiPrep(f){ return new Promise((ok,bad)=>{
   im.onerror=()=>{ URL.revokeObjectURL(url); raw(); }; im.src=url; }); }
 function aiSrc(x){ const L=[], n=v=>v==null||v===""?"":String(v).replace(".",",");
   if(x.customer) L.push("Заказчик: "+x.customer); if(x.inn) L.push("ИНН заказчика: "+x.inn); if(x.contract) L.push("Договор № "+String(x.contract).replace(/^\s*(договор|контракт)\s*/i,"").replace(/^№\s*/,""));
-  if(x.request) L.push("Заявка "+x.request); if(x.supplier) L.push("Поставщик: "+x.supplier); if(x.date){ const m=String(x.date).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); L.push("Дата поставки: "+(m?m[3].padStart(2,"0")+"."+m[2].padStart(2,"0")+"."+m[1]:x.date)); } if(x.address) L.push("Адрес поставки: "+x.address);
-  const cols=(Array.isArray(x.columns)?x.columns:[]).filter(Boolean).map(String), its=Array.isArray(x.items)?x.items:[];
-  const head=["Наименование","Ед.","Цена"].concat(cols.length?cols:[]).concat(["Количество","Примечание"]), rows=[head];
-  its.forEach(it=>{ if(!it||!it.name) return; const q=it.qty_text&&!(+it.qty>0)?it.qty_text:n(it.qty); rows.push([it.name, it.unit||"", n(it.price)].concat(cols.map(c=>n(it.qtys&&it.qtys[c]))).concat([q, it.unsure?"ИИ не уверен в этой строке — сверьте со сканом":""])); });
+  if(x.request) L.push("Заявка "+x.request); if(x.supplier) L.push("Поставщик: "+x.supplier); if(x.date){ const m=String(x.date).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); L.push("Дата поставки: "+(m?m[3].padStart(2,"0")+"."+m[2].padStart(2,"0")+"."+m[1]:x.date)); } const cols=(Array.isArray(x.columns)?x.columns:[]).filter(Boolean).map(String), its=Array.isArray(x.items)?x.items:[];
+  /* несколько адресов в одной заявке (03.12.2026): у строки свой адрес → колонка «Адрес поставки», каждый адрес — своя накладная */
+  const ad=it=>String(it&&it.address||"").replace(/\s*\((?:контакт|тел)[^)]*\)\s*/gi," ").replace(/\s+/g," ").trim(), AD=[...new Set(its.map(ad).filter(Boolean))], ma=AD.length>1;
+  if(ma) L.push("Адресов поставки в заявке: "+AD.length+" — каждый будет своей накладной"); else if(x.address||AD[0]) L.push("Адрес поставки: "+(AD[0]||x.address));
+  const head=["Наименование","Ед.","Цена"].concat(cols.length?cols:[]).concat(["Количество","Примечание"]).concat(ma?["Адрес поставки"]:[]), rows=[head];
+  its.forEach(it=>{ if(!it||!it.name) return; const q=it.qty_text&&!(+it.qty>0)?it.qty_text:n(it.qty); rows.push([it.name, it.unit||"", n(it.price)].concat(cols.map(c=>n(it.qtys&&it.qtys[c]))).concat([q, it.unsure?"ИИ не уверен в этой строке — сверьте со сканом":""]).concat(ma?[ad(it)||String(x.address||"")]:[])); });
   rows.forEach(r=>L.push(r.join("\t")));
   return {lines:L, tables:[rows], ai:1}; }
 /* «Распознать с ИИ» — любой файл (13.11.2026): что ИИ читает сам (PDF, фото, голосовое/видео — Gemini) уходит как есть,
