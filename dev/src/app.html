@@ -5299,6 +5299,8 @@ function frShow(kind, title, sub, ms){ let el=FR.el; if(!el){ el=FR.el=document.
   frPlace(); requestAnimationFrame(()=>el.classList.add("in")); if(ms) FR.t=setTimeout(frHide, ms); }
 function frHide(){ clearTimeout(FR.t); document.documentElement.classList.remove("fd-loading"); if(FR.el) FR.el.classList.remove("in"); }
 addEventListener("resize",()=>{ if(FR.el && FR.el.classList.contains("in")) frPlace(); });
+/* «Обновляю…» не налезает на «Сохранено в таблице»: надпись сохранения меняет ширину уже после того, как плашку поставили (04.12.2026) */
+try{ const ro=new ResizeObserver(()=>{ if(FR.el && FR.el.classList.contains("in")) frPlace(); }); ["#fd-status","#fd-app header.top .brand"].forEach(q=>{ const e=document.querySelector(q); if(e) ro.observe(e); }); }catch(e){}
 { const _pull=pull; pull=async function(force){
     if(FR.busy) return; FR.busy=true; const loud=FR.first||!!force, was=lastPullAt, ids=new Set((D.journal||[]).map(j=>j.id)), old=FR.at;
     let shown=false; const st=loud ? setTimeout(()=>{ shown=true; frShow("load","Загружаю свежие данные…", old?"Пока на экране данные от "+frWhen(old):"Пока на экране данные с этого устройства"); }, 0) : 0;
@@ -10856,13 +10858,13 @@ function renderData(){
 
 /* ---------- тёмная тема: только Даниил, хранится в личных настройках (prefs.dark) — одинаково на всех его устройствах ---------- */
 const DK_META = (()=>{ const m=document.querySelector('meta[name="theme-color"]'); return m?m.getAttribute("content"):null; })();
-function darkOn(){ try{ return !!(curUser() && me().admin && getPrefs().dark && $("#fd-login").hidden); }catch(e){ return false; } }
+function darkOn(){ try{ return !!(curUser() && getPrefs().dark && $("#fd-login").hidden); }catch(e){ return false; } }
 function themeApply(){ const on=darkOn(), h=document.documentElement; h.classList.toggle("fd-dark", on);
   const m=document.querySelector('meta[name="theme-color"]'); if(m && DK_META!=null) m.setAttribute("content", on?"#151311":DK_META);
-  const c=$("#dk-card"); if(c) c.hidden=!(curUser() && me().admin);
-  const hb=$("#th-tog"); if(hb){ let ad=false; try{ ad=!!(curUser() && me().admin && $("#fd-login").hidden); }catch(e){} hb.hidden=!ad; hb.setAttribute("aria-checked", on?"true":"false"); hb.title=on?"Светлая тема":"Тёмная тема"; }
+  const c=$("#dk-card"); if(c) c.hidden=!curUser();
+  const hb=$("#th-tog"); if(hb){ let ad=false; try{ ad=!!(curUser() && $("#fd-login").hidden); }catch(e){} hb.hidden=!ad; hb.setAttribute("aria-checked", on?"true":"false"); hb.title=on?"Светлая тема":"Тёмная тема"; }
   const t=$("#dk-tog"); if(t){ t.setAttribute("aria-checked", on?"true":"false"); $("#dk-sub").textContent=on?"Включена. Так же на всех ваших устройствах — и на телефоне, и на компьютере.":"Выключена. Включается на всех ваших устройствах — и на телефоне, и на компьютере."; } }
-$("#dk-tog").onclick=()=>{ if(!me().admin) return; const p=getPrefs(); if(p.dark) delete p.dark; else p.dark=1; setPrefs(p,true); themeApply();
+$("#dk-tog").onclick=()=>{ if(!curUser()) return; const p=getPrefs(); if(p.dark) delete p.dark; else p.dark=1; setPrefs(p,true); themeApply();
   toast("ok", p.dark?"Тёмная тема включена":"Тёмная тема выключена", "Только у вас. На других ваших устройствах — после обновления страницы."); };
 /* тёмная тема: #pv и #fd-lb — в верхний слой (без фильтра страницы), пока открыты */
 function fdTopSync(el){ try{ if(!el || typeof el.showPopover!=="function") return; const on=!el.hidden && document.documentElement.classList.contains("fd-dark");
@@ -10872,7 +10874,7 @@ function fdTopAll(){ ["pv","fd-lb"].forEach(id=>fdTopSync(document.getElementByI
 try{ new MutationObserver(ms=>{ for(const m of ms){ const t=m.target; if(t && (t.id==="pv"||t.id==="fd-lb")) fdTopSync(t); } })
   .observe(document.documentElement,{subtree:true, attributes:true, attributeFilter:["hidden"]});
   new MutationObserver(fdTopAll).observe(document.documentElement,{attributes:true, attributeFilter:["class"]}); }catch(e){}
-$("#th-tog").onclick=()=>{ if(!me().admin) return; const p=getPrefs(); if(p.dark) delete p.dark; else p.dark=1;
+$("#th-tog").onclick=()=>{ if(!curUser()) return; const p=getPrefs(); if(p.dark) delete p.dark; else p.dark=1;
   const h=document.documentElement; h.classList.add("fd-thx"); clearTimeout(themeApply._t); themeApply._t=setTimeout(()=>h.classList.remove("fd-thx"),500);
   setPrefs(p,true); themeApply(); };
 $("#dt-pull").onclick=()=>pull(true);

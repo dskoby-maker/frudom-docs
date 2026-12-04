@@ -1,5 +1,5 @@
 """Тёмная тема только у Даниила: переключатель в «Данные» → «Оформление», хранится в личных настройках (prefs.dark),
-действует на всех его устройствах; у Натальи нет ни темы, ни переключателя; после выхода экран входа светлый;
+действует на всех его устройствах; у Натальи — своя настройка; после выхода экран входа светлый;
 картинки и листы документов не переворачиваются; печать — без фильтра. Запуск: тестовый сервер (node test/server.js). PH=1 — только телефон.
 Снимки — в /tmp/claude-0/dark-*.png."""
 import asyncio, os
@@ -50,12 +50,10 @@ async def main():
             ok(not await pg.evaluate("document.getElementById('fd-login').hidden") and not await pg.evaluate(DARK), f'{W}: после выхода экран входа светлый')
             await pg.click('#fd-who [data-who="Даниил"]'); await pg.fill('#fd-pass','1111'); await pg.click('#fd-enter'); await pg.wait_for_timeout(2500)
             ok(await pg.evaluate(DARK), f'{W}: вошёл снова — тема тёмная')
-            # Наталья: ни темы, ни переключателя
+            # Наталья (04.12.2026 — тема для всех): своя настройка, тема Даниила на неё не действует, переключатель есть
             ctx3,pg3,e3=await login(b,'Наталья','2222',W)
-            await pg3.evaluate("(()=>{ const k='frudom-docs-prefs:Наталья'; const p=JSON.parse(localStorage.getItem(k)||'{}'); p.dark=1; localStorage.setItem(k, JSON.stringify(p)); })()")
-            await pg3.reload(); await pg3.wait_for_timeout(2500)
             await pg3.evaluate(TAB+"('data')"); await pg3.wait_for_timeout(600)
-            ok(not await pg3.evaluate(DARK) and await pg3.locator('#dk-card').is_hidden(), f'{W}: у Натальи темы и переключателя нет')
+            ok(not await pg3.evaluate(DARK) and await pg3.locator('#dk-card').is_visible(), f'{W}: у Натальи своя (светлая) тема и переключатель есть')
             await ctx3.close()
             # выключить
             await pg.evaluate(TAB+"('data')"); await pg.wait_for_timeout(500); await pg.click('#dk-tog'); await pg.wait_for_timeout(500)
