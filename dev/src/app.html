@@ -3823,7 +3823,12 @@ html.mailapp #fd-app .thsw{display:none!important}
 @media (prefers-reduced-motion:reduce){#fd-app .thsw .thk,#fd-app .thsw svg{transition:none}html.fd-thx{transition:none}}
 html.fd-dark{filter:invert(1) hue-rotate(180deg) contrast(.88) sepia(.22) saturate(.9)}
 html.fd-dark :is(img,video,canvas,iframe,picture,.sheet,#pv,#fd-lb,.adstage,.fd-noinv){filter:saturate(1.111) contrast(1.136) hue-rotate(180deg) invert(1)}
-html.fd-dark :modal:not(.mlvw),html.fd-dark :popover-open{filter:invert(1) hue-rotate(180deg) contrast(.88) sepia(.22) saturate(.9)}
+html.fd-dark :modal:not(.mlvw),html.fd-dark :popover-open:not(.fd-top){filter:invert(1) hue-rotate(180deg) contrast(.88) sepia(.22) saturate(.9)}
+/* тёмная тема: просмотр документа и фото — «верхним слоем» без фильтра (04.12.2026): обратный фильтр не может вернуть
+   чистый белый (страница «приглушена»), лист документа был кремовым. В верхнем слое фильтр страницы не действует */
+#fd-app .fd-top[popover],.fd-top[popover]{inset:0;margin:0;border:0;padding:0;width:auto;height:auto;max-width:none;max-height:none;overflow:visible;color:inherit}
+.fd-top[popover]::backdrop{display:none}
+html.fd-dark .fd-top:popover-open,html.fd-dark #fd-app .fd-top:popover-open{filter:none}
 html.fd-dark :is(.sheet,#pv,#fd-lb,.adstage,.fd-noinv,dialog.mlvw) :is(img,video,canvas,iframe,picture,.sheet){filter:none}
 html.fd-dark #fd-app .ph.up img{filter:invert(1) hue-rotate(180deg) saturate(.6) brightness(1.08)}
 /* нюдовая палитра (26.11.2026, как в «Контрактах»): тёплый графит + песочный акцент. Цвета ниже записаны «до фильтра» —
@@ -10859,6 +10864,14 @@ function themeApply(){ const on=darkOn(), h=document.documentElement; h.classLis
   const t=$("#dk-tog"); if(t){ t.setAttribute("aria-checked", on?"true":"false"); $("#dk-sub").textContent=on?"Включена. Так же на всех ваших устройствах — и на телефоне, и на компьютере.":"Выключена. Включается на всех ваших устройствах — и на телефоне, и на компьютере."; } }
 $("#dk-tog").onclick=()=>{ if(!me().admin) return; const p=getPrefs(); if(p.dark) delete p.dark; else p.dark=1; setPrefs(p,true); themeApply();
   toast("ok", p.dark?"Тёмная тема включена":"Тёмная тема выключена", "Только у вас. На других ваших устройствах — после обновления страницы."); };
+/* тёмная тема: #pv и #fd-lb — в верхний слой (без фильтра страницы), пока открыты */
+function fdTopSync(el){ try{ if(!el || typeof el.showPopover!=="function") return; const on=!el.hidden && document.documentElement.classList.contains("fd-dark");
+  if(on){ if(!el.matches(":popover-open")){ el.setAttribute("popover","manual"); el.classList.add("fd-top"); el.showPopover(); } }
+  else if(el.classList.contains("fd-top")){ if(el.matches(":popover-open")) el.hidePopover(); el.classList.remove("fd-top"); el.removeAttribute("popover"); } }catch(e){} }
+function fdTopAll(){ ["pv","fd-lb"].forEach(id=>fdTopSync(document.getElementById(id))); }
+try{ new MutationObserver(ms=>{ for(const m of ms){ const t=m.target; if(t && (t.id==="pv"||t.id==="fd-lb")) fdTopSync(t); } })
+  .observe(document.documentElement,{subtree:true, attributes:true, attributeFilter:["hidden"]});
+  new MutationObserver(fdTopAll).observe(document.documentElement,{attributes:true, attributeFilter:["class"]}); }catch(e){}
 $("#th-tog").onclick=()=>{ if(!me().admin) return; const p=getPrefs(); if(p.dark) delete p.dark; else p.dark=1;
   const h=document.documentElement; h.classList.add("fd-thx"); clearTimeout(themeApply._t); themeApply._t=setTimeout(()=>h.classList.remove("fd-thx"),500);
   setPrefs(p,true); themeApply(); };
