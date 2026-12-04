@@ -572,7 +572,9 @@ function pvItRow(x, dt){ const k=pvKind(x), c=pvCatOf(x), s=+x.sum||0;
 const pvFoOpen = (k, on) => { const f=PV(); f.fo=f.fo||{}; f.fo[k]=on; saveLocal(); };
 /* период «Расходы и доходы» — тот же, что в «По заказчикам» (PV().m или свои даты PV().cr), выбор календарём (18.11.2026) */
 function pvFinR(){ const R=pvCusR(); return {R, d1:R.all?"0000":R.a, d2:R.all?"9999":R.b, mon:R.all?"all":R.cr?"":R.m}; }
+let PVF_TODAY=false;   /* после обновления страницы «Расходы и доходы» — на сегодняшнем дне (04.12.2026) */
 function pvFinDraw(){
+  if(!PVF_TODAY && $("#pv-fin")){ PVF_TODAY=true; const p=PV(), t=todayISO(); if(p.m!==t.slice(0,7) || p.cr || p.fday!==t){ p.cr=null; p.m=t.slice(0,7); p.fday=t; if(p.fv==="cal") try{ pvFoOpen("list", true); }catch(e){} saveLocal(); } }
   const box=$("#pv-fin"), f=PV(), FR=pvFinR(), d1=FR.d1, d2=FR.d2, mon=FR.mon, cats=pvCats(); f.fk=f.fk||""; f.fv=f.fv||"list";
   if(f.fday && (f.fday<d1 || f.fday>d2)) f.fday="";
   const cal = f.fv==="cal" && !!mon && mon!=="all", T=pvFinTot(d1,d2), all=T.L;
@@ -683,7 +685,7 @@ function pvFinCal(list, ym, dl){
   for(let i=0;i<first;i++) cells.push(`<span class="zkc-e" aria-hidden="true"></span>`);
   for(let d=1; d<=days; d++){ const iso=ym+"-"+String(d).padStart(2,"0"), I=by[iso]||[], wd=(first+d-1)%7;
     const G=bd[iso]||[];
-    if(!I.length && !G.length){ cells.push(`<button type="button" class="zkc-d empty pvcd${iso===t?" today":""}${wd>4?" we":""}" data-pvday="${iso}" data-pvnew="1" title="Добавить запись на ${fd(iso)}"><i>${d}</i><span class="pvcplus">+</span></button>`); continue; }
+    if(!I.length && !G.length){ cells.push(`<button type="button" class="zkc-d empty pvcd${iso===f.fday?" sel":""}${iso===t?" today":""}${wd>4?" we":""}" data-pvday="${iso}" data-pvnew="1" title="Добавить запись на ${fd(iso)}"><i>${d}</i><span class="pvcplus">+</span></button>`); continue; }
     const net=r2(I.reduce((a,x)=>a+(pvKind(x)==="inc"?1:-1)*(+x.sum||0),0)+G.reduce((a,x)=>a+x.p,0)), due=G.some(x=>x.st!=="paid"), n=I.length+G.length;
     const dcls = G.length ? (due ? " ddue" : " dok") : "";
     const dots=G.map(x=>`<b class="k-${x.st==="paid"?"inc":"due"}"></b>`).concat(I.map(x=>`<b class="k-${pvKind(x)}"></b>`)), dt=dots.slice(0,8).join("")+(dots.length>8?`<em>+${dots.length-8}</em>`:"");
@@ -721,7 +723,7 @@ function pvFinClick(e){
     sec.classList.toggle("open", on); fo.setAttribute("aria-expanded", on); sec.querySelector(".pvfob").inert=!on; sec.querySelector(".pvfos").hidden=!on; return; }
   const so=e.target.closest("[data-pvsort]"); if(so){ const [k,v]=so.dataset.pvsort.split(":"); PV()[k]=v; saveLocal(); pvFinDraw(); return; }
   const m=e.target.closest("[data-pvm]"); if(m){ pvMonClick(m); return; }
-  const v=e.target.closest("[data-pvv]"); if(v){ const f=PV(); f.fv=v.dataset.pvv; f.fday=""; if(f.fv==="cal" && (f.cr || pvMonth()==="all")){ f.cr=null; f.m=todayISO().slice(0,7); } saveLocal(); pvFinDraw(); return; }
+  const v=e.target.closest("[data-pvv]"); if(v){ const f=PV(); f.fv=v.dataset.pvv; f.fday=""; if(f.fv==="cal" && (f.cr || pvMonth()==="all")){ f.cr=null; f.m=todayISO().slice(0,7); } if(f.fv==="cal" && !f.cr && f.m===todayISO().slice(0,7)){ f.fday=todayISO(); pvFoOpen("list", true); } saveLocal(); pvFinDraw(); return; }
   const dy=e.target.closest("[data-pvday]"); if(dy){ const f=PV(), iso=dy.dataset.pvday; if(dy.dataset.pvnew){ pvItemOpen(null, f.fk||"exp", iso); return; } f.fday = f.fday===iso ? "" : iso; if(f.fday) pvFoOpen("list", true); saveLocal(); pvFinDraw(); return; }
   const fk=e.target.closest("[data-pvfk]"); if(fk){ const f=PV(); f.fk=fk.dataset.pvfk; if(f.fcat && f.fk && !f.fcat.startsWith(f.fk+":")) f.fcat=""; saveLocal(); pvFinDraw(); return; }
   const f=e.target.closest("[data-pvf]"); if(f){ const k=f.dataset.pvf; PV().fcat = PV().fcat===k ? "" : k; if(PV().fcat){ pvFoOpen("list", true); setTimeout(()=>{ const l=$('#pv-fin [data-pvfo="list"]'); if(l) l.scrollIntoView({behavior:"smooth", block:"start"}); }, 60); } saveLocal(); pvFinDraw(); return; }
