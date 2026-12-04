@@ -1,0 +1,20 @@
+<!-- Блок T123 на странице frudom.ru/pdf. Сам редактор лежит на GitHub: pdf/tilda_editor.html — этот блок его загружает. -->
+<div id="fdpdf-root"><p id="fdpdf-wait" style="padding:24px;font:15px system-ui;color:#686d79">Загружаю PDF редактор…</p></div>
+<script>
+(function(){
+  var URL_ED='https://dskoby-maker.github.io/frudom-docs/pdf/tilda_editor.html';
+  var root=document.getElementById('fdpdf-root');
+  function fail(e){root.innerHTML='<p style="padding:24px;font:15px system-ui;color:#b3261e">Не удалось загрузить PDF редактор ('+(e&&e.message||e)+'). <a href="" style="color:inherit">Обновить страницу</a></p>';}
+  fetch(URL_ED,{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error('код '+r.status);return r.text();}).then(function(t){
+    var d=new DOMParser().parseFromString(t,'text/html'),nodes=[].slice.call(d.head.childNodes).concat([].slice.call(d.body.childNodes)),scripts=[];
+    root.innerHTML='';
+    nodes.forEach(function(n){
+      if(n.nodeType!==1)return;
+      if(n.tagName==='SCRIPT'){if(n.type!=='application/ld+json')scripts.push(n);return;}
+      root.appendChild(document.importNode(n,true));
+    });
+    scripts.forEach(function(s){var x=document.createElement('script');if(s.type)x.type=s.type;x.textContent=s.textContent;root.appendChild(x);});
+  }).catch(fail);
+})();
+</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://frudom.ru/pdf#webpage","url":"https://frudom.ru/pdf","name":"PDF редактор онлайн — объединить PDF, сделать скан | Frudom","description":"Бесплатный PDF редактор онлайн: объединить и разделить PDF, удалить, извлечь и повернуть страницы, добавить подпись, сделать скан из PDF, Word DOCX или фото.","inLanguage":"ru","mainEntity":{"@id":"https://frudom.ru/pdf#application"}},{"@type":"WebApplication","@id":"https://frudom.ru/pdf#application","name":"Frudom — PDF редактор онлайн","url":"https://frudom.ru/pdf","description":"Бесплатный PDF редактор онлайн: объединить и разделить PDF, удалить, извлечь и повернуть страницы, добавить подпись, сделать скан из PDF, Word DOCX или фото.","applicationCategory":"ProductivityApplication","operatingSystem":"Любая система с современным браузером","inLanguage":"ru","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"RUB"},"featureList":["Объединение PDF","Разделение PDF по страницам и диапазонам","Удаление и извлечение страниц","Поворот и изменение порядка страниц","Добавление изображений подписи и печати","Эффект сканирования PDF","Преобразование Word DOCX в PDF со скан-эффектом","Создание PDF из фотографий","Excel XLSX в PDF для печати"]}]}</script>
