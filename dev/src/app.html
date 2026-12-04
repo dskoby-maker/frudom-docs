@@ -3804,6 +3804,23 @@ html,body,#fd-app,#fd-app *,dialog,dialog *,.cpk-pop,.cpk-pop *{-webkit-tap-high
 /* ---------- тёмная тема (только у Даниила, «Данные» → «Оформление», 23.11.2026) ----------
    весь сайт переворачивается одним фильтром: светлое ↔ тёмное, оттенки сохраняются (сливовый остаётся сливовым, красный — красным);
    картинки, фото, PDF-страницы, листы документов и тёмные окна просмотра переворачиваются обратно — они выглядят как раньше */
+/* переключатель темы в шапке (04.12.2026) */
+#fd-app .thsw{flex:none;position:relative;width:46px;height:26px;padding:0;border:0;border-radius:13px;background:#e4e4e7;cursor:pointer;transition:background .3s ease;box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
+#fd-app .thsw[hidden]{display:none}
+#fd-app .thsw:hover{background:#d9d9de}
+#fd-app .thsw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#fd-app .thsw .thk{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18),0 1px 1px rgba(0,0,0,.06);display:grid;place-items:center;transition:transform .35s cubic-bezier(.4,1.35,.5,1)}
+#fd-app .thsw svg{grid-area:1/1;width:13px;height:13px;transition:opacity .25s,transform .35s ease}
+#fd-app .thsw .ths{color:#d08a1c}
+#fd-app .thsw .thm{color:#5b5470;opacity:0;transform:rotate(-90deg) scale(.5)}
+#fd-app .thsw[aria-checked="true"] .thk{transform:translateX(20px)}
+#fd-app .thsw[aria-checked="true"] .ths{opacity:0;transform:rotate(90deg) scale(.5)}
+#fd-app .thsw[aria-checked="true"] .thm{opacity:1;transform:none}
+#fd-app .thsw:active .thk{width:24px}
+#fd-app .thsw[aria-checked="true"]:active .thk{transform:translateX(16px)}
+html.fd-thx{transition:filter .4s ease}
+html.mailapp #fd-app .thsw{display:none!important}
+@media (prefers-reduced-motion:reduce){#fd-app .thsw .thk,#fd-app .thsw svg{transition:none}html.fd-thx{transition:none}}
 html.fd-dark{filter:invert(1) hue-rotate(180deg) contrast(.88) sepia(.22) saturate(.9)}
 html.fd-dark :is(img,video,canvas,iframe,picture,.sheet,#pv,#fd-lb,.adstage,.fd-noinv){filter:saturate(1.111) contrast(1.136) hue-rotate(180deg) invert(1)}
 html.fd-dark :modal:not(.mlvw),html.fd-dark :popover-open{filter:invert(1) hue-rotate(180deg) contrast(.88) sepia(.22) saturate(.9)}
@@ -4233,7 +4250,7 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
 
 <div id="fd-app">
 <header class="top"><div class="wrap">
-  <div class="brand"><b>Фруктовый Дом · документы</b><span class="mtitle" id="mtitle"></span>
+  <div class="brand"><b>Фруктовый Дом · документы</b><span class="mtitle" id="mtitle"></span><button type="button" class="thsw" id="th-tog" role="switch" aria-checked="false" aria-label="Тёмная тема" title="Тёмная тема" hidden><span class="thk"><svg class="ths" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg><svg class="thm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span></button>
     <button class="status" id="fd-status" data-s="local" title="Нажмите, чтобы обновить данные"><i></i><span>На этом устройстве</span></button><button class="userchip" id="fd-user" hidden title="Нажмите дважды, чтобы выйти"></button></div>
   <nav class="tabs" role="tablist">
     <button data-tab="doc" aria-selected="true">Новый документ</button>
@@ -10838,9 +10855,13 @@ function darkOn(){ try{ return !!(curUser() && me().admin && getPrefs().dark && 
 function themeApply(){ const on=darkOn(), h=document.documentElement; h.classList.toggle("fd-dark", on);
   const m=document.querySelector('meta[name="theme-color"]'); if(m && DK_META!=null) m.setAttribute("content", on?"#151311":DK_META);
   const c=$("#dk-card"); if(c) c.hidden=!(curUser() && me().admin);
+  const hb=$("#th-tog"); if(hb){ let ad=false; try{ ad=!!(curUser() && me().admin && $("#fd-login").hidden); }catch(e){} hb.hidden=!ad; hb.setAttribute("aria-checked", on?"true":"false"); hb.title=on?"Светлая тема":"Тёмная тема"; }
   const t=$("#dk-tog"); if(t){ t.setAttribute("aria-checked", on?"true":"false"); $("#dk-sub").textContent=on?"Включена. Так же на всех ваших устройствах — и на телефоне, и на компьютере.":"Выключена. Включается на всех ваших устройствах — и на телефоне, и на компьютере."; } }
 $("#dk-tog").onclick=()=>{ if(!me().admin) return; const p=getPrefs(); if(p.dark) delete p.dark; else p.dark=1; setPrefs(p,true); themeApply();
   toast("ok", p.dark?"Тёмная тема включена":"Тёмная тема выключена", "Только у вас. На других ваших устройствах — после обновления страницы."); };
+$("#th-tog").onclick=()=>{ if(!me().admin) return; const p=getPrefs(); if(p.dark) delete p.dark; else p.dark=1;
+  const h=document.documentElement; h.classList.add("fd-thx"); clearTimeout(themeApply._t); themeApply._t=setTimeout(()=>h.classList.remove("fd-thx"),500);
+  setPrefs(p,true); themeApply(); };
 $("#dt-pull").onclick=()=>pull(true);
 $("#dt-logout").onclick=()=>logout();
 $("#dt-export").onclick=()=>{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:"application/json"}));
