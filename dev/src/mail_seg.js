@@ -213,9 +213,35 @@ function mlListMark(){ mlPgSync(); document.querySelectorAll("#ml-list .mlr").fo
 function mlScrollView(){ if(mlMob()) return; if(matchMedia("(max-width:899px)").matches){ const v=$("#ml .mlw"); if(v) window.scrollTo({top:v.getBoundingClientRect().top+window.scrollY-80, behavior:"smooth"}); } }
 /* свои неотправленные отметки: пока таблица не ответила, живое обновление их не перетирает */
 ML.pend={};
-async function mlSet(L){ const ids=L.map(x=>x.id), t=Date.now(); ids.forEach(id=>ML.pend[id]=t);
-  try{ await api({action:"mail", op:"set", rows:L}); }catch(e){}
+async function mlSet(L){ const ids=L.map(x=>x.id), t=Date.now(); ids.forEach(id=>ML.pend[id]=t); mlQAdd(L, t);
+  try{ await api({action:"mail", op:"set", rows:L}); mlQDone(ids, t); }catch(e){ mlQFail(e, ids, t); }
   setTimeout(()=>ids.forEach(id=>{ if(ML.pend[id]===t) delete ML.pend[id]; }), 4000); }
+/* очередь отметок писем (04.12.2026): каждая отметка сначала записывается на устройство и удаляется оттуда только после ответа таблицы.
+   Не дошла (нет связи, таблица занята) — сайт повторяет сам, в том числе после обновления страницы; пока не дошла — отметка видна в списке. */
+const MLQ_K = () => "frudom-mlq:"+(curUser()||"");
+const mlQGet = () => { try{ return JSON.parse(localStorage.getItem(MLQ_K())||"{}")||{}; }catch(e){ return {}; } };
+const mlQPut = q => { try{ Object.keys(q).length ? localStorage.setItem(MLQ_K(), JSON.stringify(q)) : localStorage.removeItem(MLQ_K()); }catch(e){} };
+function mlQAdd(L, t){ const q=mlQGet(); L.forEach(x=>{ if(!x||!x.id) return; const o=q[x.id]||{id:x.id};
+    if(x.read!=null) o.read=x.read; if(x.patch){ o.patch=Object.assign({}, o.patch||{}, x.patch); if(x.order!=null) o.order=x.order; } else if(x.order!=null){ o.order=x.order; delete o.patch; }
+    o.t=t; q[x.id]=o; }); mlQPut(q); }
+function mlQDone(ids, t){ const q=mlQGet(); ids.forEach(id=>{ if(q[id] && q[id].t<=t) delete q[id]; }); mlQPut(q); if(!Object.keys(q).length){ MLQ.fails=0; MLQ.warned=0; } }
+const MLQ={fails:0, timer:0, warned:0, busy:0};
+function mlQFail(e, ids, t){ const m=String(e&&e.message||"");
+  if(/readonly|forbidden/.test(m)){ mlQDone(ids, t); toast("err","Отметка не сохранена","У вас почта только для чтения."); return; }
+  MLQ.fails++; if(MLQ.fails>=2 && !MLQ.warned){ MLQ.warned=1; toast("warn","Отметки писем пока не сохранились", "Сайт повторит сам, даже если обновить страницу. Причина: "+(m||"нет связи")+"."); }
+  mlQSoon(Math.min(60000, 4000*Math.pow(2, Math.min(MLQ.fails-1, 4)))); }
+function mlQSoon(ms){ clearTimeout(MLQ.timer); MLQ.timer=setTimeout(mlQFlush, ms); }
+async function mlQFlush(){ MLQ.timer=0; const q=mlQGet(), L=Object.values(q).slice(0,200); if(!L.length || MLQ.busy || !curUser() || !online()) return; MLQ.busy=1; const t=Date.now();
+  try{ await api({action:"mail", op:"set", rows:L.map(o=>{ const x={id:o.id}; if(o.read!=null) x.read=o.read; if(o.patch) x.patch=o.patch; if(o.order!=null) x.order=o.order; return x; })});
+    mlQDone(L.map(o=>o.id), t); if(MLQ.warned){ MLQ.warned=0; toast("ok","Отметки писем сохранены",""); } MLQ.fails=0; if(Object.keys(mlQGet()).length) mlQSoon(1500); }
+  catch(e){ MLQ.busy=0; mlQFail(e, L.map(o=>o.id), t); return; } MLQ.busy=0; }
+/* неотправленные отметки поверх списка (после обновления страницы список из таблицы их ещё не знает) */
+function mlQOwn(){ const q=mlQGet(), now=Date.now(); Object.values(q).forEach(o=>{ if(ML.own && ML.own[o.id]) return; const w={t:now};
+    if(o.read!=null) w.read=(o.read && o.read!=="0" && o.read!==0)?"1":""; if(o.patch) w.patch=o.patch; else if(o.order!=null) w.order=String(o.order||""); if(ML.own) ML.own[o.id]=w; }); }
+setInterval(()=>{ if(Object.keys(mlQGet()).length && !MLQ.timer) mlQFlush(); }, 20000);
+window.addEventListener("online", ()=>mlQSoon(500));
+setTimeout(()=>mlQFlush(), 4000);
+window.__mlQ={get:mlQGet, flush:mlQFlush, bulk:(id,a)=>{ const r=ML.rows.find(x=>x.id===id); if(r) mlBulkUi([r],a); }};
 /* живое обновление (Code.gs ≥ 41): раз в 20 с, пока открыта «Почта», забираются только письма, изменённые после прошлого раза —
    отметки Натальи, Даниила, приложения «Почта ФД», новые письма. Своё неотправленное не перетирается (ML.pend). */
 function mlChMerge(j){ let ch=0; if(!j) return 0;
@@ -1038,8 +1064,8 @@ function mlOwnApply(sn){ const now=Date.now(), st=sn?Date.parse(sn):NaN; let n=0
       if(x.patch){ o.patch=Object.assign({}, o.patch||{}, x.patch); delete o.order; } else if(x.order!==undefined){ o.order=String(x.order||""); delete o.patch; }
       ML.own[x.id]=o; });
     return s1(L); };
-  const t1=mlTake; mlTake=function(j){ t1(j); if(j && Array.isArray(j.rows)) mlOwnApply(j.now); };
-  const c1=mlChMerge; mlChMerge=function(j){ const n=c1(j); if(j) mlOwnApply(j.now); return n; }; }
+  const t1=mlTake; mlTake=function(j){ t1(j); if(j && Array.isArray(j.rows)){ mlQOwn(); mlOwnApply(j.now); } };
+  const c1=mlChMerge; mlChMerge=function(j){ const n=c1(j); if(j){ mlQOwn(); mlOwnApply(j.now); } return n; }; }
 window.__mlOwn = { own:()=>ML.own, rows:()=>ML.rows, take:j=>{ mlTake(j); mlDraw(); }, merge:j=>mlChMerge(j) };
 /* сменили заказчика в плашке заявки — показать «запомнить отправителя» (если раньше был скрыт) */
 document.addEventListener("change", e=>{ const t=e.target; if(!t || t.id!=="ml-ocus") return; const l=document.querySelector(".mlordbox .mlrem"); if(!l || !l.hidden) return; if(t.value!==(t.dataset.k||"")){ l.hidden=false; const c=l.querySelector("input"); if(c) c.checked=true; } });

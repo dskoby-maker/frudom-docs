@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 61;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 62;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -1420,6 +1420,7 @@ function catNames_() { const L = read_('cats'), n = {}, m = {}; L.forEach(o => n
 function upsertList_(t, ch) {
   const res = { added: [], changed: [], removed: [] };
   if (!ch) return res;
+  if (t === 'mail') delete MEMO_[t];   /* почта: проверка ящиков и вложения долго ждут посредника — читаем лист заново под блокировкой, иначе старая копия затирала отметки, поставленные за это время (04.12.2026) */
   const rows = read_(t), idx = {}, cols = S[t].cols.map(c => c[0]);
   rows.forEach((r, i) => idx[r.id] = i);
   (ch.upsert || []).forEach(o => {
