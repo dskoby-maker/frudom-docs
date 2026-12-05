@@ -2924,6 +2924,32 @@ dialog .ndr-a{display:flex;gap:6px;flex:none}
 #fd-app .zkp-per{min-width:0}@media (max-width:600px){#fd-app .zkp-per{flex:1 1 100%}}
 #fd-app .rpgw .pvrpb{min-width:150px;height:30px}
 #fd-app .rpgw.op .pvrpb{background:var(--surface);box-shadow:0 0 0 1.5px var(--accent)}#fd-app .rpgw.op .pvrpb i{transform:translateY(2px) rotate(-135deg)}
+/* ===== «потяните вниз — обновить» и «данные могли устареть» (ptr_seg.js) ===== */
+@media (pointer:coarse){html,body{overscroll-behavior-y:contain}}
+#fd-app #fd-ptr{position:fixed;left:50%;top:0;z-index:9400;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--surface);color:var(--muted);border:1px solid var(--line);box-shadow:0 6px 18px rgba(40,20,30,.14);display:none;place-items:center;opacity:0;pointer-events:none;transition:color .15s,background .15s,border-color .15s}
+#fd-app #fd-ptr.show{display:grid}
+#fd-app #fd-ptr.back{transition:top .25s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+#fd-app #fd-ptr i{display:grid;place-items:center;transition:transform .08s linear}
+#fd-app #fd-ptr.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#fd-app #fd-ptr.spin{color:var(--accent);transition:top .22s cubic-bezier(.2,.8,.2,1)}
+#fd-app #fd-ptr.spin i{animation:fdptrsp .8s linear infinite}
+@keyframes fdptrsp{to{transform:rotate(360deg)}}
+#fd-app #fd-stale{position:fixed;left:50%;bottom:calc(var(--mbh,0px) + 76px);z-index:9300;transform:translate(-50%,16px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:10px;max-width:min(440px,calc(100vw - 24px));padding:8px 8px 8px 14px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid color-mix(in srgb,var(--warn) 30%,var(--line));box-shadow:0 12px 32px rgba(40,20,30,.16),0 2px 6px rgba(0,0,0,.05);font:13px/1.25 var(--ui);transition:opacity .22s ease,transform .26s cubic-bezier(.2,.8,.2,1)}
+#fd-app #fd-stale.in{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#fd-app #fd-stale .sti{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--warn-soft);color:var(--warn)}
+#fd-app #fd-stale .sti svg{width:16px;height:16px}
+#fd-app #fd-stale.nv .sti{background:var(--accent-soft);color:var(--accent)}
+#fd-app #fd-stale.nv{border-color:color-mix(in srgb,var(--accent) 30%,var(--line))}
+#fd-app #fd-stale .stt{min-width:0;display:flex;flex-direction:column}
+#fd-app #fd-stale .stt b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fd-app #fd-stale .stt small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fd-app #fd-stale .stb{all:unset;box-sizing:border-box;cursor:pointer;flex:none;margin-left:4px;padding:8px 14px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font:600 13px var(--ui);-webkit-tap-highlight-color:transparent;transition:transform .12s,filter .15s}
+#fd-app #fd-stale .stb:active{transform:scale(.95)}
+#fd-app #fd-stale .stx{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--muted);font-size:18px;line-height:1}
+#fd-app #fd-stale.busy .sti svg{animation:fdptrsp .8s linear infinite}
+#fd-app #fd-stale.busy .stb{opacity:.6;pointer-events:none}
+@media (min-width:901px){#fd-app #fd-stale{bottom:24px}}
+@media (prefers-reduced-motion:reduce){#fd-app #fd-ptr,#fd-app #fd-ptr *,#fd-app #fd-stale,#fd-app #fd-stale *{animation:none!important;transition:none!important}}
 /* ===== свой выбор даты (dpk_seg.js) ===== */
 #fd-app .dpk{position:fixed;z-index:9600;width:320px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 60px rgba(40,20,30,.2),0 2px 8px rgba(0,0,0,.06);padding:16px 16px 14px;font:15px/1.4 var(--ui);
   opacity:0;transform:translateY(-6px) scale(.97);transform-origin:top left;transition:opacity .16s ease,transform .18s ease;pointer-events:none}
