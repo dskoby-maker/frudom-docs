@@ -1,0 +1,61 @@
+"""Свой выбор даты: поле «Дата» открывает своё окно (ПК — под полем, телефон — снизу), «Сегодня» ставит сегодняшнюю дату, выбор дня, листание месяца, выбор месяца, Esc."""
+import asyncio, os, datetime
+from playwright.async_api import async_playwright
+fails=[]
+def ok(c,m): print(('OK  ' if c else 'FAIL'),m); (None if c else fails.append(m))
+async def main():
+    t=datetime.date.today(); T=t.isoformat()
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path=os.environ.get("BROWSER_EXECUTABLE_PATH"))
+        for W,H,ph in [(1300,900,False),(390,844,True)]:
+            ctx=await b.new_context(viewport={'width':W,'height':H}, has_touch=ph, is_mobile=ph); pg=await ctx.new_page(); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+            await pg.goto('http://localhost:8787/page'); await pg.click('#fd-who [data-who="Даниил"]'); await pg.fill('#fd-pass','1111'); await pg.click('#fd-enter'); await pg.wait_for_timeout(3000)
+            await pg.evaluate("document.querySelector('nav.tabs button[data-tab=\"doc\"]')?.click()"); await pg.wait_for_timeout(500)
+            await pg.evaluate("window.__ev=[];const i=document.querySelector('#d-date');i.addEventListener('change',()=>__ev.push(i.value))")
+            await pg.fill('#d-date','2026-11-20'); await pg.wait_for_timeout(200)
+            await pg.evaluate("document.querySelector('#d-date').scrollIntoView({block:'center'})")
+            if ph: await pg.tap('#d-date')
+            else: await pg.click('#d-date')
+            await pg.wait_for_timeout(450)
+            ok(await pg.locator('.dpk.on').count()==1, f'{W}: нажатие на поле открыло своё окно')
+            ok('20 ноября' in await pg.inner_text('.dpk-hd'), f'{W}: сверху выбранная дата «20 ноября»')
+            ok(await pg.locator('.dpk-d.sel[data-dpkd="2026-11-20"]').count()==1, f'{W}: 20-е выделено в сетке')
+            box=await pg.locator('.dpk').bounding_box()
+            ok(box['x']>=0 and box['x']+box['width']<=W+1 and box['y']+box['height']<=H+1, f'{W}: окно целиком на экране {box}')
+            if ph: ok(box['width']>W-30, f'{W}: на телефоне окно во всю ширину снизу')
+            ok(await pg.evaluate("document.documentElement.scrollWidth")<=W, f'{W}: без прокрутки вбок')
+            await pg.click('.dpk-today'); await pg.wait_for_timeout(500)
+            ok(await pg.input_value('#d-date')==T, f'{W}: «Сегодня» поставило {T} ({await pg.input_value("#d-date")})')
+            ok(await pg.locator('.dpk').count()==0, f'{W}: окно закрылось')
+            ok(T in await pg.evaluate("__ev"), f'{W}: сайт получил change')
+            ok(not await pg.evaluate("document.querySelector('#d-date').readOnly"), f'{W}: поле снова можно править')
+            # листание и выбор дня
+            await (pg.tap('#d-date') if ph else pg.click('#d-date')); await pg.wait_for_timeout(400)
+            await pg.click('.dpk-ar[data-dpkn="-1"]'); await pg.wait_for_timeout(350)
+            prev=(t.replace(day=1)-datetime.timedelta(days=1)).replace(day=15).isoformat()
+            await pg.click(f'.dpk-d[data-dpkd="{prev}"]'); await pg.wait_for_timeout(450)
+            ok(await pg.input_value('#d-date')==prev, f'{W}: прошлый месяц, 15-е → {prev}')
+            # выбор месяца через заголовок
+            await (pg.tap('#d-date') if ph else pg.click('#d-date')); await pg.wait_for_timeout(400)
+            await pg.click('.dpk-ttl'); await pg.wait_for_timeout(300)
+            ok(await pg.locator('.dpk-m').count()==12, f'{W}: заголовок открывает выбор месяца')
+            await pg.click('.dpk-ar[data-dpky="1"]'); await pg.click(f'.dpk-m[data-dpkm="{t.year+1}-03"]'); await pg.wait_for_timeout(300)
+            ok(await pg.locator(f'.dpk-d[data-dpkd="{t.year+1}-03-10"]').count()==1, f'{W}: перешли на март {t.year+1}')
+            await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+            ok(await pg.locator('.dpk').count()==0 and await pg.input_value('#d-date')==prev, f'{W}: Esc закрыл без изменений')
+            # нажатие мимо
+            await (pg.tap('#d-date') if ph else pg.click('#d-date')); await pg.wait_for_timeout(400)
+            await pg.mouse.click(5,H//2); await pg.wait_for_timeout(300)
+            ok(await pg.locator('.dpk').count()==0, f'{W}: нажатие мимо закрыло окно')
+            if not ph:
+                await pg.focus('#d-date'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(350)
+                ok(await pg.locator('.dpk.on').count()==1, f'{W}: Enter на поле открывает окно')
+                await pg.keyboard.press('ArrowRight'); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(400)
+                nxt=(datetime.date.fromisoformat(prev)+datetime.timedelta(days=1)).isoformat()
+                ok(await pg.input_value('#d-date')==nxt, f'{W}: стрелка → и Enter — следующий день {nxt}')
+            await pg.fill('#d-date','2026-12-31'); ok(await pg.input_value('#d-date')=='2026-12-31', f'{W}: дату по-прежнему можно вписать')
+            ok(not errs, f'{W}: ошибок нет {errs[:2]}')
+            await ctx.close()
+        await b.close()
+    print('ИТОГ:', 'всё OK' if not fails else f'{len(fails)} ошибок')
+asyncio.run(main())
