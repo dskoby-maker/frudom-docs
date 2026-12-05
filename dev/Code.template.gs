@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 62;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 63;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -743,6 +743,50 @@ function ozAgExec_(K, L, who) { const out = [], grp = {};
 function ozAgTrig_() { return ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'ozAgentTick'); }
 /* триггер: каждые 6 часов. Ставится сам при включении помощника на сайте (нужно разрешение — функция authorize) */
 function ozAgentTick() { const cfg = ozAgCfg_(); if (!cfg.on) return 'off'; return JSON.stringify(ozAgRun_('auto')); }
+/* ===== Сводка Озона для Claude-агента (Code.gs ≥ 63) =====
+   Раз в час скрипт сам забирает из Озона: заказы за 8 дней (FBO и realFBS/FBS), деньги за вчера, остатки,
+   и кладёт короткий файл ozon-summary.json в папку «Документы ФД — Озон». Утренний Claude-агент читает этот файл и присылает сводку.
+   Ключ Озона из скрипта никуда не уходит. Включить: в Apps Script выбрать функцию ozSumSetup → «Выполнить» (один раз). */
+function ozSumDay_(t) { return new Date(t + 3 * 36e5).toISOString().slice(0, 10); }   // дата по Москве
+function ozSumIso_(d, end) { return new Date(d + (end ? 'T23:59:59.999+03:00' : 'T00:00:00+03:00')).toISOString(); }
+function ozSumSetup() { ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'ozSumTick') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('ozSumTick').timeBased().everyHours(1).create(); const r = ozSumTick(); Logger.log('Сводка Озона включена: ' + r); return r; }
+function ozSumTick() {
+  const k = ozAgKey_(ozAgCfg_()); if (!k) return 'нет ключа Озона';
+  const K = k.K, now = Date.now(), today = ozSumDay_(now), yest = ozSumDay_(now - 864e5), from = ozSumDay_(now - 8 * 864e5);
+  const out = { v: 1, at: new Date(now).toISOString(), shop: K.n || k.sid, today: today, yesterday: yest, from: from, tz: 'Europe/Moscow', names: {}, orders: [], money: null, stocks: [], cost: {}, errs: [] };
+  const call = (path, body) => { const r = ozRes_(UrlFetchApp.fetch(OZ_URL + path, ozOpt_(K, body))); if (r.code !== 200 || !r.body) throw new Error(ozAgErr_(r, path)); return r.body; };
+  const nm = (art, name) => { if (art && name && !out.names[art]) out.names[art] = String(name).slice(0, 120); };
+  const add = (sch, p) => { const t = Date.parse(p.in_process_at || p.created_at || '') || 0;
+    out.orders.push([t ? ozSumDay_(t) : '', sch, String(p.status || ''), (p.products || []).map(x => { nm(String(x.offer_id || ''), x.name);
+      return [String(x.offer_id || x.sku || ''), +x.quantity || 0, Math.round((+x.price || 0) * 100) / 100]; })]); };
+  /* заказы со склада Озона (FBO) */
+  try { for (let off = 0, i = 0; i < 20; i++) { const b = call('/v2/posting/fbo/list', { dir: 'ASC', filter: { since: ozSumIso_(from), to: new Date(now).toISOString() }, limit: 1000, offset: off, with: { analytics_data: false, financial_data: false } });
+      const L = b.result || []; L.forEach(p => add('FBO', p)); if (L.length < 1000) break; off += L.length; } } catch (e) { out.errs.push(String(e.message || e).slice(0, 300)); }
+  /* заказы со своего склада (realFBS) */
+  try { for (let off = 0, i = 0; i < 20; i++) { const b = call('/v3/posting/fbs/list', { dir: 'ASC', filter: { since: ozSumIso_(from), to: new Date(now).toISOString() }, limit: 1000, offset: off, with: { analytics_data: false, financial_data: false } });
+      const R = b.result || {}, L = R.postings || []; L.forEach(p => add('RFBS', p));   // со своего склада у ФД только realFBS
+      if (!R.has_next) break; off += L.length; } } catch (e) { out.errs.push(String(e.message || e).slice(0, 300)); }
+  /* деньги за вчера: итоги начислений (продажи, комиссия, логистика, возвраты, услуги) */
+  try { const b = call('/v3/finance/transaction/totals', { date: { from: ozSumIso_(yest), to: ozSumIso_(yest, true) }, posting_number: '', transaction_type: 'all' });
+    out.money = b.result || b; } catch (e) { out.errs.push(String(e.message || e).slice(0, 300)); }
+  /* начисления за вчера по дням — как на вкладке «Озон» (запасной источник денег); короче 60 000 знаков */
+  try { const acc = []; let last = ''; for (let i = 0; i < 10; i++) { const bd = { date: yest, limit: 1000 }; if (last) bd.last_id = last;
+      const b = call('/v1/finance/accrual/by-day', bd), L = b.accruals || (b.result && b.result.accruals) || []; L.forEach(x => acc.push(x));
+      const nx = b.last_id || (b.result && b.result.last_id) || ''; if (!nx || nx === last || !L.length) break; last = nx; }
+    const s = JSON.stringify(acc); out.accruals = s.length <= 60000 ? acc : { cut: true, n: acc.length, head: JSON.parse(JSON.stringify(acc.slice(0, 40))) }; } catch (e) { out.errs.push(String(e.message || e).slice(0, 300)); }
+  /* остатки: на складах Озона (fbo) и на своём (fbs) */
+  try { let cur = ''; for (let i = 0; i < 10; i++) { const bd = { filter: { visibility: 'ALL' }, limit: 1000 }; if (cur) bd.cursor = cur;
+      const b = call('/v4/product/info/stocks', bd), L = b.items || (b.result && b.result.items) || [];
+      L.forEach(x => { const st = {}; (x.stocks || []).forEach(s => { const t = String(s.type || '').toLowerCase(); st[t] = (st[t] || 0) + (+s.present || 0) - (+s.reserved || 0); });
+        out.stocks.push([String(x.offer_id || ''), st.fbo || 0, st.fbs || st.rfbs || 0]); });
+      const nx = b.cursor || ''; if (!nx || nx === cur || L.length < 1000) break; cur = nx; } } catch (e) { out.errs.push(String(e.message || e).slice(0, 300)); }
+  /* себестоимость и «цена без убытка» — с вкладки «Озон» (Озон-помощник) */
+  try { const g = ((ozAgGet_() || {}).guard || {}).items || {}; Object.keys(g).forEach(a => { const x = g[a] || {}; nm(a, x.n); out.cost[a] = { c: +x.c || 0, p0: +x.p0 || 0 }; }); } catch (e) {}
+  ozSumPut_(out); return 'заказов ' + out.orders.length + ', ошибок ' + out.errs.length; }
+function ozSumPut_(o) { const pr = PropertiesService.getScriptProperties(), old = pr.getProperty('OZ_SUM_FILE');
+  const f = ozFolder_().createFile(Utilities.newBlob(JSON.stringify(o), 'application/json', 'ozon-summary.json'));
+  pr.setProperty('OZ_SUM_FILE', f.getId()); if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} } }
 function ozAgView_(s) { const cfg = ozAgCfg_(); let trig = null; try { trig = ozAgTrig_(); } catch (e) { trig = null; }
   return { ok: true, ver: CODE_VER, cfg: cfg, trig: trig, run: s.run || null, props: s.props || [], log: (s.log || []).slice(0, 80),
     guard: s.guard ? { at: s.guard.at, by: s.guard.by, n: Object.keys(s.guard.items || {}).length, target: s.guard.target } : null }; }
