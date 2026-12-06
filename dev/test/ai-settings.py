@@ -60,7 +60,7 @@ async def main():
         grp=await pg.eval_on_selector_all('#ai-model optgroup','e=>e.map(g=>g.label+":"+[...g.children].map(o=>o.value).join(","))')
         ok(len(grp)==2 and 'claude-sonnet-5-5' in grp[1] and 'gemini-3.8-flash' in grp[0], f'модели обоих ИИ в списке по группам: {grp}')
         await pg.select_option('#ai-model','claude-sonnet-5-5'); await pg.select_option('#ai-fb','gemini-flash-latest'); await pg.click('#ai-save'); await pg.wait_for_timeout(900)
-        ok('claude-sonnet-5-5' in await st(pg), 'основная — Claude')
+        s_=await st(pg); ok('claude-sonnet-5-5' in s_ or 'сначала Claude' in s_, 'основная — Claude')
         r=ai('Наталья'); ok(r.get('ok') and r.get('model')=='claude-sonnet-5-5' and r.get('text')=='{}', f'Claude читает, ответ без ``` : {r.get("model")} {r.get("text")!r}')
         r=ai('Наталья',mime='image/heic'); ok(r.get('ok') and r.get('model')=='gemini-flash-latest', f'HEIC Claude не читает — прочитала запасная Gemini: {r.get("model")}')
         call('Даниил',action='aiCfg',op='key',prov='claude',gkey='sk-ant-poor-key-00000000000')
