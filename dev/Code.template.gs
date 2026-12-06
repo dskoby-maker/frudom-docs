@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 62;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 63;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -203,7 +203,7 @@ function aiCfgGet_() {
   const pr = PropertiesService.getScriptProperties(); let c = {};
   try { c = JSON.parse(pr.getProperty('AI_CFG') || '{}') || {}; } catch (e) { c = {}; }
   const o = { model: String(c.model || pr.getProperty('GEMINI_MODEL') || AI_DEF_.model), fallback: c.fallback === undefined ? AI_DEF_.fallback : String(c.fallback || ''),
-    who: /^(all|nodriver|office)$/.test(c.who) ? c.who : AI_DEF_.who, maxMb: Math.min(13, Math.max(1, +c.maxMb || AI_DEF_.maxMb)), limit: Math.max(0, Math.floor(+c.limit || 0)), extra: {}, off: {} };
+    cf: c.cf !== false, who: /^(all|nodriver|office)$/.test(c.who) ? c.who : AI_DEF_.who, maxMb: Math.min(13, Math.max(1, +c.maxMb || AI_DEF_.maxMb)), limit: Math.max(0, Math.floor(+c.limit || 0)), extra: {}, off: {} };
   Object.keys(AI_KINDS_).forEach(k => { o.extra[k] = String((c.extra || {})[k] || ''); o.off[k] = !!(c.off || {})[k]; });
   return o;
 }
@@ -217,6 +217,19 @@ function aiStatAdd_(e) {   // счётчики и последние 20 запр
 }
 /* Два ИИ: модель «claude-…» — Claude (Anthropic, ключ CLAUDE_KEY), остальные — Google Gemini (ключ GEMINI_KEY). */
 const AI_CLAUDE_DEF_ = ['claude-sonnet-5-5', 'claude-haiku-5-5'];
+/* «Сначала Claude» (Code.gs ≥ 63, настройка cf, по умолчанию включена): если вставлен ключ Claude, каждый вид чтения сначала идёт в Claude
+   (тратятся ежемесячные кредиты подписки Max), а модели из настроек — запасные. Голосовые, видео и фото HEIC Claude не берёт — они сразу в Gemini. */
+const AI_CLAUDE_KIND_ = { order: 'claude-sonnet-5-5', in: 'claude-sonnet-5-5', decl: 'claude-sonnet-5-5', price: 'claude-sonnet-5-5', cat: 'claude-haiku-5-5' };
+function aiClaudeCan_(mime, data, txt) { return !!txt || mime === 'application/pdf' || /^text\//.test(mime) || /^image\/(jpeg|png|webp|gif)$/.test(mime) && String(data || '').length <= 6.9e6; }
+function aiModels_(c, kind, mime, data, txt) {
+  let m = [c.model].concat(c.fallback && c.fallback !== c.model ? [c.fallback] : []);
+  if (c.cf && PropertiesService.getScriptProperties().getProperty('CLAUDE_KEY')) {
+    const cm = AI_CLAUDE_KIND_[kind] || AI_CLAUDE_DEF_[0];
+    m = aiClaudeCan_(mime, data, txt) ? [cm].concat(m.filter(x => x !== cm)) : m.filter(x => aiProv_(x) !== 'claude');
+    if (!m.length) m = [cm];
+  }
+  return m;
+}
 function aiProv_(m) { return /^claude/i.test(String(m || '')) ? 'claude' : 'gemini'; }
 function aiKeyName_(prov) { return prov === 'claude' ? 'CLAUDE_KEY' : 'GEMINI_KEY'; }
 function aiJson_(t) { t = String(t || '').trim().replace(/^```(json)?\s*/i, '').replace(/```\s*$/, '').trim();   // Claude иногда оборачивает JSON в ```
@@ -237,7 +250,7 @@ function aiOne_(model, req, key) {
     }
     c.push({ type: 'text', text: req.prompt + (req.json ? '\nОтветь только JSON, без пояснений и без ```.' : '') });
     url = 'https://api.anthropic.com/v1/messages';
-    o = { method: 'post', contentType: 'application/json', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify({ model: model, max_tokens: 8000, temperature: 0, messages: [{ role: 'user', content: c }] }), muteHttpExceptions: true };
+    o = { method: 'post', contentType: 'application/json', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify({ model: model, max_tokens: 16000, temperature: 0, messages: [{ role: 'user', content: c }] }), muteHttpExceptions: true };
   } else {
     const parts = req.data ? [{ inline_data: { mime_type: req.mime, data: req.data } }] : [];
     parts.push({ text: req.prompt });
@@ -280,7 +293,7 @@ function aiRead_(p, me) {
   if (!txt && !/^(application\/pdf|image\/(jpeg|png|webp|heic|heif|gif)|audio\/[\w.+-]+|video\/[\w.+-]+|text\/(plain|csv|html|xml|rtf))$/.test(mime)) return { ok: false, error: 'такой файл ИИ не читает — нужен PDF, фото, текст, голосовое или видео' };   /* Code.gs ≥ 34: голосовые, видео и текст (Gemini) */
   if (data.length > c.maxMb * 1.37e6) return { ok: false, error: 'файл больше ' + c.maxMb + ' МБ — для ИИ слишком большой' };
   const prompt = aiPrompt_(kind) + (c.extra[kind].trim() ? '\nДополнительные указания владельца (соблюдай, но формат JSON не меняй): ' + c.extra[kind].trim() : '');
-  const models = [c.model].concat(c.fallback && c.fallback !== c.model ? [c.fallback] : []), t0 = Date.now();
+  const models = aiModels_(c, kind, mime, data, txt), t0 = Date.now();
   const r = aiCall_(models, txt ? { prompt: prompt + (kind === 'cat' ? '\n\n' : p.src === 'file' ? '\n\n' + (kind === 'price' ? 'Прайс' : 'Заявка') + ' — содержимое файла «' + String(p.fname || '').slice(0, 120) + '», сайт перевёл его в текст (таблицы — через табуляцию). Текст файла:\n' : '\n\nЗаявка пришла текстом письма (файла нет). Текст письма:\n') + txt, json: true } : { prompt: prompt, mime: mime, data: data, json: true });
   aiStatAdd_({ at: new Date().toISOString(), u: me ? me.name : '', k: kind, m: r.model || models[0], ok: !!r.ok, e: r.ok ? '' : String(r.error).slice(0, 120), t: r.tokens || 0, ms: Date.now() - t0 });
   return r;
@@ -327,9 +340,9 @@ function aiCfg_(p, me) {
   if (op === 'set') {
     const c = p.cfg || {}, o = {}, okModel = m => /^[\w.\-]{1,80}$/.test(m);
     o.model = String(c.model || '').trim().replace(/^models\//, ''); if (!okModel(o.model)) return { ok: false, error: 'неверное название основной модели' };
-    if (!pr.getProperty(aiKeyName_(aiProv_(o.model)))) return { ok: false, error: 'сначала вставьте ключ ' + (aiProv_(o.model) === 'claude' ? 'Claude' : 'Gemini') + ' для основной модели' };
+    if (!pr.getProperty(aiKeyName_(aiProv_(o.model))) && !(c.cf !== false && pr.getProperty('CLAUDE_KEY'))) return { ok: false, error: 'сначала вставьте ключ ' + (aiProv_(o.model) === 'claude' ? 'Claude' : 'Gemini') + ' для основной модели' };
     o.fallback = String(c.fallback || '').trim().replace(/^models\//, ''); if (o.fallback && !okModel(o.fallback)) return { ok: false, error: 'неверное название запасной модели' };
-    o.who = /^(all|nodriver|office)$/.test(c.who) ? c.who : 'all'; o.maxMb = Math.min(13, Math.max(1, +c.maxMb || 13)); o.limit = Math.max(0, Math.min(100000, Math.floor(+c.limit || 0)));
+    o.cf = c.cf !== false; o.who = /^(all|nodriver|office)$/.test(c.who) ? c.who : 'all'; o.maxMb = Math.min(13, Math.max(1, +c.maxMb || 13)); o.limit = Math.max(0, Math.min(100000, Math.floor(+c.limit || 0)));
     o.extra = {}; o.off = {}; Object.keys(AI_KINDS_).forEach(k => { o.extra[k] = String((c.extra || {})[k] || '').slice(0, 2000); o.off[k] = !!(c.off || {})[k]; });
     pr.setProperty('AI_CFG', JSON.stringify(o)); pr.deleteProperty('GEMINI_MODEL');
   }
@@ -361,7 +374,7 @@ function aiCfg_(p, me) {
     return { ok: true, models: out, warn: errs.join('; ') };
   }
   const key = pr.getProperty('GEMINI_KEY') || '', ck = pr.getProperty('CLAUDE_KEY') || '', s = aiStatGet_();
-  return { ok: true, hasKey: !!key, mask: key ? '…' + key.slice(-4) : '', cKey: !!ck, cMask: ck ? '…' + ck.slice(-4) : '', claudeDef: AI_CLAUDE_DEF_, cfg: aiCfgGet_(), def: AI_DEF_, kinds: AI_KINDS_,
+  return { ok: true, hasKey: !!key, mask: key ? '…' + key.slice(-4) : '', cKey: !!ck, cMask: ck ? '…' + ck.slice(-4) : '', claudeDef: AI_CLAUDE_DEF_, claudeKind: AI_CLAUDE_KIND_, cfg: aiCfgGet_(), def: AI_DEF_, kinds: AI_KINDS_,
     prompts: { order: AI_PROMPT_, in: AI_PROMPT_IN_, decl: AI_PROMPT_DECL_, price: AI_PROMPT_PRICE_, cat: AI_PROMPT_CAT_ }, stat: { d: s.d, n: s.n, tok: s.tok, err: s.err, m: s.m, mn: s.mn, mtok: s.mtok }, log: s.log };
 }
 
