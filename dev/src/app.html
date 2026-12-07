@@ -6167,6 +6167,7 @@ document.querySelectorAll("#fd-app [data-make]").forEach(b=>b.onclick=async()=>{
 });
 let LC={};
 const docToast = extra => toast(LC.warn?"warn":"ok", "Документ № "+LC.n+(LC.created?" создан":" изменён"), [LC.warn, extra].filter(Boolean).join(" "));
+function splitNote(o, e){ try{ toast("info","Сохранён как новый документ","В форме был открыт № "+o.number+" от "+fd(o.date)+" ("+cusNm(o.customerId)+"). Вы сменили заказчика, поэтому № "+e.number+" ("+cusNm(e.customerId)+") сохранён отдельным документом, а № "+o.number+" остался без изменений."); logEv("Документ","Заказчик сменён в открытом документе № "+o.number+" — сохранён новый документ № "+e.number+" ("+cusNm(e.customerId)+"), старый не изменён", e.id); }catch(x){} }
 async function commitDoc(dr0, opt){
   if(syncBlocked){showConflicts(conflictList);throw new Error("Сначала разрешите конфликт правок");}
   const own=!dr0, dr=dr0||D.draft, s=sup(dr.supplierId), msg=$("#d-saved");
@@ -6174,6 +6175,9 @@ async function commitDoc(dr0, opt){
     if(dr.qtyOnly && o0 && o0.snap){ const sn=clone(o0.snap); sn.dr.lines=sn.dr.lines.map((l,i)=>{ Object.assign(l,{qty:String((dr.lines[i]||{}).qty||"0")}); const sr=(dr.lines[i]||{}).stk; if(sr) l.stk=sr; else delete l.stk; if(!l.lid && (dr.lines[i]||{}).lid) l.lid=dr.lines[i].lid; return l; }); delete sn.dr.qtyOnly;
       return {id:dr.id, supplierId:o0.supplierId, customerId:o0.customerId, number:String(o0.number), date:o0.date, sum:calc(sn.dr, sn).t.sum, updated:new Date().toISOString(), snap:sn}; }
     const sn=makeSnap(dr); delete sn.dr.qtyOnly; return {id:dr.id, supplierId:dr.supplierId, customerId:dr.customerId, number:String(dr.number), date:dr.date, sum:calc(dr).t.sum, updated:new Date().toISOString(), snap:sn}; };
+  /* 07.12.2026: в форме открыт старый документ, а заказчика сменили — это новый документ, старый не трогаем (так МОК № 442 затёр цирк № 21) */
+  let splitFrom=null;
+  if(own && !dr.qtyOnly){ const o=D.journal.find(j=>j.id===dr.id); if(o && o.customerId && dr.customerId && o.customerId!==dr.customerId){ splitFrom=o; dr.id=uid(); delete dr._editBase; } }
   const old=D.journal.find(j=>j.id===dr.id), keepMeta=e=>{ const m=Object.assign({}, (old&&old.snap&&old.snap.meta)||{}, (opt&&opt.meta)||{}); if(!m.created) m.created=(old&&old.updated)||new Date().toISOString();
     /* история: кто и когда создал/изменил и что именно поменялось */
     if(!old) histPush(m, ["создан"]); else { const w=docDiff(old.snap||{}, e.snap); if(w.length) histPush(m, w); }
@@ -6212,6 +6216,7 @@ async function commitDoc(dr0, opt){
   docTasks([old&&old.date, entry.date]); saveLocal(); if(own) msg.textContent=note+"Сохранено в журнал. Следующий номер "+(numByCtr()&&docCk(dr.customerId,dr)?"по этому договору":"для этого заказчика")+": "+nextNum(dr.supplierId, dr.customerId, null, null, docCk(dr.customerId, dr));
   LC={n:dr.number, created:!old, warn:note.trim()};
   skAfterSave(entry); if(old) skAfterEdit(entry); if(typeof bnMulCommitted==="function") bnMulCommitted(entry); dtDocsAfter(entry, dr);
+  if(splitFrom) splitNote(splitFrom, entry);
   return note;
 }
 /* ---------- общие функции XML ---------- */
