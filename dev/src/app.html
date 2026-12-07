@@ -1220,7 +1220,8 @@ html.mailapp #fd-app{--mbh:0px}
 #fd-app .zfb.on{background:rgba(47,107,69,.14);color:var(--ok);box-shadow:inset 0 0 0 1px rgba(47,107,69,.35);font-weight:600}
 #fd-app .zffl{display:inline-flex;align-items:center;gap:3px;color:var(--ok)}#fd-app .zffl svg{width:13px;height:13px}
 @media(max-width:480px){#fd-app .dcard .zfl{grid-column:1/-1;justify-self:stretch}}
-#fd-app .dzbq{grid-column:1/-1;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}#fd-app .dzbq label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}#fd-app .dzr .dzbq input,#fd-app .dzbq input{width:96px;flex:none;padding:5px 8px;font-size:13px;text-align:right;min-height:0}#fd-app .dzbx{font-size:12.5px}#fd-app .dzbx.up{color:#8a5a12}#fd-app .dzsaid{margin:4px 0 10px}#fd-app .dzsaid-b{margin-top:8px;display:grid;gap:8px;animation:fdin .2s ease both}#fd-app .dzsaid-b textarea{width:100%;box-sizing:border-box;font:14px/1.4 var(--ui);resize:vertical}#fd-app .dzsaid-b .row span{font-size:12px}#fd-app .dzsaid-m{font-size:13px;line-height:1.5;padding:8px 10px;border-radius:10px;background:rgba(47,107,69,.07)}#fd-app .dzsaid.open .dzsaid-t{background:var(--accent-soft);color:var(--accent)}
+#fd-app .dzbq{grid-column:1/-1;display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}#fd-app .dzbq label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}#fd-app .dzr .dzbq input,#fd-app .dzbq input{width:96px;flex:none;padding:5px 8px;font-size:13px;text-align:right;min-height:0}#fd-app .dzbx{font-size:12.5px}#fd-app .dzbx.up{color:#8a5a12}#fd-app .dzsp{display:flex;flex-direction:column;gap:3px;grid-column:1/-1;flex:1 1 100%;margin:2px 0 0;font-size:12.5px;color:var(--muted)}#fd-app .dzsp select{width:100%;min-height:38px;border:1px dashed #c79a3f;background:#fffaf0;border-radius:10px;padding:6px 10px;font:inherit;font-size:14px;color:var(--ink)}
+#fd-app .dzsaid{margin:4px 0 10px}#fd-app .dzsaid-b{margin-top:8px;display:grid;gap:8px;animation:fdin .2s ease both}#fd-app .dzsaid-b textarea{width:100%;box-sizing:border-box;font:14px/1.4 var(--ui);resize:vertical}#fd-app .dzsaid-b .row span{font-size:12px}#fd-app .dzsaid-m{font-size:13px;line-height:1.5;padding:8px 10px;border-radius:10px;background:rgba(47,107,69,.07)}#fd-app .dzsaid.open .dzsaid-t{background:var(--accent-soft);color:var(--accent)}
 #fd-app .pfl-sum{margin:0 0 10px;font-size:13.5px;color:var(--muted)}#fd-app .pfl{display:grid;gap:6px}#fd-app .pfl-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 12px;border-radius:12px;background:rgba(179,38,30,.045);border:1px solid rgba(179,38,30,.1)}#fd-app .pfl-n small{display:block;font-size:12px;color:var(--muted);margin-top:2px}#fd-app .pfl-l{font-weight:700;font-variant-numeric:tabular-nums;align-self:center}#fd-app .pfl-d{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px}#fd-app .pfl-doc{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:3px 9px;font:500 12px var(--ui);color:var(--ink);cursor:pointer}#fd-app .pfl-doc:hover{border-color:var(--accent);color:var(--accent)}
 #fd-app .invdc .invbtn{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#fd-app .invdc .invn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700}#fd-app .invmini{margin-top:14px}#fd-app .invarch input{width:18px;height:18px;flex:none;margin:0;padding:0}#fd-app .invmh{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 2px 6px}#fd-app .invh2{align-items:center;margin-top:4px}#fd-app .invh2 p{margin:0;flex:1 1 240px}
 @media (max-width:600px){#fd-app .invdc .invbtn{width:100%}#fd-app .invdc .invbtn .btn{flex:1 1 0}}
@@ -9351,7 +9352,7 @@ function dcZkDraw(j, keep){ const box=$("#dc-zki"); if(!box) return; const x=doc
     if(!m && !(("dz|"+kk) in ZF)) ZF["dz|"+kk]=!!(ov._free||{})[l.pid];
     const fr = !m && zfOn("dz",kk);
     const bqh = m ? "" : `<div class="dzbq">${zfBtn("dz",kk,l.name)}<label>Куплено фактически<input class="dzb" inputmode="decimal" data-k="${esc(kk)}" data-pid="${l.pid}" value="${esc(bqv)}" placeholder="${esc(String(r3(l.qty)).replace(".",","))}" aria-label="Сколько куплено фактически: ${esc(l.name)}"><span>${u}</span></label><span class="dzbx" data-k="${esc(kk)}"></span></div>`;
-    return `<div class="dzr${m?" sk":""}${fr?" free":""}"><span><b>${esc(l.name)}</b><small>${esc(qfmt(l.qty,l.unit))} × ${fm(l.price)} ₽</small></span>${m?"":zfLbl()}${pc.cell}${m?"":ztHtml("dz", kk, l.qty, l.name, V, l.unit)}${pc.sub}${bqh}${dzSrcHtml(j,l)}</div>`; };
+    return `<div class="dzr${m?" sk":""}${fr?" free":""}"><span><b>${esc(l.name)}</b><small>${esc(qfmt(l.qty,l.unit))} × ${fm(l.price)} ₽</small></span>${m?"":zfLbl()}${pc.cell}${m?"":ztHtml("dz", kk, l.qty, l.name, V, l.unit)}${pc.sub}${!m && !fr && !String(val(kk, v0)).trim() ? dzSpHtml(j, kk, l) : ""}${bqh}${dzSrcHtml(j,l)}</div>`; };
   const any=DZ&&x.lines.some(r=>{ const s=dzSt(j,r.l); return s && (s.m||s.m0) && !dzLocked(j,r.l); });
   box.innerHTML=`<div class="dzh"><b>Закупка по накладной</b><small class="muted">Пустое поле — цена из «Закупочных цен» на дату накладной${dzOn()?". Если товар взяли со склада — нажмите «Со склада» под товаром":""}</small></div>
     <div class="dzbulk"><label>Вся закупка одной суммой<input class="dzs" inputmode="decimal" value="${esc(val("_bulk",""))}" placeholder="${x.cost?esc(String(x.cost).replace(".",",")):"0"}"> ₽</label><button type="button" class="btn sm pri" data-zkc="one" title="Записать закупку всей накладной этой суммой — без цен по товарам">Записать одной суммой</button><button type="button" class="btn sm" data-zkc="spread">Разнести по товарам</button></div>${oneInfo([j],"data-zkc")}
@@ -9364,20 +9365,27 @@ function dcZkDraw(j, keep){ const box=$("#dc-zki"); if(!box) return; const x=doc
   dcZkSum(j, box); }
 /* вставка сообщения Саида прямо в закупку накладной: «Помидоры 85,6×70 / Огурцы 66,5×45 / Памидор ч 20×100 / Телега 600»
    → цена за единицу и «куплено фактически» у товаров накладной, телега и машины — в прочие расходы. Штуки (черри по 250 г) узнаются по весу 1 шт. */
-let DZS={doc:"", open:false, text:"", msg:""};
-function dzSaidHtml(j){ if(DZS.doc!==j.id) DZS={doc:j.id, open:false, text:"", msg:""};
+let DZS={doc:"", open:false, text:"", msg:"", bad:[], st:null};
+/* итог разбора сообщения Саида; нераспознанные строки (DZS.bad) можно выбрать вручную у товара — сайт запомнит название (07.12.2026) */
+function dzSaidMsg(){ const t=DZS.st; if(!t) return DZS.msg||""; const B=DZS.bad||[], X=t.unk||[], all=B.map(b=>b.src).concat(X), M=Object.values(t.miss||{});
+  return (t.n||t.exp ? `✓ Заполнено: ${t.n} ${posWord(t.n)}${t.exp?`, расходы ${fm(r2(t.exp))} ₽`:""}. По сообщению Саида всего <b>${fm(r2(t.total))} ₽</b>.` : `<span class="miss">Не нашёл в сообщении товаров этой накладной.</span>`)
+    + (all.length?`<br><span class="miss">Не узнал: ${all.slice(0,4).map(esc).join("; ")}${all.length>4?" и ещё "+(all.length-4):""}</span> — ${B.length?"выберите строку у товара в списке «Из сообщения Саида» (сайт запомнит) или впишите вручную":"впишите вручную"}.`:"")
+    + (M.length&&(t.n||B.length)?`<br><span class="muted">Нет в сообщении: ${M.slice(0,4).map(esc).join(", ")}${M.length>4?" и ещё "+(M.length-4):""}</span>`:""); }
+function dzSpHtml(j, kk, l){ const B=DZS.doc===j.id?(DZS.bad||[]):[]; if(!B.length) return "";
+  return `<label class="dzsp"><span>Из сообщения Саида</span><select data-k="${esc(kk)}" data-pid="${l.pid}" data-native aria-label="Строка из сообщения Саида для товара ${esc(l.name)}"><option value="">— выбрать нераспознанную строку —</option>${B.map((b,i)=>`<option value="${i}">${esc(b.src)}</option>`).join("")}</select></label>`; }
+function dzSaidHtml(j){ if(DZS.doc!==j.id) DZS={doc:j.id, open:false, text:"", msg:"", bad:[], st:null};
   return `<div class="dzsaid${DZS.open?" open":""}"><button type="button" class="btn sm dzsaid-t" data-zkc="said" aria-expanded="${DZS.open}">✉ Вставить сообщение Саида</button>
     <div class="dzsaid-b"${DZS.open?"":" hidden"}><textarea class="dzst" rows="4" placeholder="Помидоры 85,6×70&#10;Огурцы 66,5×45&#10;Памидор ч 20×100&#10;Телега 600">${esc(DZS.text)}</textarea>
-    <div class="row"><button type="button" class="btn pri sm" data-zkc="saidgo">Заполнить закупку</button><span class="muted">Цена, сколько куплено и телега встанут сами — проверьте и сохраните</span></div>${DZS.msg?`<div class="dzsaid-m">${DZS.msg}</div>`:""}</div></div>`; }
+    <div class="row"><button type="button" class="btn pri sm" data-zkc="saidgo">Заполнить закупку</button><span class="muted">Цена, сколько куплено и телега встанут сами — проверьте и сохраните</span></div>${dzSaidMsg()?`<div class="dzsaid-m">${dzSaidMsg()}</div>`:""}</div></div>`; }
 function dzSaidFill(j, box){ const text=box.querySelector(".dzst").value; DZS.text=text; const k=pfCalc(j.snap.dr, j.snap), inv=zkInv([j]), acc={}, bad=[], seen=new Set(); let exp=0, total=0, n=0;
-  [].concat(...zkParse(text).map(b=>b.items)).forEach(it=>{ if(it.bad){ bad.push(it.src); return; } total+=+it.s||0; const r=zkLine(it, inv);
+  const BAD=[], unk=[]; [].concat(...zkParse(text).map(b=>b.items)).forEach(it=>{ if(it.bad){ unk.push(it.src); return; } total+=+it.s||0; const r=zkLine(it, inv);
     if(r.kind==="exp"){ exp+=+it.s||0; return; } if(r.kind==="skip") return;
     let pid = r.kind==="prod" && r.pids.length===1 ? r.pids[0] : null;
     /* «Помидоры» подходят и к томатам, и к черри: берём товар, у которого количество ближе к купленному */
     if(!pid && r.kind==="none" && r.amb && r.amb.length){ const C=r.amb.map(id=>k.lines.find(x=>x.pid===id && x.qty>0)).filter(Boolean).map(l=>{ const g=(PC["dz|"+dzKey(l)]||{}).g, gg=pcN(g)>0?pcN(g):0, d1=Math.abs(it.q-l.qty)/l.qty, d2=gg?Math.abs(it.q*gg/1000-l.qty)/l.qty:9; return {l, d:Math.min(d1,d2)}; }).sort((x,y)=>x.d-y.d);
       if(C.length && C[0].d<0.35 && (C.length===1 || C[1].d>C[0].d*2)) pid=C[0].l.pid; }
-    if(!pid){ bad.push(it.src); return; }
-    const l=k.lines.find(x=>x.pid===pid && x.qty>0), kk=l&&dzKey(l); if(!l || !box.querySelector(`.dzc[data-k="${kk}"]`)){ bad.push(it.src+(l?" — товар со склада":"")); return; }
+    if(!pid){ if(+it.q>0 && +it.s>0) BAD.push({src:it.src, key:zkKey(it.name), q:+it.q, s:+it.s}); else unk.push(it.src); return; }
+    const l=k.lines.find(x=>x.pid===pid && x.qty>0), kk=l&&dzKey(l); if(!l || !box.querySelector(`.dzc[data-k="${kk}"]`)){ unk.push(it.src+(l?" — товар со склада":"")); return; }
     const st=PC["dz|"+kk], g=st?pcN(st.g):0, f=r.f||1; let q=it.q*f, pcs=0;
     /* «20×100» у товара в кг с весом 1 шт: это штуки, если так ближе к количеству в накладной */
     if(String(l.unit||"").toLowerCase()==="кг" && g>0 && f===1){ const kq=it.q*g/1000; if(Math.abs(kq-l.qty)<Math.abs(q-l.qty)){ q=kq; pcs=it.q; } }
@@ -9387,11 +9395,23 @@ function dzSaidFill(j, box){ const text=box.querySelector(".dzst").value; DZS.te
     const st=PC["dz|"+kk]; if(st){ if(a.pcs>0){ st.on=true; st.p=pcFmt(a.s/a.pcs,2); } else if(st.on){ st.p=pcFmt(p*pcN(st.g)/1000,2); } }
     if(be) be.value = Math.abs(a.q-a.l.qty)>0.0005 ? String(r3(a.q)).replace(".",",") : ""; n++; });
   if(exp>0){ const e=box.querySelector(".dze"); if(e) e.value=String(r2(exp)).replace(".",","); }
-  const miss=k.lines.filter(l=>l.qty>0 && box.querySelector(`.dzc[data-k="${dzKey(l)}"]`) && !seen.has(dzKey(l))).map(l=>l.name);
-  DZS.msg = (n||exp ? `✓ Заполнено: ${n} ${posWord(n)}${exp?`, расходы ${fm(r2(exp))} ₽`:""}. По сообщению Саида всего <b>${fm(r2(total))} ₽</b>.` : `<span class="miss">Не нашёл в сообщении товаров этой накладной.</span>`)
-    + (bad.length?`<br><span class="miss">Не узнал: ${bad.slice(0,4).map(esc).join("; ")}${bad.length>4?" и ещё "+(bad.length-4):""}</span> — впишите вручную.`:"")
-    + (miss.length&&n?`<br><span class="muted">Нет в сообщении: ${miss.slice(0,4).map(esc).join(", ")}${miss.length>4?" и ещё "+(miss.length-4):""}</span>`:"");
+  const miss={}; k.lines.filter(l=>l.qty>0 && box.querySelector(`.dzc[data-k="${dzKey(l)}"]`) && !seen.has(dzKey(l))).forEach(l=>miss[dzKey(l)]=l.name);
+  DZS.bad=BAD; DZS.st={n, exp, total, miss, unk}; DZS.msg="";
   dcZkKeep(j); const m=$("#dc-zkmsg"); if(m) m.textContent = n||exp ? "Проверьте и нажмите «Сохранить закупку»." : ""; }
+/* выбрали у товара нераспознанную строку Саида: цена и «куплено» встают, название запоминается для следующих сообщений */
+document.addEventListener("change", e=>{ const sel=e.target.closest&&e.target.closest("#dc-zki .dzsp select"); if(!sel || sel.value==="") return;
+  const wrap=$("#dc-zk"), box=$("#dc-zki"), j=wrap&&D.journal.find(x=>x.id===wrap.dataset.doc), b=(DZS.bad||[])[+sel.value]; if(!j||!b||DZS.doc!==j.id) return;
+  const kk=sel.dataset.k, pid=sel.dataset.pid, l=pfCalc(j.snap.dr, j.snap).lines.find(x=>dzKey(x)===kk), el=box.querySelector(`.dzc[data-k="${CSS.escape(kk)}"]`), be=box.querySelector(`.dzb[data-k="${CSS.escape(kk)}"]`); if(!l||!el) return;
+  const st=PC["dz|"+kk], g=st?pcN(st.g):0; let q=b.q, pcs=0;
+  if(String(l.unit||"").toLowerCase()==="кг" && g>0){ const kq=b.q*g/1000; if(Math.abs(kq-l.qty)<Math.abs(q-l.qty)){ q=kq; pcs=b.q; } }
+  const p=b.s/q; el.value=String(Math.round(p*10000)/10000).replace(".",",");
+  if(st){ if(pcs>0){ st.on=true; st.p=pcFmt(b.s/pcs,2); } else if(st.on){ st.p=pcFmt(p*g/1000,2); } }
+  if(be) be.value = Math.abs(q-l.qty)>0.0005 ? String(r3(q)).replace(".",",") : "";
+  zkLearn(z=>{ z.n[b.key]={p:[pid], f:1}; });
+  DZS.bad.splice(+sel.value,1); if(DZS.st){ DZS.st.n++; if(DZS.st.miss) delete DZS.st.miss[kk]; }
+  dcZkKeep(j); const m=$("#dc-zkmsg"); if(m) m.textContent="Проверьте и нажмите «Сохранить закупку».";
+  const f=$("#dc-zki")&&$("#dc-zki").querySelector(`.dzc[data-k="${CSS.escape(kk)}"]`); if(f){ f.classList.remove("flash"); void f.offsetWidth; f.classList.add("flash"); }
+  toast("ok","Запомнил: «"+b.src.replace(/\s*\d.*$/,"")+"» → "+l.name,"В следующий раз сайт подставит сам."); });
 /* перерисовать блок, не теряя набранное */
 function dcZkKeep(j){ const box=$("#dc-zki"), V={}; if(!box) return; box.querySelectorAll(".dzc").forEach(el=>V[el.dataset.k]=el.value); box.querySelectorAll(".dzb").forEach(el=>V["b:"+el.dataset.k]=el.value); ztKeep(box, V); const sta=box.querySelector(".dzst"); if(sta && DZS.doc===j.id) DZS.text=sta.value;
   const e=box.querySelector(".dze"), s=box.querySelector(".dzs"); if(e) V._exp=e.value; if(s) V._bulk=s.value;
