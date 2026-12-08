@@ -4980,8 +4980,25 @@ const VATS = {"none":"Без НДС","5":"НДС 5%","7":"НДС 7%","10":"НД�
 /*__SEED__*/
 function todayISO(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function loadLocal(){ try{ const x=JSON.parse(localStorage.getItem(KEY)); return x&&x.suppliers?x:null; }catch(e){ return null; } }
-function saveLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(D)); }catch(e){} }
-let D = loadLocal(); D = D ? migrate(D) : seed(); D.journal = D.journal||[]; D.contracts = D.contracts||[]; D.specs = D.specs||{};
+/* Данные на устройстве (08.12.2026, жалоба Даниила — сайт долго грузится и каждый раз пишет «Новых документов: 100»):
+   весь D больше 5 МБ, localStorage его молча не сохранял, и при каждом заходе на экране была копия из ноября.
+   Теперь полная копия — в IndexedDB «frudom-docs» (без этого предела), запись не чаще раза в 0,4 с;
+   в localStorage — то, что влезает (если не влезает — без старых накладных, LDB.slim), чтобы место не забивалось старой копией. */
+const LDB={p:null, t:0, ready:null, used:false, boot:false, pend:false, loc0:0};
+function ldbOpen(){ if(LDB.p) return LDB.p; LDB.p=new Promise(res=>{ try{ const r=indexedDB.open("frudom-docs",1); r.onupgradeneeded=()=>{ try{ r.result.createObjectStore("kv"); }catch(e){} }; r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); r.onblocked=()=>res(null); setTimeout(()=>res(null), 3000); }catch(e){ res(null); } }); return LDB.p; }
+async function ldbGet(k){ const db=await ldbOpen(); if(!db) return null; return new Promise(res=>{ try{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>res(q.result||null); q.onerror=()=>res(null); }catch(e){ res(null); } }); }
+async function ldbPut(k,v){ const db=await ldbOpen(); if(!db) return false; return new Promise(res=>{ try{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>res(true); t.onerror=t.onabort=()=>res(false); }catch(e){ res(false); } }); }
+function saveLocalNow(){ clearTimeout(LDB.t); LDB.t=0; let s; try{ s=JSON.stringify(D); }catch(e){ return; }
+  ldbPut(KEY, {at:+D._sv||Date.now(), s}).then(ok=>{ if(ok) LDB.used=true; });
+  try{ localStorage.setItem(KEY, s); return; }catch(e){}
+  try{ localStorage.removeItem(KEY); }catch(e){}   /* не влезло — освобождаем место (иначе там навсегда остаётся старая копия) */
+  const cut=new Date(Date.now()-21*864e5).toISOString().slice(0,10);
+  for(const jr of [j=>j.date>=cut, ()=>false]){ try{ localStorage.setItem(KEY, JSON.stringify(Object.assign({}, D, {journal:(D.journal||[]).filter(jr), _slim:1}))); return; }catch(e){} }
+  try{ localStorage.removeItem(KEY); }catch(e){} }
+function saveLocal(){ D._sv=Date.now(); if(!LDB.boot){ LDB.pend=true; return; } if(!LDB.t) LDB.t=setTimeout(saveLocalNow, 400); }   /* до чтения копии с устройства не пишем — иначе старая копия затрёт свежую */
+addEventListener("pagehide", ()=>{ if(LDB.t) saveLocalNow(); });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden" && LDB.t) saveLocalNow(); });
+let D = loadLocal(); LDB.loc0 = D&&!D._slim ? +D._sv||0 : 0; D = D ? migrate(D) : seed(); D.journal = D.journal||[]; D.contracts = D.contracts||[]; D.specs = D.specs||{};
 
 const sup = id => D.suppliers.find(x=>x.id===id) || D.suppliers[0] || {};
 /* короткое название заказчика — только на сайте (списки, журнал, календарь, прибыль); в счёт/ТОРГ/УПД/XML идёт полное name */
@@ -5276,7 +5293,7 @@ function applyServer(d){
     showConflicts(lost.map(j=>({table:"journal",id:j.id,fields:["_missing"],current:null,base:jRow(j),proposed:jRow(j)})));
   }
   if(Array.isArray(d.daytasks)) D.daytasks = d.daytasks;
-  D.demo=false; $("#demoNote").hidden=true;
+  D.demo=false; delete D._slim; $("#demoNote").hidden=true;
   if(D.draft.supplierId && !D.suppliers.some(x=>x.id===D.draft.supplierId) && D.suppliers[0]) D.draft.supplierId=D.suppliers[0].id;
   if(D.draft.customerId && !D.customers.some(x=>x.id===D.draft.customerId)) D.draft.customerId=(D.customers[0]||{}).id||"";
   if(!isStaff()) patchAll(); try{ catSeed(); }catch(e){} saveLocal();
@@ -12123,12 +12140,26 @@ addHelp();
 
 /*__AKT__*/
 /*__STOCK__*/
+/* полная копия данных с устройства (IndexedDB) — подменяет старую/урезанную из localStorage до первой загрузки из таблицы */
+LDB.ready = (async()=>{ try{
+  const x = await Promise.race([ldbGet(KEY), new Promise(r=>setTimeout(()=>r(null), 2500))]);
+  if(!x || !x.s || lastPullAt) return;
+  const loc=LDB.loc0, at=+x.at||0;
+  if(loc && loc>=at) return;   /* в localStorage полная копия не старше — она уже на экране */
+  const y=JSON.parse(x.s); if(!y || !y.suppliers) return;
+  const dr = loc>at ? D.draft : null;
+  D = migrate(y); D.journal=D.journal||[]; D.contracts=D.contracts||[]; D.specs=D.specs||{}; delete D._slim; if(dr) D.draft=dr;
+  Object.keys(BASE).forEach(k=>delete BASE[k]); Object.assign(BASE, y.syncBase||{}); D.syncBase=BASE;
+  conflictList=D.syncConflicts||[]; syncBlocked=conflictList.length>0;
+  CAL_TODAY_DONE=false; try{ PVF_TODAY=false; }catch(e){}   /* «после обновления — сегодня» заново, уже для подставленной копии */
+  LDB.used=true; $("#demoNote").hidden=!D.demo; applyRole(); rerender();
+}catch(e){} })().finally(()=>{ LDB.boot=true; if(LDB.pend){ LDB.pend=false; saveLocal(); } });
 /* ---------- старт ---------- */
 if(!API_URL) patchAll();
 renderDoc();
 applyRole(); applyTabOrder(); startTab();
 if(API_URL){ if(pass()){ let first=false; try{ first=!sessionStorage.getItem("fd-session"); sessionStorage.setItem("fd-session","1"); }catch(e){}
-    if(first) logEv("Вход","Открыл систему (вход сохранён на устройстве, "+deviceName()+")"); pull(); } else { showLogin(); } } else setStatus("local");
+    if(first) logEv("Вход","Открыл систему (вход сохранён на устройстве, "+deviceName()+")"); LDB.ready.then(()=>pull()); } else { showLogin(); } } else setStatus("local");
 /*__UNDO__*/
 /* приложение Android: вход для уведомлений, быстрая запись из виджета, переход из уведомления */
 async function appQuick(k){
@@ -12171,7 +12202,7 @@ function appGo(t){ const nav=document.querySelector("#fd-app nav.tabs"); if(!nav
   if(A || /Android/i.test(navigator.userAgent||"")){ c.hidden=false; g.hidden=false;
     t.textContent = A ? "У вас старая версия приложения — в ней нет уведомлений и виджета. Скачайте новую и установите поверх старой (входить заново не нужно), потом откройте её и зайдите сюда снова."
       : "Уведомления на телефон и виджет «Расход · Доход · Личное» работают в приложении «Документы ФД». Скачайте его и установите."; } })();
-window.__fd = {prNorm:v=>prNorm(v), getPrice:(c,p)=>getPrice(c,p), shipSim:(a,b)=>shipSim(a,b), shipElsewhere:(c,b,a)=>shipElsewhere(c,b,a), acct:()=>({url:API_URL, user:curUser()||"", key:pass()||"", admin:!!me().admin, staff:!!(curUser()&&isStaff())}), quick:appQuick, go:appGo, mailOpen:appMail, mailState:appMailState, mailApp:MAILAPP, D:()=>D, undo:(r)=>unApply(curTab,!!r), undoState:()=>UNDO, calc, layout, KINDS, showPreview, flush, pull, pend, ftParse, ftTable, ftLines, ftPdf, aiSrc, IMP:()=>IMP, patchNmic, docProfit, payOf, setPay, calm:fdCalm, zkJState:j=>zkJState(j), pcdData:id=>pcdData(id), mail:()=>({draw:mlDraw, compose:mlCompose, ML, fname:mlFName, fld:mlFld}), evSoft:()=>({evs, evq, now:()=>{ evsTake(); changed(); }})};
+window.__fd = {ldb:()=>({used:LDB.used, boot:LDB.boot, pulled:lastPullAt, save:saveLocal, get:()=>ldbGet(KEY), key:KEY}), prNorm:v=>prNorm(v), getPrice:(c,p)=>getPrice(c,p), shipSim:(a,b)=>shipSim(a,b), shipElsewhere:(c,b,a)=>shipElsewhere(c,b,a), acct:()=>({url:API_URL, user:curUser()||"", key:pass()||"", admin:!!me().admin, staff:!!(curUser()&&isStaff())}), quick:appQuick, go:appGo, mailOpen:appMail, mailState:appMailState, mailApp:MAILAPP, D:()=>D, undo:(r)=>unApply(curTab,!!r), undoState:()=>UNDO, calc, layout, KINDS, showPreview, flush, pull, pend, ftParse, ftTable, ftLines, ftPdf, aiSrc, IMP:()=>IMP, patchNmic, docProfit, payOf, setPay, calm:fdCalm, zkJState:j=>zkJState(j), pcdData:id=>pcdData(id), mail:()=>({draw:mlDraw, compose:mlCompose, ML, fname:mlFName, fld:mlFld}), evSoft:()=>({evs, evq, now:()=>{ evsTake(); changed(); }})};
 })();
 </script>
 <!-- ============ конец блока ============ -->
