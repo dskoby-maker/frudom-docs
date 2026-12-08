@@ -14,5 +14,6 @@ const USERS = {
   'Даниил':  { pass: 'ПАРОЛЬ', role: 'admin' },
   'Наталья': { pass: 'ПАРОЛЬ', role: 'manager' },
   'Гриша':   { pass: 'ПАРОЛЬ', role: 'staff' },
-  'Склад':   { pass: 'ПАРОЛЬ', role: 'staff', docs: true }
+  'Склад':   { pass: 'ПАРОЛЬ', role: 'staff', docs: true },
+  'ИИ агент': { pass: 'ПАРОЛЬ', role: 'admin' }   // вход для ИИ (Claude, ChatGPT) — права как у Даниила
 };
