@@ -20,7 +20,7 @@ const ss={ getId:()=>'SS1', getSheetByName:n=>sheets[n]||null, insertSheet:n=>(s
 const ctx={ SpreadsheetApp:{getActive:()=>ss}, LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){},tryLock(){return true}})},
   ContentService:{MimeType:{JSON:'json'}, createTextOutput:t=>({t, setMimeType(){return this}})}, JSON, String, Math, Object, parseInt, Date, isNaN, Array, Session:{getScriptTimeZone:()=>'Europe/Moscow'}, PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v;},deleteProperty:k=>{delete props[k];}})},
   ScriptApp:{ getOAuthToken:()=>'tok-test', getProjectTriggers:()=>(ctx.__trig||[]).map(h=>({getHandlerFunction:()=>h})),
-    newTrigger:h=>({timeBased:()=>({everyHours:n=>({create:()=>{ if(ctx.__trigFail) throw new Error('нет разрешения'); (ctx.__trig=ctx.__trig||[]).push(h); return {}; }})})}) },
+    newTrigger:h=>{ const cr={create:()=>{ if(ctx.__trigFail) throw new Error('нет разрешения'); (ctx.__trig=ctx.__trig||[]).push(h); return {}; }}; return {timeBased:()=>({everyHours:n=>cr, everyDays:n=>({atHour:x=>cr})})}; }, deleteTrigger:t=>{ const h=t.getHandlerFunction(); ctx.__trig=(ctx.__trig||[]).filter(x=>x!==h); } },
   UrlFetchApp:{ fetchAll:L=>{ ctx.__fetchAll=(ctx.__fetchAll||0)+1; return L.map(q=>ctx.UrlFetchApp.fetch(q.url,q)); }, fetch:(url,o)=>{ if(/googleapis\.com\/drive\/v3\/files\//.test(url)){   /* тестовый Google Диск: копия в формат Google → PDF; ctx.__conv = {n, fail} */
       const cv=ctx.__conv=ctx.__conv||{n:0}, m=url.match(/files\/([^/?]+)\/(copy|export)/)||[];
       if(cv.fail) return {getResponseCode:()=>500, getContentText:()=>'{}'};
