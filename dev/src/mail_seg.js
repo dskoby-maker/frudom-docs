@@ -92,7 +92,7 @@ function mlTake(j){ if(Array.isArray(j.tags)){ ML.tags={}; j.tags.forEach(t=>{ i
   if(Array.isArray(j.folders)){ ML.folders=j.folders; ML.fldSrv=true; } else if(Array.isArray(j.rows) && ML.fldSrv!==true){ ML.fldSrv=false; ML.folders=(getPrefs().mlFolders||[]); }
   if(Array.isArray(j.rows)){ ML.rows=j.rows; if(j.now) ML.chAt=j.now; } if(Array.isArray(j.acc)) ML.acc=j.acc; if(j.proxy!=null) ML.proxy=!!j.proxy; }
 function mlBadge(){ const n=ML.rows.filter(mlUnIn).length; document.querySelectorAll('#fd-app nav.tabs button[data-tab="mail"], #mbar [data-mt="mail"]').forEach(b=>{ if(n) b.dataset.n=n>99?"99+":n; else delete b.dataset.n; }); }
-async function renderMail(){ if(!$("#ml")) return; if(!ML.loaded && !ML.rest) await mlCacheLoad(); if(curTab!=="mail" && !(typeof MAILAPP!=="undefined" && MAILAPP)) return; mlDraw();
+async function renderMail(){ if(!$("#ml")) return; if(ML.cacheP) await ML.cacheP; else if(!ML.loaded && !ML.rest) await mlCacheLoad(); if(curTab!=="mail" && !(typeof MAILAPP!=="undefined" && MAILAPP)) return; mlDraw();
   if(ML.rest===1){ ML.rest=2; mlListFresh(); }
   if(!ML.loaded || Date.now()-ML.at>120000) mlLoad(false, ML.loaded); }
 setInterval(()=>{ if(online() && ML.acc.length && !document.hidden) mlLoad(false, true); }, 300000);
@@ -1069,3 +1069,14 @@ function mlOwnApply(sn){ const now=Date.now(), st=sn?Date.parse(sn):NaN; let n=0
 window.__mlOwn = { own:()=>ML.own, rows:()=>ML.rows, take:j=>{ mlTake(j); mlDraw(); }, merge:j=>mlChMerge(j) };
 /* сменили заказчика в плашке заявки — показать «запомнить отправителя» (если раньше был скрыт) */
 document.addEventListener("change", e=>{ const t=e.target; if(!t || t.id!=="ml-ocus") return; const l=document.querySelector(".mlordbox .mlrem"); if(!l || !l.hidden) return; if(t.value!==(t.dataset.k||"")){ l.hidden=false; const c=l.querySelector("input"); if(c) c.checked=true; } });
+/* Почта готова заранее (08.12.2026, жалоба Даниила — «особенно почта долго грузится»): сразу после входа на сайт
+   и при возврате на страницу ящики тихо проверяются в фоне, на какой бы вкладке вы ни были, —
+   во «Почте» уже свежий список из памяти, без ожидания «Проверяю ящики…». Гриша и Склад — как раньше (только когда откроют). */
+async function mlWarm(){ if(!online() || !curUser() || !pass() || isStaff() || ML.sync || ML.err==="old") return;
+  try{ if(ML.cacheP) await ML.cacheP; else if(!ML.loaded && !ML.rest) await mlCacheLoad();
+    if(ML.rest===1){ ML.rest=2; mlListFresh(); }
+    if(!ML.sync && Date.now()-(ML.at||0)>120000) mlLoad(false, true); }catch(e){} }
+/* память почты читается один раз, даже если её одновременно просят вкладка и фоновая проверка */
+{ const c0=mlCacheLoad; mlCacheLoad=function(){ return ML.cacheP || (ML.cacheP=c0().finally(()=>{ ML.cacheP=null; })); }; }
+{ const t=setInterval(()=>{ if(lastPullAt){ clearInterval(t); setTimeout(mlWarm, 1500); } }, 1000); }
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && lastPullAt) setTimeout(mlWarm, 3000); });
