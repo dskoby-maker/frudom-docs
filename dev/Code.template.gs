@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 63;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 64;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -609,7 +609,7 @@ function ozon_(p, me) {
   if (!me.admin) return { ok: false, error: 'forbidden' };
   const op = String(p.op || 'keys');
   try {
-    if (op === 'keys') return { ok: true, ver: CODE_VER, keys: ozView_() };
+    if (op === 'keys') { try { if (Object.keys(ozKeys_()).length) ozSumAuto_(); } catch (e) {} return { ok: true, ver: CODE_VER, keys: ozView_() }; }
     if (op === 'key') {   /* сохранить ключ магазина: сначала пробный запрос — Озон должен принять Client-Id и Api-Key */
       const id = String(p.id || '').replace(/[^\w-]/g, '').slice(0, 30), c = String(p.clientId || '').trim(), k = String(p.apiKey || '').trim();
       if (!id) return { ok: false, error: 'не выбран магазин' };
@@ -817,6 +817,68 @@ function ozAgPriceSet_(K, art, price, old, who, name) {
   const ok = r.code === 200 && (!R || R.updated !== false) && !errs.length;
   return { lid: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), k: 'price', at: new Date().toISOString(), by: who, art: art, name: name || art, ap: price, title: 'Цена товара', why: 'новая цена ' + price + ' ₽',
     ok: ok, err: ok ? '' : (errs.map(e => e.message || e.code).join('; ') || ozAgErr_(r, 'цена')).slice(0, 200) }; }
+/* ===== Сводка Озона для утреннего отчёта (Code.gs ≥ 64, 08.12.2026) =====
+   Раз в час (триггер ozSumTick) скрипт кладёт в папку «Документы ФД — Озон» файл ozon-summary.json — его читает
+   утренняя сводка Claude. Только чтение из Озона, ничего не меняет. Формат:
+   {at, yesterday, names {арт: название}, orders [[дата МСК, 'FBO'|'RFBS', статус, [[арт, шт, цена за шт]]]] за 8 дней,
+    money {итоги начислений за вчера: accruals_for_sale, sale_commission, …}, accruals [сырые начисления за вчера — если money пусто],
+    stocks [[арт, на складе Озона, на своём складе]], cost {арт: {c, p0}} (из Озон-помощника), errs [ошибки]}.
+   Триггер ставится сам при первом заходе Даниила во вкладку «Озон» (или функцией ozSumSetup вручную). */
+function ozSumMsk_(t) { return Utilities.formatDate(t instanceof Date ? t : new Date(t), 'Europe/Moscow', 'yyyy-MM-dd'); }
+function ozSumArr_(b) { const r = b && b.result; if (Array.isArray(r)) return r; if (r && typeof r === 'object') { for (const k of ['postings', 'accruals', 'items', 'operations', 'rows']) if (Array.isArray(r[k])) return r[k]; }
+  for (const k of ['postings', 'accruals', 'items', 'operations']) if (b && Array.isArray(b[k])) return b[k]; return []; }
+function ozSumBuild_() {
+  const key = ozAgKey_(ozAgCfg_()); if (!key) throw new Error('не подключён ключ Озона');
+  const K = key.K, errs = [], now = Date.now(), y = ozSumMsk_(new Date(now - 864e5)), today = ozSumMsk_(new Date(now));
+  const d0 = ozSumMsk_(new Date(new Date(y + 'T12:00:00+03:00').getTime() - 7 * 864e5));
+  const since = new Date(d0 + 'T00:00:00+03:00').toISOString(), to = new Date(today + 'T00:00:00+03:00').toISOString();
+  const names = {}, orders = [];
+  const post = (path, body) => { try { return ozRes_(UrlFetchApp.fetch(OZ_URL + path, ozOpt_(K, body))); } catch (e) { return { code: 0, body: null, text: String(e.message || e).slice(0, 200) }; } };
+  /* заказы: realFBS/FBS и FBO */
+  [['/v3/posting/fbs/list', 'RFBS', 'in_process_at'], ['/v2/posting/fbo/list', 'FBO', 'created_at']].forEach(([path, sch, tf]) => {
+    for (let off = 0, g = 0; g < 10; g++, off += 1000) {
+      const r = post(path, { dir: 'ASC', filter: { since: since, to: to }, limit: 1000, offset: off, with: { analytics_data: false, financial_data: false } });
+      if (r.code !== 200 || !r.body) { errs.push(ozAgErr_(r, sch + ' заказы')); break; }
+      const L = ozSumArr_(r.body);
+      L.forEach(p => { const t = p[tf] || p.created_at || p.in_process_at; if (!t) return;
+        const pr = (p.products || []).map(x => { if (x.offer_id && x.name) names[x.offer_id] = x.name; return [String(x.offer_id || x.sku || ''), +x.quantity || 0, Math.round((+x.price || 0) * 100) / 100]; });
+        orders.push([ozSumMsk_(t), sch, String(p.status || ''), pr]); });
+      if (L.length < 1000 || (r.body.result && r.body.result.has_next === false)) break; }
+  });
+  /* деньги за вчера: итоги начислений; не отдал — сырые начисления по дню */
+  let money = null, accruals = [];
+  const tr = post('/v3/finance/transaction/totals', { date: { from: y + 'T00:00:00.000Z', to: y + 'T23:59:59.999Z' }, posting_number: '', transaction_type: 'all' });
+  if (tr.code === 200 && tr.body && tr.body.result) money = tr.body.result; else errs.push(ozAgErr_(tr, 'итоги начислений'));
+  if (!money) { let body = { date: y }; for (let g = 0; g < 15 && body; g++) { const r = post('/v1/finance/accrual/by-day', body); if (r.code !== 200 || !r.body) { errs.push(ozAgErr_(r, 'начисления по дню')); break; }
+      const L = ozSumArr_(r.body); accruals.push.apply(accruals, L); const res = r.body.result || {}, lid = res.last_id || r.body.last_id;
+      body = lid && L.length && lid !== body.last_id ? { date: y, last_id: lid } : null; }
+    accruals = accruals.slice(0, 2000); }
+  /* остатки */
+  const stocks = []; let cur = '';
+  for (let g = 0; g < 10; g++) { const r = post('/v4/product/info/stocks', { filter: { visibility: 'ALL' }, limit: 1000, cursor: cur });
+    if (r.code !== 200 || !r.body) { errs.push(ozAgErr_(r, 'остатки')); break; }
+    const L = Array.isArray(r.body.items) ? r.body.items : ozSumArr_(r.body);
+    L.forEach(it => { let oz = 0, own = 0; (it.stocks || []).forEach(s => { const n = +s.present || 0; if (String(s.type).toLowerCase() === 'fbo') oz += n; else own += n; });
+      stocks.push([String(it.offer_id || ''), oz, own]); });
+    cur = r.body.cursor || ''; if (!cur || !L.length) break; }
+  /* себестоимость и «цена без убытка» — из Озон-помощника (их присылает сайт) */
+  const cost = {}; try { const gi = ((ozAgGet_().guard || {}).items) || {}; Object.keys(gi).forEach(a => { const g = gi[a] || {}; if (g.n && !names[a]) names[a] = g.n; if (+g.c || +g.p0) cost[a] = { c: +g.c || 0, p0: +g.p0 || 0 }; }); } catch (e) {}
+  try { const D = ozDataGet_() || {}; Object.keys(D.names || {}).forEach(a => { if (!names[a] && typeof D.names[a] === 'string') names[a] = D.names[a]; }); } catch (e) {}
+  return { at: new Date().toISOString(), yesterday: y, names: names, orders: orders, money: money || {}, accruals: accruals, stocks: stocks, cost: cost, errs: errs };
+}
+function ozSumPut_(o) { const pr = PropertiesService.getScriptProperties(), old = pr.getProperty('OZ_SUM_FILE');
+  const f = ozFolder_().createFile(Utilities.newBlob(JSON.stringify(o), 'application/json', 'ozon-summary.json'));
+  pr.setProperty('OZ_SUM_FILE', f.getId()); if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} } return f; }
+function ozSumTick() { let o; try { o = ozSumBuild_(); } catch (e) { o = { at: new Date().toISOString(), yesterday: ozSumMsk_(new Date(Date.now() - 864e5)), names: {}, orders: [], money: {}, accruals: [], stocks: [], cost: {}, errs: [String(e.message || e).slice(0, 300)] }; }
+  ozSumPut_(o); return 'ozon-summary.json обновлён: заказов ' + o.orders.length + ', остатков ' + o.stocks.length + (o.errs.length ? ', ошибки: ' + o.errs.join('; ') : ''); }
+/* ставит триггер ozSumTick раз в час и сразу делает первый файл; можно запустить вручную в Apps Script */
+function ozSumSetup() { ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'ozSumTick') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('ozSumTick').timeBased().everyHours(1).create(); PropertiesService.getScriptProperties().setProperty('OZ_SUM_T', String(Date.now()));
+  const m = ozSumTick(); try { Logger.log(m); } catch (e) {} return m; }
+/* сам ставит триггер при заходе Даниила во вкладку «Озон» — проверка ScriptApp не чаще раза в сутки */
+function ozSumAuto_() { const pr = PropertiesService.getScriptProperties(), t = +pr.getProperty('OZ_SUM_T') || 0; if (Date.now() - t < 864e5) return;
+  pr.setProperty('OZ_SUM_T', String(Date.now()));
+  try { if (!ScriptApp.getProjectTriggers().some(x => x.getHandlerFunction() === 'ozSumTick')) ozSumSetup(); } catch (e) { pr.setProperty('OZ_SUM_T', String(Date.now() - 864e5 + 36e5)); } }
 function bank_(p, me) {
   if (!me.admin) return { ok: false, error: 'forbidden' };
   const op = String(p.op || 'list');
