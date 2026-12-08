@@ -500,6 +500,10 @@
 #fd-app .dcard .dc-doc{animation:fdin .28s ease both}
 #fd-app .dcard .dc-dh{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:10px;width:100%;padding:6px 4px 8px;cursor:pointer;font:500 14px var(--ui);color:var(--ink);border-radius:8px;transition:color .15s}
 #fd-app .dcard .dc-dh:hover{color:var(--accent)}#fd-app .dcard .dc-dh .s{white-space:nowrap;font-weight:600}#fd-app .dcard .dc-dh:focus-visible{outline:2px solid var(--accent)}
+#fd-app .deb{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#FFF4D6;border:1px solid #F0D58A;color:#6b4a00;border-radius:14px;padding:10px 14px;margin:0 0 12px}
+#fd-app .deb[hidden]{display:none}#fd-app .deb small{display:block;color:#8a6a1f;font-size:12.5px;margin-top:2px}#fd-app .deb .btn{flex:none;white-space:nowrap}
+@media (max-width:560px){#fd-app .deb{flex-direction:column;align-items:stretch}}
+#fd-app .dcard .dc-hist .hver{margin-top:6px;font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 #fd-app .dcard .dc-hist{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 #fd-app .dcard .dc-hist summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 14px;font-weight:500;user-select:none;transition:background .15s}
 #fd-app .dcard .dc-hist summary::-webkit-details-marker{display:none}#fd-app .dcard .dc-hist summary:hover{background:var(--bg)}
@@ -4410,7 +4414,7 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
     <div id="mul"></div>
     <div class="mulbar" id="mulbar" hidden><button class="btn sm" type="button" id="mul-back">← Ко всем накладным заявки</button><span class="muted" id="mulbar-t"></span><span class="mulbn" id="mulbar-bn"></span></div>
     <div class="card dform">
-      <h2 class="dh">Стороны <small id="d-editing"></small><button class="btn ghost sm dclr" id="d-new2" type="button">Очистить</button></h2>
+      <div id="d-editbar" class="deb" hidden></div><h2 class="dh">Стороны <small id="d-editing"></small><button class="btn ghost sm dclr" id="d-new2" type="button">Очистить</button></h2>
       <div class="grid">
         <label class="f">Поставщик<select id="d-sup"></select><span id="d-supwarn" class="ctrinfo warn" hidden></span></label>
         <label class="f">Заказчик<select id="d-cus"></select></label>
@@ -5646,6 +5650,7 @@ function renderDoc(){
   const inJ = D.journal.find(j=>j.id===dr.id);
   if(dr.qtyOnly && !inJ) delete dr.qtyOnly;
   $("#d-editing").textContent = inJ ? (dr.qtyOnly ? "— меняется только количество в документе № "+inJ.number+" от "+fd(inJ.date) : "— правка документа № "+inJ.number+" от "+fd(inJ.date)) : "";
+  { const eb=$("#d-editbar"); if(eb){ eb.hidden=!inJ; if(inJ) eb.innerHTML=`<div><b>Вы правите уже сохранённую накладную № ${esc(inJ.number)} от ${esc(fd(inJ.date))}</b> · ${esc(cusNm(inJ.customerId)||"")} · ${fm(inJ.sum)} ₽<small>Сохранение изменит именно её.${dr.qtyOnly?"":" Нужна новая накладная — нажмите «Сделать новой»: эта останется как есть."}</small></div>${dr.qtyOnly?"":`<button class="btn sm" type="button" id="d-asnew">Сделать новой</button>`}`; } }
   ["#d-sup","#d-cus","#d-br","#d-ctr","#d-num","#d-date","#d-basis","#d-shipsel","#d-ship"].forEach(s=>{ const el=$(s); if(el) el.disabled=!!dr.qtyOnly; });
   renderLines(); syncSignUI();
 }
@@ -6067,8 +6072,8 @@ $("#d-pbuyer").addEventListener("input",e=>{ D.draft.buyer=e.target.value; saveL
 $("#d-pphone").addEventListener("input",e=>{ D.draft.bphone=e.target.value; saveLocal(); });
 $("#d-save").onclick=async()=>{
   const b=$("#d-save"), msg=$("#d-saved"); if(!calc(D.draft).lines.length){ msg.textContent="Добавьте хотя бы один товар с количеством."; toast("err","Нет товаров в документе","Выберите товар и укажите количество больше нуля — затем нажмите кнопку снова."); return; }
-  const edit=D.journal.some(j=>j.id===D.draft.id); b.disabled=true;
-  try{ const note=await commitDoc(); if(typeof bnMulNext==="function" && bnMulNext(note)) return; const dr=D.draft, n=dr.number;
+  const id0=D.draft.id; let edit=D.journal.some(j=>j.id===id0); b.disabled=true;
+  try{ const note=await commitDoc(); if(D.draft.id!==id0) edit=false; if(typeof bnMulNext==="function" && bnMulNext(note)) return; const dr=D.draft, n=dr.number;
     const keep={supplierId:dr.supplierId, customerId:dr.customerId, branchId:dr.branchId, contractId:dr.contractId, basis:dr.basis, date:dr.date, ship:dr.ship, shipOk:dr.shipOk};
     D.draft=Object.assign(newDraft(D), keep); D.draft.number=nextNum(keep.supplierId, keep.customerId); saveLocal(); renderDoc();
     $("#d-saved").textContent=(note||"")+"Документ № "+n+(edit?" обновлён":" сохранён")+" в журнале — распечатать можно оттуда в любой момент. Форма очищена для следующего документа (№ "+D.draft.number+")."; docToast("Распечатать — во вкладке «Журнал». Форма готова для № "+D.draft.number+"."); }
@@ -6078,6 +6083,10 @@ $("#d-save").onclick=async()=>{
 /* новая пустая форма для того же поставщика и заказчика (общее у «Очистить форму» и «В черновик») */
 function docFormReset(){ const s=D.draft.supplierId, c=D.draft.customerId; D.draft=newDraft(D); D.draft.supplierId=s; D.draft.customerId=c;
   D.draft.contractId=pickCtr(); { const x=ctr(D.draft.contractId); if(x&&x.supplierId) D.draft.supplierId=x.supplierId; } D.draft.number=nextNum(D.draft.supplierId, c); D.draft.basis=(ctr(D.draft.contractId)||{}).basis||""; saveLocal(); renderDoc(); $("#d-saved").textContent=""; }
+/* 08.12.2026: из правки — в новую накладную, старая не трогается */
+document.addEventListener("click", e=>{ if(!(e.target.closest&&e.target.closest("#d-asnew"))) return; const dr=D.draft; dr.id=uid(); delete dr._editBase; delete dr.qtyOnly; delete dr.numManual;
+  dr.number=nextNum(dr.supplierId, dr.customerId, null, null, typeof docCk==="function"?docCk(dr.customerId, dr):undefined); saveLocal(); renderDoc(); $("#d-saved").textContent="";
+  toast("ok","Это новая накладная № "+dr.number,"Прежняя осталась в журнале без изменений. Проверьте дату, товары и количество."); });
 $("#d-new").onclick=$("#d-new2").onclick=e=>{ const bt=e.currentTarget; if(!armed(bt,"Точно очистить форму?")) return; delete bt.dataset.armed; bt.classList.remove("armed"); bt.textContent=bt.id==="d-new2"?"Очистить":"Очистить форму"; if(typeof drTick==="function") drTick(true); const drK=typeof drDocOn==="function"&&drDocOn(D.draft); docFormReset(); if(drK) toast("info","Форма очищена","Прежний документ остался в «Черновиках» — его можно продолжить или удалить."); };
 
 /* «Очистить всё»: заявка из файла, стороны, номер, основание, адрес, товары — всё пустое, в списках «(не выбрано)» */
@@ -6168,8 +6177,9 @@ document.querySelectorAll("#fd-app [data-make]").forEach(b=>b.onclick=async()=>{
 let LC={};
 const docToast = extra => toast(LC.warn?"warn":"ok", "Документ № "+LC.n+(LC.created?" создан":" изменён"), [LC.warn, extra].filter(Boolean).join(" "));
 function splitNote(o, e, why){ try{
-  if(why==="num"){ toast("info","Сохранён как новый документ","В форме был открыт № "+o.number+" от "+fd(o.date)+" — он уже ушёл заказчику ("+splitWhy(o).join(", ")+"). Вы поменяли номер, поэтому № "+e.number+" сохранён отдельным документом, а № "+o.number+" остался без изменений. Если нужно было только исправить номер — отправьте № "+o.number+" в архив.");
-    logEv("Документ","Номер сменён в открытом документе № "+o.number+" от "+fd(o.date)+" ("+cusNm(o.customerId)+") — сохранён новый документ № "+e.number+" от "+fd(e.date)+", старый не изменён", e.id); return; }
+  if(why==="num"||why==="sup"||why==="goods"){ const wt={num:"поменяли номер", sup:"поменяли ИП (поставщика)", goods:"заменили все товары"}[why];
+    toast("info","Сохранён как новый документ","В форме был открыт № "+o.number+" от "+fd(o.date)+" — он уже ушёл заказчику ("+splitWhy(o).join(", ")+"). Вы "+wt+", поэтому № "+e.number+" сохранён отдельным документом, а № "+o.number+" остался без изменений. Если нужно было исправить именно его — отправьте лишний документ в архив.");
+    logEv("Документ","В открытом документе № "+o.number+" от "+fd(o.date)+" ("+cusNm(o.customerId)+") "+wt+" — сохранён новый документ № "+e.number+" от "+fd(e.date)+", старый не изменён", e.id); return; }
   toast("info","Сохранён как новый документ","В форме был открыт № "+o.number+" от "+fd(o.date)+" ("+cusNm(o.customerId)+"). Вы сменили заказчика, поэтому № "+e.number+" ("+cusNm(e.customerId)+") сохранён отдельным документом, а № "+o.number+" остался без изменений."); logEv("Документ","Заказчик сменён в открытом документе № "+o.number+" — сохранён новый документ № "+e.number+" ("+cusNm(e.customerId)+"), старый не изменён", e.id); }catch(x){} }
 /* 08.12.2026: документ уже «ушёл» — распечатан, скачан, оплачен, отправлен в ЕИС/ПП или его дата прошла */
 function splitWhy(o){ const m=(o&&o.snap&&o.snap.meta)||{}, w=[];
@@ -6190,10 +6200,13 @@ async function commitDoc(dr0, opt){
   let splitFrom=null, splitWhyK="";
   if(own && !dr.qtyOnly){ const o=D.journal.find(j=>j.id===dr.id);
     if(o && o.customerId && dr.customerId && o.customerId!==dr.customerId){ splitFrom=o; splitWhyK="cus"; dr.id=uid(); delete dr._editBase; }
-    else if(o && !isArch(o) && String(o.number)!==String(dr.number) && splitWhy(o).length){ splitFrom=o; splitWhyK="num"; dr.id=uid(); delete dr._editBase; } }
+    else if(o && !isArch(o) && splitWhy(o).length){ const pa=new Set(((o.snap&&o.snap.dr&&o.snap.dr.lines)||[]).filter(l=>l.productId&&+l.qty>0).map(l=>l.productId)), pb=(dr.lines||[]).filter(l=>l.productId&&+l.qty>0).map(l=>l.productId);
+      const k=String(o.number)!==String(dr.number)?"num":(o.supplierId&&dr.supplierId&&o.supplierId!==dr.supplierId)?"sup":(pa.size&&pb.length&&!pb.some(x=>pa.has(x)))?"goods":"";
+      if(k){ splitFrom=o; splitWhyK=k; dr.id=uid(); delete dr._editBase;
+        if(String(o.number)===String(dr.number)){ dr.number=String(nextNum(dr.supplierId, dr.customerId, null, null, docCk(dr.customerId, dr))); const ne=$("#d-num"); if(ne) ne.value=dr.number; } } } }
   const old=D.journal.find(j=>j.id===dr.id), keepMeta=e=>{ const m=Object.assign({}, (old&&old.snap&&old.snap.meta)||{}, (opt&&opt.meta)||{}); if(!m.created) m.created=(old&&old.updated)||new Date().toISOString();
     /* история: кто и когда создал/изменил и что именно поменялось */
-    if(!old) histPush(m, ["создан"]); else { const w=docDiff(old.snap||{}, e.snap); if(w.length) histPush(m, w); }
+    if(!old) histPush(m, ["создан"]); else { const w=docDiff(old.snap||{}, e.snap); if(w.length) histPush(m, w, histVer(old)); }
     e.snap.meta=m; return e; };
   if(!old && !dr.qtyOnly) skAutoSrc(dr);   /* новый документ: склад по настройке товара */
   let entry=keepMeta(mk()), note="";
@@ -8891,8 +8904,22 @@ function docDiff(a,b){
   Object.keys(A).forEach(k=>{ if(!B[k]) out.push("удалён товар: "+A[k].name); });
   return out;
 }
-function histPush(meta, what){ const h=Array.isArray(meta.hist)?meta.hist.slice(-(HMAX-1)):[]; h.push({at:new Date().toISOString(), by:curUser()||"", w:what}); meta.hist=h; }
-function histOf(j){ const m=(j.snap&&j.snap.meta)||{}, h=(Array.isArray(m.hist)?m.hist:[]).map(x=>Object.assign({},x));
+function histPush(meta, what, o){ const h=Array.isArray(meta.hist)?meta.hist.slice(-(HMAX-1)):[]; const e={at:new Date().toISOString(), by:curUser()||"", w:what}; if(o) e.o=o; h.push(e);
+  let k=0; for(let i=h.length-1;i>=0;i--) if(h[i].o && ++k>HVER){ h[i]=Object.assign({},h[i]); delete h[i].o; } meta.hist=h; }
+/* 08.12.2026: перед правкой в истории хранится вся прежняя версия накладной — её можно вернуть отдельным документом (Астория № 2/4/5 затёрлись без следа) */
+const HVER=12;
+function histVer(j){ const d=(j&&j.snap&&j.snap.dr)||{}; return {n:String(d.number||j.number||""), d:d.date||j.date||"", c:d.customerId||"", b:d.branchId||"", s:d.supplierId||"", ct:d.contractId||"", bs:d.basis||"", sh:d.ship||"", sum:+j.sum||0,
+  l:(d.lines||[]).filter(l=>l.productId||l.name).map(l=>[l.productId||"", String(l.qty||""), String(l.price||""), l.name||""])}; }
+async function histRestore(jid, at){ const j=D.journal.find(x=>x.id===jid), e=j&&(((j.snap||{}).meta||{}).hist||[]).find(x=>x.at===at&&x.o); if(!e){ toast("err","Не нашёл эту версию",""); return; }
+  const o=e.o, dr=clone(j.snap.dr); delete dr.qtyOnly; delete dr._editBase; delete dr.numManual;
+  Object.assign(dr,{id:uid(), number:o.n, date:o.d, customerId:o.c||dr.customerId, branchId:o.b||"", supplierId:o.s||dr.supplierId, contractId:o.ct||"", basis:o.bs||"", ship:o.sh||"",
+    lines:o.l.map(([pid,q,pr,nm])=>{ const l={productId:pid, qty:q, price:pr}; if(nm) l.name=nm; return l; })});
+  const dup=D.journal.some(x=>!isArch(x)&&x.supplierId===dr.supplierId&&x.customerId===dr.customerId&&String(x.number)===String(dr.number));
+  await commitDoc(dr,{force:true}); const n=D.journal.find(x=>x.id===dr.id);
+  logEv("Документ","Восстановлена прежняя версия: № "+dr.number+" от "+fd(dr.date)+" ("+cusNm(dr.customerId)+") из истории документа № "+j.number+" — отдельным документом", dr.id);
+  toast(dup?"warn":"ok","Восстановлен № "+dr.number+" от "+fd(dr.date), (dup?"Такой номер уже есть у этого заказчика — проверьте, не лишний ли один из них. ":"")+"Это отдельный документ, № "+j.number+" не изменён. Оплаты и закупку при необходимости отметьте у него заново.");
+  if(n) docCard(n); }
+function histOf(j){ const m=(j.snap&&j.snap.meta)||{}, h=(Array.isArray(m.hist)?m.hist:[]).map(x=>Object.assign({jid:j.id},x));
   if(!h.some(x=>(x.w||[])[0]==="создан")) h.unshift({at:m.created||j.updated, by:"", w:["создан"]});
   if(!(m.hist||[]).length && j.updated && m.created && new Date(j.updated)-new Date(m.created)>60000) h.push({at:j.updated, by:"", w:["изменён"]});
   return h; }
@@ -8900,7 +8927,9 @@ const HKIND={"создан":"Создан","в архив":"Убран в арх
 function histHtml(items, open){
   if(!items.length) return ""; const L=items.slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   return `<details class="dc-hist"${open?" open":""}><summary><span>История изменений</span><i>${L.length}</i></summary><ol>${L.map(x=>{ const w=x.w||[], k=HKIND[w[0]], det=!k&&w.length;
-    return `<li class="${w[0]==="создан"?"cr":k?"ev":"ch"}"><div class="hh"><b>${esc(k||"Изменён")}${x.num?` · № ${esc(x.num)}`:""}</b><span>${esc(dtShort(x.at))}${x.by?` · <em>${esc(x.by)}</em>`:""}</span></div>${det?`<ul>${w.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}</li>`; }).join("")}</ol></details>`; }
+    return `<li class="${w[0]==="создан"?"cr":k?"ev":"ch"}"><div class="hh"><b>${esc(k||"Изменён")}${x.num?` · № ${esc(x.num)}`:""}</b><span>${esc(dtShort(x.at))}${x.by?` · <em>${esc(x.by)}</em>`:""}</span></div>${det?`<ul>${w.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>`:""}${x.o&&x.jid?`<div class="hver">До этой правки: № ${esc(x.o.n)} от ${esc(fd(x.o.d))} · ${esc(cusNm(x.o.c)||"")} · ${fm(x.o.sum)} ₽ <button class="btn sm" type="button" data-hrest="${esc(x.jid)}" data-hat="${esc(x.at)}">Вернуть эту версию отдельным документом</button></div>`:""}</li>`; }).join("")}</ol></details>`; }
+document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest("[data-hrest]"); if(!b) return; e.preventDefault(); e.stopPropagation();
+  if(!armed(b,"Точно вернуть? Нажмите ещё раз")) return; b.disabled=true; histRestore(b.dataset.hrest, b.dataset.hat).catch(err=>toast("err","Не получилось восстановить",err.message)).finally(()=>{ b.disabled=false; }); }, true);
 function whoLine(j){ const h=histOf(j), c=h.find(x=>(x.w||[])[0]==="создан"), last=h.filter(x=>(x.w||[])[0]!=="создан").sort((a,b)=>String(a.at).localeCompare(String(b.at))).pop();
   return [["Создан", c?(dtShort(c.at)+(c.by?" · "+c.by:"")):""], ["Изменён", last?(dtShort(last.at)+(last.by?" · "+last.by:"")):""]].filter(x=>x[1]); }
 const posWord = n => n%10===1&&n%100!==11?"позиция":(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20))?"позиции":"позиций";
