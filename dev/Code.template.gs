@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 64;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 65;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -106,7 +106,7 @@ function authorize() {
   DriveApp.getRootFolder().getName();
   UrlFetchApp.fetch('https://generativelanguage.googleapis.com/', { muteHttpExceptions: true });   // доступ в интернет — для чтения сканов заявок (Gemini)
   ScriptApp.getOAuthToken();   // декларации Word/Excel → PDF через Google Диск
-  ScriptApp.getProjectTriggers();   // расписание: Озон-помощник каждые 6 часов
+  ScriptApp.getProjectTriggers();   // расписание: Озон-помощник каждые 6 часов, ночной смотритель
   const f = photoFolder_();
   Logger.log('Доступ к Диску есть. Папка для фото: ' + f.getName());
   return 'ok';
@@ -262,7 +262,7 @@ function aiOne_(model, req, key) {
     const txt = prov === 'claude' ? (j.content || []).map(x => x.text || '').join('') : ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(x => x.text || '').join('');
     if (!txt) return { ok: false, model: model, prov: prov, code: 200, error: 'ИИ не смог прочитать файл' };
     const u = j.usage || {}, tok = prov === 'claude' ? (u.input_tokens || 0) + (u.output_tokens || 0) : (j.usageMetadata || {}).totalTokenCount || 0;
-    return { ok: true, text: req.json ? aiJson_(txt) : txt, model: model, tokens: tok }; }
+    return { ok: true, text: req.json ? aiJson_(txt) : txt, model: model, tokens: tok, usage: prov === 'claude' ? u : null }; }
   const nm = prov === 'claude' ? 'Claude' : 'Gemini';
   let e = nm + ' не ответил (' + code + ' ' + t.slice(0, 150) + ')';
   if (code === 404) e = 'модель «' + model + '» не найдена — выберите другую в «Данные» → «ИИ»';
@@ -1274,6 +1274,129 @@ function status_(p, me) {
   }
   return out;
 }
+/* ---------- Ночной смотритель (Code.gs ≥ 65, 08.12.2026, просьба Даниила) ----------
+   Каждую ночь в 5:00 (триггер watchTick, ставится сам при заходе Даниила на сайт или функцией watchSetup) проверяет:
+   накладные целы (данные не повреждены, сумма = строкам, номера не повторяются), ничего не пропало и не переписано с прошлой ночи,
+   есть резервная копия (нет — делает сам), посредник, почта, банк, ИИ, место на Диске, сбои, о которых сообщили устройства.
+   Отчёт пишет Claude (ключ CLAUDE_KEY), без ключа — короткий отчёт без ИИ. Хранение — watch.json в папке резервных копий (свойство WATCH_FILE).
+   Действие watch: op get (admin) / run (admin, проверить сейчас) / dev (любой пользователь: сбои своего устройства). */
+const WATCH_HOUR = 5, WATCH_KEEP = 30, WATCH_DEV_KEEP = 300;
+function watchGet_() { const id = PropertiesService.getScriptProperties().getProperty('WATCH_FILE'); let o = null;
+  if (id) { try { o = JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString('UTF-8')); } catch (e) { o = null; } }
+  o = o || {}; o.reports = o.reports || []; o.dev = o.dev || []; return o; }
+function watchPut_(o) { const pr = PropertiesService.getScriptProperties(), old = pr.getProperty('WATCH_FILE');
+  const f = bkFolder_().createFile(Utilities.newBlob(JSON.stringify(o), 'application/json', 'watch.json'));
+  pr.setProperty('WATCH_FILE', f.getId()); if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} } }
+const watchNum_ = v => { const n = parseFloat(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
+const watchR2_ = x => Math.round(x * 100 + (x >= 0 ? 1e-7 : -1e-7)) / 100;
+/* проверки журнала; prev — снимок прошлой ночи {id: [номер, дата, заказчик, сумма, архив]} */
+function watchJournal_(prev) {
+  const rows = read_('journal'), cs = read_('contracts'), cn = {}, items = [], snap = {}, dup = {};
+  read_('customers').forEach(c => cn[c.id] = c.short || c.name);
+  const who = r => '№ ' + (r.number || '—') + ' от ' + String(r.date || '').split('-').reverse().join('.') + ' · ' + (cn[r.customerId] || 'заказчик ?') + ' · ' + watchNum_(r.sum).toLocaleString('ru-RU') + ' ₽';
+  let bad = 0, empty = 0, sumBad = 0, live = 0;
+  rows.forEach(r => {
+    if (!r.id) { bad++; items.push({ lv: 'err', g: 'Накладные', t: 'Строка журнала без ID', d: who(r) }); return; }
+    let s = null; try { s = JSON.parse(r.snap || ''); } catch (e) { s = null; }
+    if (!s || !s.dr) { bad++; items.push({ lv: 'err', g: 'Накладные', t: 'Данные накладной повреждены — сайт её не покажет', d: who(r), id: r.id }); snap[r.id] = [r.number, r.date, r.customerId, watchNum_(r.sum), 0]; return; }
+    const arch = !!(s.meta && s.meta.arch); snap[r.id] = [String(r.number || ''), String(r.date || ''), String(r.customerId || ''), watchNum_(r.sum), arch ? 1 : 0];
+    if (arch) return; live++;
+    const L = (s.dr.lines || []).filter(l => l && l.productId && watchNum_(l.qty) > 0);
+    if (!L.length) { empty++; items.push({ lv: 'warn', g: 'Накладные', t: 'Накладная без товаров (не в архиве)', d: who(r), id: r.id }); }
+    else if (!s.dr.vat || s.dr.vat === 'none') {
+      const sum = watchR2_(L.reduce((a, l) => a + watchR2_(watchNum_(l.qty) * watchNum_(l.price)), 0));
+      if (Math.abs(sum - watchNum_(r.sum)) > 0.05) { sumBad++; items.push({ lv: 'warn', g: 'Накладные', t: 'Сумма в журнале не равна сумме строк: ' + watchNum_(r.sum) + ' ≠ ' + sum + ' ₽', d: who(r), id: r.id }); }
+    }
+    if (String(r.number || '').trim()) { const k = [r.supplierId, r.customerId, numCk_(r, cs), String(r.date || '').slice(0, 4), String(r.number).trim()].join('|'); (dup[k] = dup[k] || []).push(r); }
+  });
+  Object.keys(dup).forEach(k => { const L = dup[k]; if (L.length > 1) items.push({ lv: 'warn', g: 'Накладные', t: 'Один номер у ' + L.length + ' накладных одного заказчика и ИП', d: L.map(who).join('; '), id: L[0].id }); });
+  if (rows.length > 1800) items.push({ lv: rows.length > 1950 ? 'err' : 'warn', g: 'Накладные', t: 'В журнале ' + rows.length + ' строк — сайт загружает последние 2000, скоро старые накладные перестанут видны', d: 'Нужно доработать загрузку журнала — скажите Claude' });
+  const st = { docs: rows.length, live: live, bad: bad, empty: empty, sumBad: sumBad, fresh: 0, changed: 0, gone: 0, arch: 0 };
+  if (prev) {
+    Object.keys(prev).forEach(id => { if (!snap[id]) { st.gone++; const p = prev[id];
+      items.push({ lv: 'err', g: 'Пропало', t: 'Накладная пропала из таблицы с прошлой ночи', d: who({ number: p[0], date: p[1], customerId: p[2], sum: p[3] }) + (p[4] ? ' (была в архиве)' : '') + ' — вернуть можно из резервной копии' }); } });
+    Object.keys(snap).forEach(id => { const a = prev[id], b = snap[id]; if (!a) { st.fresh++; return; }
+      if (!a[4] && b[4]) { st.arch++; return; }
+      const ch = []; if (a[0] !== b[0]) ch.push('номер ' + a[0] + ' → ' + b[0]); if (a[2] !== b[2]) ch.push('заказчик ' + (cn[a[2]] || a[2]) + ' → ' + (cn[b[2]] || b[2]));
+      if (a[1] !== b[1]) ch.push('дата ' + a[1] + ' → ' + b[1]); if (Math.abs(a[3] - b[3]) > 0.005) ch.push('сумма ' + a[3] + ' → ' + b[3]);
+      if (ch.length) { st.changed++; const old = a[1] < new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+        items.push({ lv: (a[0] !== b[0] || a[2] !== b[2]) && old ? 'warn' : 'info', g: 'Изменено за день', t: ch.join(', '), d: who({ number: b[0], date: b[1], customerId: b[2], sum: b[3] }), id: id }); } });
+  }
+  return { items: items, snap: snap, st: st };
+}
+function watchRun_(why) {
+  const t0 = Date.now(), pr = PropertiesService.getScriptProperties(), W = watchGet_(), last = W.reports[0] || null, items = [];
+  let J; try { J = watchJournal_(W.snap || null); } catch (e) { J = { items: [{ lv: 'err', g: 'Накладные', t: 'Не удалось проверить журнал: ' + String(e.message || e).slice(0, 200) }], snap: W.snap, st: {} }; }
+  items.push.apply(items, J.items);
+  /* резервная копия: нет за 26 часов — делаем сами */
+  const bk = pr.getProperty('bkLast') || '';
+  if (!bk || Date.now() - Date.parse(bk) > 26 * 3600000) {
+    try { const f = backupMake_('смотритель'); items.push({ lv: 'warn', g: 'Резервные копии', t: 'Копии не было больше суток — смотритель сделал её сам', d: f.getName() }); }
+    catch (e) { items.push({ lv: 'err', g: 'Резервные копии', t: 'Копии нет больше суток, и сделать её не получилось', d: String(e.message || e).slice(0, 200) }); }
+  }
+  /* сервисы — те же проверки, что «Данные» → «Состояние сервисов» */
+  let S0 = {}; try { S0 = status_({}, { name: 'Смотритель', role: 'admin', admin: true }); } catch (e) {}
+  if (S0.drive) { if (!S0.drive.ok) items.push({ lv: 'err', g: 'Сервисы', t: 'Google Диск не отвечает', d: S0.drive.err || '' });
+    else if (S0.drive.limit > 0 && S0.drive.used / S0.drive.limit >= 0.9) items.push({ lv: 'warn', g: 'Сервисы', t: 'Google Диск заполнен на ' + Math.round(S0.drive.used / S0.drive.limit * 100) + '%' }); }
+  if (S0.proxy && !S0.proxy.none && !S0.proxy.ok) items.push({ lv: 'err', g: 'Сервисы', t: 'Посредник в Яндекс Облаке не отвечает — почта и банк не обновляются', d: S0.proxy.err || '' });
+  (S0.mail || []).forEach(m => { if (m.err) items.push({ lv: 'warn', g: 'Сервисы', t: 'Почта ' + m.email + ': ' + String(m.err).slice(0, 160) }); });
+  if (S0.mailSync && Date.now() - S0.mailSync > 36 * 3600000 && (S0.mail || []).length) items.push({ lv: 'warn', g: 'Сервисы', t: 'Почта не проверялась больше полутора суток' });
+  (S0.bank || []).forEach(b => { if (b.err) items.push({ lv: 'warn', g: 'Сервисы', t: 'Банк: ' + String(b.err).slice(0, 160) }); });
+  if (S0.ai && S0.ai.err && Date.now() - Date.parse(S0.ai.err.at || 0) < 864e5) items.push({ lv: 'info', g: 'Сервисы', t: 'ИИ за сутки ошибался: ' + String(S0.ai.err.e || '').slice(0, 160) });
+  /* сбои, о которых сообщили устройства с прошлой проверки */
+  const since = last ? last.at : '', dv = W.dev.filter(x => !since || x.at > since), gr = {};
+  dv.forEach(x => { const k = x.u + '|' + x.k + '|' + x.t; (gr[k] = gr[k] || Object.assign({ n: 0, devs: {} }, x)).n += +x.n || 1; gr[k].devs[x.dev || ''] = 1; gr[k].at = x.at; });
+  Object.keys(gr).forEach(k => { const x = gr[k]; items.push({ lv: x.k === 'js' ? 'info' : 'warn', g: 'Устройства', t: x.u + ': ' + x.t + (x.n > 1 ? ' (' + x.n + ' раз)' : ''), d: Object.keys(x.devs).filter(Boolean).join(', ') }); });
+  /* расписание */
+  try { const H = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction()); if (H.indexOf('backupNightly') < 0) items.push({ lv: 'info', g: 'Резервные копии', t: 'Ночная копия по расписанию не включена — копию делает смотритель или первый заход за день' }); } catch (e) {}
+  const lv = items.some(x => x.lv === 'err') ? 'err' : items.some(x => x.lv === 'warn') ? 'warn' : 'ok';
+  const rep = { at: new Date().toISOString(), why: why || 'ночная', lv: lv, items: items.slice(0, 200), st: J.st || {}, ms: 0, ai: null };
+  rep.ai = watchAi_(rep, last);
+  rep.ms = Date.now() - t0;
+  const W2 = watchGet_(); W2.reports = [rep].concat(W2.reports || []).slice(0, WATCH_KEEP); if (J.snap) W2.snap = J.snap;
+  W2.dev = (W2.dev || []).slice(-WATCH_DEV_KEEP); watchPut_(W2);
+  const n = items.filter(x => x.lv !== 'info').length;
+  try { log_({ name: 'Смотритель' }, [{ action: 'Смотритель', text: (lv === 'ok' ? '✓ Всё проверено, проблем нет' : 'Нашёл ' + n + ' ' + (n === 1 ? 'проблему' : n < 5 ? 'проблемы' : 'проблем') + ': ' + items.filter(x => x.lv !== 'info').slice(0, 3).map(x => x.t).join('; ')) + ' · накладных ' + (J.st.live || 0) + ', новых за сутки ' + (J.st.fresh || 0) }]); } catch (e) {}
+  return rep;
+}
+/* отчёт по-русски от Claude; без ключа — null (сайт покажет пункты без ИИ) */
+function watchAi_(rep, last) {
+  if (!PropertiesService.getScriptProperties().getProperty('CLAUDE_KEY')) return null;
+  const prompt = ['Ты — ночной смотритель сайта «Фруктовый Дом · документы» (замена 1С: накладные, счета, УПД; данные в Google Таблице). Владелец — Даниил, не программист.',
+    'Ниже — результаты автоматической ночной проверки (JSON). Напиши Даниилу короткий утренний отчёт по-русски, просто, без технических слов:',
+    '1) первой строкой итог: «Всё в порядке» или сколько проблем и самое важное;',
+    '2) по каждой настоящей проблеме — что случилось и что сделать по шагам (1–2 строки); пункты «info» упомяни одной строкой или пропусти;',
+    '3) если что-то похоже на потерю данных (пропала накладная, переписан номер или заказчик у старой накладной) — скажи об этом первым.',
+    'Не выдумывай того, чего нет в данных. Без приветствий. Не длиннее 12 строк. Простой текст, списки через «- ».',
+    'Прошлая проверка: ' + (last ? last.at + ', итог ' + last.lv : 'нет') + '.',
+    'Данные проверки:', JSON.stringify({ at: rep.at, lv: rep.lv, stats: rep.st, items: rep.items.slice(0, 80) })].join('\n');
+  try { const r = aiOne_(AI_CLAUDE_DEF_[0], { prompt: prompt });
+    if (r.ok) { try { if (r.usage) aiChatUse_(r.model, r.usage, 0); } catch (e) {} return { text: String(r.text || '').slice(0, 4000), model: r.model }; }
+    return { err: r.error || 'Claude не ответил' };
+  } catch (e) { return { err: String(e.message || e).slice(0, 200) }; }
+}
+function watchTick() { return watchRun_('ночная'); }
+function watchSetup() { ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'watchTick') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('watchTick').timeBased().everyDays(1).atHour(WATCH_HOUR).create(); PropertiesService.getScriptProperties().setProperty('WATCH_T', String(Date.now())); return 'Смотритель включён: каждую ночь в ' + WATCH_HOUR + ':00'; }
+function watchAuto_() { const pr = PropertiesService.getScriptProperties(), t = +pr.getProperty('WATCH_T') || 0; if (Date.now() - t < 864e5) return;
+  pr.setProperty('WATCH_T', String(Date.now()));
+  try { if (!ScriptApp.getProjectTriggers().some(x => x.getHandlerFunction() === 'watchTick')) watchSetup(); } catch (e) { pr.setProperty('WATCH_T', String(Date.now() - 864e5 + 36e5)); } }
+function watch_(p, me) {
+  const op = String(p.op || 'get');
+  if (op === 'dev') {   /* сбои устройства: [{k, t, at, dev, n}] — не больше 20 за раз */
+    let L; try { L = typeof p.items === 'string' ? JSON.parse(p.items) : p.items; } catch (e) { L = null; }
+    if (!Array.isArray(L) || !L.length) return { ok: true, n: 0 };
+    const lock = LockService.getScriptLock(); lock.waitLock(15000);
+    try { const W = watchGet_(), now = new Date().toISOString();
+      L.slice(0, 20).forEach(x => { if (!x || !x.t) return; W.dev.push({ u: me.name, k: String(x.k || 'other').slice(0, 10), t: String(x.t).slice(0, 300), dev: String(x.dev || '').slice(0, 80), n: Math.min(+x.n || 1, 999), at: /^\d{4}-\d\d-\d\dT/.test(x.at || '') ? x.at : now }); });
+      W.dev = W.dev.slice(-WATCH_DEV_KEEP); watchPut_(W); return { ok: true, n: L.length };
+    } finally { lock.releaseLock(); }
+  }
+  if (!me.admin) return { ok: false, error: 'forbidden' };
+  if (op === 'run') return { ok: true, report: watchRun_('вручную, ' + me.name), ver: CODE_VER };
+  let trig = null; try { trig = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'watchTick'); } catch (e) {}
+  const W = watchGet_(); return { ok: true, ver: CODE_VER, reports: W.reports.slice(0, WATCH_KEEP), dev: W.dev.slice(-50), trig: trig, hour: WATCH_HOUR, ai: !!PropertiesService.getScriptProperties().getProperty('CLAUDE_KEY') };
+}
 function handle_(p) {
   if (typeof USERS === 'undefined') return { ok: false, error: 'в Apps Script нет файла «Пароли» — создайте его по инструкции (dev/Passwords.template.gs)' };
   if (p.action === 'mailPull') return mailPull_(p);   // посредник забирает большое вложение письма по одноразовому ключу (Code.gs ≥ 59), без пароля пользователя
@@ -1283,6 +1406,8 @@ function handle_(p) {
   if (p.action === 'aiRead') return aiRead_(p, me);        // без блокировки: ИИ думает до минуты, остальные в это время работают
   if (p.action === 'aiCfg') return aiCfg_(p, me);
   if (p.action === 'aiChat') return aiChat_(p, me);  // «Помощник» на сайте (Code.gs ≥ 38): только Даниил, Claude с инструментами; данные ищет сам сайт, без общей блокировки
+  if (p.action === 'watch') return watch_(p, me);    // ночной смотритель (Code.gs ≥ 65): отчёты и сбои устройств, без общей блокировки
+  if (p.action === 'load' && me.admin) { try { watchAuto_(); } catch (e) {} }   // сам включает ночного смотрителя (проверка не чаще раза в сутки)
   if (p.action === 'status') return status_(p, me);  // «Данные» → «Состояние сервисов» (Code.gs ≥ 34): только чтение, без общей блокировки
   if (p.action === 'notes') return notes_(p, me);    // уведомления для приложения Android (раз в час), только чтение, без общей блокировки
   if (p.action === 'vprices') return vprices_(p, me);   // цены других поставщиков: свой лист, своя короткая блокировка
