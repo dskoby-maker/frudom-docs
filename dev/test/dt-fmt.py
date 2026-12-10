@@ -12,7 +12,7 @@ async def main():
             await pg.goto('http://localhost:8787/page'); await pg.click('#fd-who [data-who="Даниил"]'); await pg.fill('#fd-pass','1111'); await pg.click('#fd-enter'); await pg.wait_for_timeout(2500)
             await pg.evaluate("document.querySelector('nav.tabs button[data-tab=\"calendar\"]').click()"); await pg.wait_for_timeout(800)
             ta=pg.locator('#dt-text'); await ta.scroll_into_view_if_needed()
-            ok(await pg.locator('#dt-add .fmtb').count()==6, f'{W}: 6 кнопок оформления')
+            ok(await pg.locator('#dt-add .fmtb').count()==7, f'{W}: 7 кнопок оформления (с раскрывающимся списком)')
             await ta.fill(LONG); await pg.wait_for_timeout(200)
             st=await pg.evaluate("(t=>[getComputedStyle(t).overflowY, t.scrollHeight>t.clientHeight, t.clientHeight])(document.querySelector('#dt-text'))")
             ok(st[0]=='auto' and st[1] and st[2]<=430, f'{W}: длинный текст — прокрутка внутри поля: {st}')
