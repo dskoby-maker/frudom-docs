@@ -2749,7 +2749,15 @@ dialog .ndr{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px 
 dialog .ndd.late .ndr{border-color:rgba(179,38,30,.25)}
 dialog .ndr-m{all:unset;cursor:pointer;flex:1;min-width:0;display:grid;gap:2px}dialog .ndr-m b{font-size:14px}dialog .ndr-m b span{font-weight:500;color:var(--muted)}dialog .ndr-m small{color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 dialog .ndr-a{display:flex;gap:6px;flex:none}
-@media(max-width:560px){dialog .ndr{flex-wrap:wrap}dialog .ndr-a{width:100%}dialog .ndr-a .btn{flex:1}#fd-app .dtdoc-a{width:100%;margin-left:0}#fd-app .dtdoc-a .btn{flex:1}#fd-app .calnd{order:5;width:100%;justify-content:center;margin-top:4px}}
+@media(max-width:560px){dialog .ndr{flex-wrap:wrap}dialog .ndr-a{width:100%}dialog .ndr-a .btn{flex:1}#fd-app .dtdoc-a{width:100%;margin-left:0}#fd-app .dtdoc-a .btn{flex:1}
+  /* «Нужно сделать документы» в задаче на телефоне — компактно (10.12.2026, просьба Даниила): заголовок одной строкой, под ним две маленькие кнопки */
+  #fd-app .dtdoc.need{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px 6px;padding:6px 8px;margin:3px 0 5px;font-size:12.5px;border-radius:9px}
+  #fd-app .dtdoc.need>svg{width:14px;height:14px}
+  #fd-app .dtdoc.need>b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+  #fd-app .dtdoc.need .dtdoc-a{grid-column:1/-1;width:auto;margin:0;flex-wrap:nowrap;gap:6px;align-items:center}
+  #fd-app .dtdoc.need .dtdoc-a .btn{flex:none;min-height:28px!important;height:28px;padding:0 11px!important;font-size:12.5px;border-radius:8px;white-space:nowrap;line-height:1}
+  #fd-app .dtdoc.need .dtdoc-a .btn.ghost{padding:0 6px!important;background:transparent;box-shadow:none;color:inherit;opacity:.8}
+  #fd-app .dtdoc.need .dtdl{display:none}#fd-app .calnd{order:5;width:100%;justify-content:center;margin-top:4px}}
 @media(max-width:700px){#fd-app .calgrid .cnr{justify-content:center;gap:2px}#fd-app .calgrid .cnd{padding:0 4px}#fd-app .calgrid .cnd svg{display:none}}
 #fd-app .calgrid .cs{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #fd-app .calacts .btn{flex:1 1 200px}
@@ -7430,7 +7438,7 @@ function dtSrcHtml(x){ if(!isAuto(x)) return ""; const L=dtSrcDocs(x); if(!L.len
 function dtSrcOpen(x){ const L=dtSrcDocs(x); if(!L.length){ toast("info","Накладных уже нет","Документы этой задачи удалены или в архиве."); return; } if(L.length===1) docCard(L[0]); else bundleCard(L, false); }
 function dtDocsHtml(x){ if(isAuto(x) || !x.docs) return "";
   if(dtNeed(x)){ const late=x.date<todayISO();
-    return `<div class="dtdoc need${late?" late":""}">${IDOC}<b>${late?"Документы не сделаны":"Нужно сделать документы"}</b><span class="dtdoc-a"><button type="button" class="btn sm pri" data-dtdmk>Сделать документы ›</button><button type="button" class="btn ghost sm" data-dtdok title="Документы уже есть, но сайт их не нашёл (другая дата или заказчик)">Уже сделаны</button></span></div>`; }
+    return `<div class="dtdoc need${late?" late":""}">${IDOC}<b>${late?"Документы не сделаны":"Нужно сделать документы"}</b><span class="dtdoc-a"><button type="button" class="btn sm pri" data-dtdmk>Сделать<span class="dtdl"> документы</span> ›</button><button type="button" class="btn ghost sm" data-dtdok title="Документы уже есть, но сайт их не нашёл (другая дата или заказчик)">Уже сделаны</button></span></div>`; }
   const J=dtRefs(x).map(id=>D.journal.find(j=>j.id===id)).filter(j=>j && !isArch(j));
   return `<div class="dtdoc ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>Документы сделаны</b>${J.map(j=>`<button type="button" class="dtdoc-j" data-dtdj="${esc(j.id)}">№ ${esc(j.number)} ›</button>`).join("")}${x.docsBy && x.docsBy!=="сайт"?`<small>отметил${/а$/.test(x.docsBy)?"а":""} ${esc(x.docsBy)}</small>`:""}${docLimited()?"":`<button type="button" class="dtdoc-no" data-dtdno title="Документы не к этой задаче — снова пометить «Нужно сделать документы». Сайт больше не будет привязывать эти накладные к задаче">Не те документы?</button>`}</div>`; }
 /* «Сделать документы ›»: новый документ сразу на заказчика, день и точку задачи */
