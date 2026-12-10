@@ -8,6 +8,9 @@
 .seo-content{max-width:1080px;margin:0 auto;padding:58px 28px 30px;border-top:1px solid var(--line);color:#656b78}.seo-heading{max-width:660px}.seo-eyebrow{font-size:10px;letter-spacing:.14em;color:#9b95b4}.seo-heading h1{font-size:25px;letter-spacing:-.7px;color:#353943;font-weight:600;margin:11px 0 13px}.seo-content p{font-size:13px;line-height:1.8;margin:0;color:#858a96}.seo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:35px}.seo-content h2{font-size:14px;font-weight:550;color:#555b68;margin:0 0 10px;line-height:1.6}.seo-grid article{scroll-margin-top:20px}.seo-faq{margin-top:40px;max-width:780px}.seo-faq>h2{margin-bottom:13px}.seo-faq details{border-bottom:1px solid var(--line);padding:13px 0}.seo-faq summary{font-size:12px;color:#676d7a;cursor:pointer}.seo-faq details p{margin-top:10px;font-size:12px}.seo-footer{border-top:1px solid var(--line);margin-top:35px;padding-top:20px;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:11px}.seo-footer nav{display:flex;gap:18px;flex-wrap:wrap}.seo-footer a{color:#9992b5;text-decoration:none}.seo-footer a:hover{text-decoration:underline}@media(max-width:760px){.seo-content{padding:35px 18px 25px}.seo-grid{grid-template-columns:1fr;gap:22px}.seo-heading h1{font-size:22px}}.image-rotation{display:flex;align-items:center;gap:8px}.image-rotation .icon-btn{font-size:23px}.image-clipboard{display:flex;gap:7px;margin-top:12px}.image-clipboard .btn{font-size:11px;min-height:33px;padding:7px 9px}.radio-row{gap:12px;flex-wrap:wrap}.stamp{transform-origin:center center}#undoBtn,#redoBtn{height:30px;padding:0 10px;font-size:13px}.stamp.msel{outline:2px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 6px rgba(106,92,255,.15)}
 .txt-layer{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:hidden}.page.text-mode .txt-layer{pointer-events:auto;cursor:text}
 .txt-layer>div{position:absolute;left:0;top:0;transform-origin:0 0}.tline{border-radius:1px}.page.text-mode .tline:hover{background:rgba(102,88,232,.10);box-shadow:0 0 0 1px rgba(102,88,232,.55)}
+.ocr-badge{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;background:rgba(36,38,45,.86);color:#fff;font:500 12px Inter,-apple-system,"Segoe UI",sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);pointer-events:none;white-space:nowrap}.ocr-badge i{width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:ocrspin .8s linear infinite}@keyframes ocrspin{to{transform:rotate(360deg)}}
+.page.text-mode.tx-flash .tline{animation:txflash 1.5s ease}@keyframes txflash{0%,60%{background:rgba(102,88,232,.13);box-shadow:0 0 0 1px rgba(102,88,232,.35)}100%{background:transparent;box-shadow:none}}
+@media (prefers-reduced-motion:reduce){.page.text-mode.tx-flash .tline{animation:none}.ocr-badge i{animation:none}}
 .tcover{pointer-events:none}.page.text-mode .tcover[data-ed]{pointer-events:auto}.tedit{white-space:pre;outline:none;pointer-events:none;font-synthesis:none;font-kerning:normal;-webkit-font-smoothing:antialiased}.page.text-mode .tedit{pointer-events:auto}.page.text-mode .tedit:not(.on):hover,.page.text-mode .tcover[data-ed]:hover{box-shadow:0 0 0 1px rgba(102,88,232,.55)}
 .tedit.on{pointer-events:auto;cursor:text;min-width:4px;box-shadow:0 0 0 1px #6658e8,0 0 0 4px rgba(102,88,232,.18);caret-color:#6658e8}
 .text-mode-btn{gap:6px}.text-mode-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.text-mode-btn[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -1270,21 +1273,23 @@ window.addEventListener('pagehide',savePreferences);
   // Не закрашивать линии таблицы: края, где почти вся строка/столбец — не фон.
   function txTrim(rect, bg, S) {
     const { cv, k, vp } = S; if (vp.rotation % 360) return rect;
-    const [ax, ay] = vp.convertToViewportPoint(rect[0], rect[3]), [bx, by] = vp.convertToViewportPoint(rect[2], rect[1]);
+    const P = 2.2, R = [rect[0] - P, rect[1] - P, rect[2] + P, rect[3] + P];
+    const [ax, ay] = vp.convertToViewportPoint(R[0], R[3]), [bx, by] = vp.convertToViewportPoint(R[2], R[1]);
     const x = Math.max(0, Math.floor(ax * k)), y = Math.max(0, Math.floor(ay * k)), w = Math.min(cv.width - x, Math.ceil(bx * k) - x), h = Math.min(cv.height - y, Math.ceil(by * k) - y);
     if (w < 3 || h < 3) return rect;
     let d; try { d = cv.getContext('2d').getImageData(x, y, w, h).data; } catch { return rect; }
-    const ink = (i, j) => { const o = (j * w + i) * 4; return Math.abs(d[o] - bg[0]) + Math.abs(d[o + 1] - bg[1]) + Math.abs(d[o + 2] - bg[2]) > 90; };
-    const row = j => { let n = 0; for (let i = 0; i < w; i++) n += ink(i, j); return n / w; };
-    const colm = i => { let n = 0; for (let j = 0; j < h; j++) n += ink(i, j); return n / h; };
-    let t = 0, bt = h - 1, l = 0, r = w - 1;
-    for (let j = 0; j < h / 3; j++) if (row(j) > .8) t = j + 1;
-    for (let j = h - 1; j > h * 2 / 3; j--) if (row(j) > .8) bt = j - 1;
-    for (let k = 0; k < w / 4; k++) if (colm(k) > .8) l = k + 1;
-    for (let k = w - 1; k > w * 3 / 4; k--) if (colm(k) > .8) r = k - 1;
-    if (!t && bt === h - 1 && !l && r === w - 1) return rect;
-    const u = vp.scale * k, f = v => +v.toFixed(2);
-    return [f(rect[0] + l / u), f(rect[1] + (h - 1 - bt) / u), f(rect[2] - (w - 1 - r) / u), f(rect[3] - t / u)];
+    const u = vp.scale * k, ink = (i, j) => { const o = (j * w + i) * 4; return Math.abs(d[o] - bg[0]) + Math.abs(d[o + 1] - bg[1]) + Math.abs(d[o + 2] - bg[2]) > 45; };
+    // линия — почти сплошной ряд/столбец по всей ширине/высоте самого прямоугольника правки
+    const i0 = Math.round(P * u), i1 = w - 1 - Math.round(P * u), j0 = Math.round(P * u), j1 = h - 1 - Math.round(P * u);
+    const row = j => { let n = 0; for (let i = i0; i <= i1; i++) n += ink(i, j); return n / Math.max(1, i1 - i0 + 1); };
+    const colm = i => { let n = 0; for (let j = j0; j <= j1; j++) n += ink(i, j); return n / Math.max(1, j1 - j0 + 1); };
+    let [L, B, Rr, T] = rect; const g = .7, hh = (j1 - j0) / 3, ww = (i1 - i0) / 4;
+    for (let j = 0; j <= j0 + hh; j++) if (row(j) > .8) T = Math.min(T, R[3] - (j + 1) / u - g);
+    for (let j = h - 1; j >= j1 - hh; j--) if (row(j) > .8) B = Math.max(B, R[3] - j / u + g);
+    for (let i = 0; i <= i0 + ww; i++) if (colm(i) > .8) L = Math.max(L, R[0] + (i + 1) / u + g);
+    for (let i = w - 1; i >= i1 - ww; i--) if (colm(i) > .8) Rr = Math.min(Rr, R[0] + i / u - g);
+    if (T - B < (rect[3] - rect[1]) * .5 || Rr - L < (rect[2] - rect[0]) * .6) return rect;
+    const f = v => +v.toFixed(2); return [f(L), f(B), f(Rr), f(T)];
   }
   const hex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
   const unhex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
@@ -1300,6 +1305,93 @@ window.addEventListener('pagehide',savePreferences);
     node.style.fontFamily = '"' + f.css + '"'; node.style.fontSize = s + 'px'; node.style.lineHeight = (f.A + f.D) * s + 'px';
     node.style.color = ed.color; node.style.transform = cssM(mul(TX.vp.transform, [ed.hs || 1, 0, 0, -1, ed.x, top]));
   }
+  // Сканы: текста в файле нет — распознаём его (Tesseract, русский + английский) и делаем строки так же редактируемыми.
+  const TX_OCR = window.FDPDF_OCR || {};
+  const OCR = { w: null, res: new Map(), busy: new Map(), pct: 0 };
+  async function ocrWorker() {
+    if (!OCR.w) OCR.w = (async () => {
+      const T = await loadBrowserLibrary(TX_OCR.lib || 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js', 'Tesseract');
+      const o = { langPath: TX_OCR.langPath || TX_BASE.replace(/fonts\/?$/, 'ocr'), logger: m => { if (m.status === 'recognizing text') { OCR.pct = Math.round((m.progress || 0) * 100); ocrBadge(); } } };
+      if (TX_OCR.workerPath) o.workerPath = TX_OCR.workerPath; if (TX_OCR.corePath) o.corePath = TX_OCR.corePath; if (TX_OCR.workerBlobURL === false) o.workerBlobURL = false;
+      return T.createWorker(['rus', 'eng'], 1, o);
+    })().catch(e => { OCR.w = null; throw e; });
+    return OCR.w;
+  }
+  function ocrBadge(txt) {
+    let b = el('ocrBadge'); const id = pid(), on = TX.on && OCR.busy.has(id);
+    if (!on && !txt) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'ocrBadge'; b.className = 'ocr-badge'; el('page').append(b); }
+    b.innerHTML = txt || '<i></i>Распознаю текст на скане' + (OCR.pct ? ' · ' + OCR.pct + '%' : '…');
+  }
+  async function txOcr(page, id) {
+    if (OCR.res.has(id)) return OCR.res.get(id);
+    if (OCR.busy.has(id)) return OCR.busy.get(id);
+    const job = (async () => {
+      OCR.pct = 0; ocrBadge(); status('Это скан — распознаю текст, чтобы его можно было править…');
+      const w = await ocrWorker();
+      const vp = page.getViewport({ scale: 3 }), c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp, background: '#ffffff' }).promise;
+      // линии таблиц мешают распознаванию — на копии картинки длинные линии стираем
+      const W = c.width, H = c.height, g0 = c.getContext('2d', { willReadFrequently: true }), img0 = g0.getImageData(0, 0, W, H), px = img0.data;
+      const cl = new ImageData(new Uint8ClampedArray(px), W, H), q = cl.data, dk = o => px[o] * .3 + px[o + 1] * .59 + px[o + 2] * .11 < 150, RUN = Math.max(40, W * .035);
+      const wipe = o => { q[o] = q[o + 1] = q[o + 2] = 255; };
+      for (let y = 0; y < H; y++) { let st = -1; for (let x = 0; x <= W; x++) { const d = x < W && dk((y * W + x) * 4); if (d && st < 0) st = x; if (!d && st >= 0) { if (x - st >= RUN) for (let k = st; k < x; k++) wipe((y * W + k) * 4); st = -1; } } }
+      for (let x = 0; x < W; x++) { let st = -1; for (let y = 0; y <= H; y++) { const d = y < H && dk((y * W + x) * 4); if (d && st < 0) st = y; if (!d && st >= 0) { if (y - st >= RUN * .8) for (let k = st; k < y; k++) wipe((k * W + x) * 4); st = -1; } } }
+      const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; c2.getContext('2d').putImageData(cl, 0, 0);
+      const { data } = await w.recognize(c2, {}, { blocks: true });
+      const dark = (x, y) => { const o = (y * W + x) * 4; return px[o] * .3 + px[o + 1] * .59 + px[o + 2] * .11 < 150; };
+      const vbar = (x0, x1, y0, y1) => { y0 = Math.max(0, Math.floor(y0)); y1 = Math.min(H - 1, Math.ceil(y1)); for (let x = Math.max(0, Math.floor(x0)); x <= Math.min(W - 1, x1); x++) { let n = 0; for (let y = y0; y <= y1; y++) n += dark(x, y); if (n >= (y1 - y0 + 1) * .85) return true; } return false; };
+      const TALL = /[A-ZА-ЯЁ0-9бдйфhkltfdb№()\[\]{}\/%]/;
+      const segs = [];
+      for (const bl of data.blocks || []) for (const pa of bl.paragraphs || []) for (const ln of pa.lines || []) {
+        const bs = ln.baseline || {}, hasB = isFinite(bs.y0) && isFinite(bs.y1) && bs.has_baseline !== false && bs.x1 > bs.x0;
+        if (hasB && Math.abs(bs.y1 - bs.y0) > (ln.bbox.y1 - ln.bbox.y0) * .6) continue;   // сильно наклонная строка
+        const baseAt = x => hasB ? bs.y0 + (bs.y1 - bs.y0) * (x - bs.x0) / (bs.x1 - bs.x0) : ln.bbox.y1 - (ln.bbox.y1 - ln.bbox.y0) * .2;
+        const ws = (ln.words || []).filter(w => String(w.text || '').trim() && (w.confidence || 0) >= 30);
+        let cur = null;
+        for (const w of ws) {
+          const b = w.bbox, base = baseAt((b.x0 + b.x1) / 2), t = String(w.text).trim();
+          const em = Math.max(4, (base - b.y0) / (TALL.test(t) ? .7 : .5));
+          if (cur) { const gap = b.x0 - cur.x1; if (gap > em * .9 || gap < -em || vbar(cur.x1 + 1, b.x0 - 1, Math.min(cur.y0, b.y0) - em * .3, Math.max(cur.y1, b.y1) + em * .3)) { segs.push(cur); cur = null; } }
+          if (!cur) cur = { t: [], ems: [], x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, base: [] };
+          cur.t.push(t); cur.ems.push(em); cur.base.push(base); cur.x1 = Math.max(cur.x1, b.x1); cur.y0 = Math.min(cur.y0, b.y0); cur.y1 = Math.max(cur.y1, b.y1);
+        }
+        if (cur) segs.push(cur);
+      }
+      // какой шрифт: рисуем строку Times/Arial, обычным/жирным, и сравниваем с картинкой скана
+      const cands = ['tinos-r', 'tinos-b', 'arimo-r', 'arimo-b'], fonts = {};
+      for (const k of cands) { try { fonts[k] = await txFont(k); } catch {} }
+      const cc = document.createElement('canvas'), cx = cc.getContext('2d', { willReadFrequently: true });
+      const guess = (sg, text, emPx, basePx) => {
+        const x0 = Math.max(0, Math.floor(sg.x0) - 2), y0 = Math.max(0, Math.floor(sg.y0) - 2), w = Math.min(W - x0, Math.ceil(sg.x1 - sg.x0) + 5), h = Math.min(H - y0, Math.ceil(sg.y1 - sg.y0) + 5);
+        if (w < 4 || h < 4 || w * h > 4e6) return 'tinos-r';
+        const src = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) src[y * w + x] = dark(x0 + x, y0 + y) ? 1 : 0;
+        cc.width = w; cc.height = h; let best = 'tinos-r', bs = -1;
+        for (const k of cands) { const f = fonts[k]; if (!f) continue;
+          cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, w, h); cx.font = emPx + 'px "' + f.css + '"'; const m = cx.measureText(text), tw = m.width || 1;
+          cx.setTransform((sg.x1 - sg.x0) / tw, 0, 0, 1, sg.x0 - x0 - (m.actualBoundingBoxLeft > 0 ? 0 : 0), 0); cx.fillStyle = '#000'; cx.fillText(text, 0, basePx - y0);
+          const a = cx.getImageData(0, 0, w, h).data; let I = 0, U = 0;
+          for (let i = 0; i < w * h; i++) { const r = a[i * 4 + 3] > 110 ? 1 : 0, sv = src[i]; I += r & sv; U += r | sv; }
+          const sc = U ? I / U : 0; if (sc > bs) { bs = sc; best = k; } }
+        return best;
+      };
+      const lines = [], pt = (x, y) => vp.convertToPdfPoint(x, y);
+      for (const sg of segs) {
+        const text = sg.t.join(' '); if (!/[0-9A-Za-zА-Яа-яЁё]/.test(text)) continue;
+        const ems = sg.ems.slice().sort((a, b) => a - b), emPx = ems[ems.length >> 1], basePx = sg.base.slice().sort((a, b) => a - b)[sg.base.length >> 1];
+        const fk = guess(sg, text, emPx, basePx);
+        const [ux0, uy0] = pt(sg.x0, sg.y0), [ux1, uy1] = pt(sg.x1, sg.y1), [, ubase] = pt(sg.x0, basePx);
+        const top = Math.max(uy0, uy1), bot = Math.min(uy0, uy1), size = Math.max(4, Math.min(72, emPx / vp.scale));
+        lines.push({ ocr: 1, fk, items: [], text, x0: Math.min(ux0, ux1), x1: Math.max(ux0, ux1), y: ubase, size: +size.toFixed(2), hs: 1, ff: 'serif', asc: .92, desc: .25,
+          rect: [Math.min(ux0, ux1) - .5, bot - .5, Math.max(ux0, ux1) + .5, top + .5] });
+      }
+      OCR.res.set(id, lines); return lines;
+    })();
+    OCR.busy.set(id, job);
+    try { const r = await job; status(r.length ? 'Скан распознан: ' + r.length + ' строк. Нажмите на строку, чтобы изменить её.' : 'На этом скане текст не нашёлся — можно добавить новый, нажав на пустое место.'); return r; }
+    catch (e) { status('Не удалось распознать скан: ' + (e.message || e) + '. Проверьте интернет и включите «Текст» ещё раз.'); return []; }
+    finally { OCR.busy.delete(id); ocrBadge(); }
+  }
   async function txRender() {
     const gen = ++TX.gen, L = txLayer();
     if (!state.doc) { L.replaceChildren(); return; }
@@ -1307,7 +1399,11 @@ window.addEventListener('pagehide',savePreferences);
     TX.vp = page.getViewport({ scale: state.renderScale });
     const id = pid(), eds = state.textEdits.filter(e => e.pageId === id && (!TX.cur || e.id !== TX.cur.ed.id));
     const fonts = {}; for (const e of eds) if (e.text) { try { fonts[e.font] = await txFont(e.font); } catch (err) { status('Не удалось загрузить шрифт: ' + err.message); } }
-    const lines = TX.on ? await txLines(page) : []; if (gen !== TX.gen) return;
+    let lines = TX.on ? await txLines(page) : []; if (gen !== TX.gen) return;
+    if (TX.on && !lines.length) {
+      if (OCR.res.has(id)) lines = OCR.res.get(id);
+      else { txOcr(page, id).then(() => { if (pid() === id && TX.on) txRender(); }); ocrBadge(); }
+    }
     TX.lines = lines;
     const out = [];
     for (const e of eds) if (e.cover) { const c = document.createElement('div'); c.className = 'tcover'; c.dataset.ed = e.id; c.title = 'Изменить текст'; c.style.background = e.bg; box(c, e.cover); out.push(c); }
@@ -1343,7 +1439,7 @@ window.addEventListener('pagehide',savePreferences);
     const raw = fo?.name || l.font, f = fam(raw, fo?.fallbackName || l.ff);
     const b = /bold|black|heavy|semibold|demi|,b$|-b$/i.test(raw) || !!fo?.bold || !!fo?.black;
     const it = /italic|oblique|,i$|-it$|-i$|,bi$/i.test(raw) || !!fo?.italic;
-    const key = fkey(f, b, it), font = await txFont(key);
+    const key = l.fk || fkey(f, b, it), font = await txFont(key);
     const mc = measure.c || (measure(font, '', 10), measure.c); mc.font = l.size + 'px "' + font.css + '"';
     const ink = mc.measureText(l.text), ia = Math.min(l.asc * l.size, ink.actualBoundingBoxAscent || l.asc * l.size), id = Math.min(l.desc * l.size, Math.max(0, ink.actualBoundingBoxDescent || 0));
     let rect = [l.rect[0], l.y - id - .8, l.rect[2], l.y + ia + .8];
@@ -1352,7 +1448,7 @@ window.addEventListener('pagehide',savePreferences);
     if (!(hs > .78 && hs < 1.28)) hs = l.hs > .5 && l.hs < 2 ? l.hs : 1;
     if (Math.abs(hs - l.hs) < .015) hs = l.hs > .5 && l.hs < 2 ? l.hs : 1;
     await txStart({ id: crypto.randomUUID(), pageId: pid(), kind: 'edit', text: l.text, orig: l.text, x: l.x0, y: l.y, size: +l.size.toFixed(2),
-      font: key, color: hex(col.fg), bg: hex(col.bg), hs: +hs.toFixed(4), cover: rect.map(v => +v.toFixed(2)), src: String(raw).replace(/^[A-Z]{6}\+/, '') }, true, at);
+      font: key, color: hex(col.fg), bg: hex(col.bg), hs: +hs.toFixed(4), cover: rect.map(v => +v.toFixed(2)), src: l.ocr ? 'распознано со скана' : String(raw).replace(/^[A-Z]{6}\+/, '') }, true, at);
   }
   async function txStart(ed, fresh, at) {
     const font = await txFont(ed.font), nodes = [];
@@ -1465,15 +1561,27 @@ window.addEventListener('pagehide',savePreferences);
     if (TX.cur && !e.target.closest('#txBar,.tedit.on,#txtLayer')) txCommit();
   }, true);
   // Включение режима.
-  function txMode(on) {
+  function txMode(on, quiet) {
+    if (!quiet) { try { localStorage.setItem('fdpdf-txoff', on ? '0' : '1'); } catch {} }
     TX.on = on; el('page').classList.toggle('text-mode', on); el('textMode').setAttribute('aria-pressed', String(on));
     if (!on && TX.cur) txCommit(); else txRender();
+    if (on) { el('page').classList.add('tx-flash'); setTimeout(() => el('page').classList.remove('tx-flash'), 1600); }
+    if (!on) ocrBadge();
+    if (quiet) return;
     status(on ? 'Правка текста: нажмите на строку, чтобы изменить её, или на пустое место — чтобы добавить новый текст.' : 'Правка текста выключена.');
     if (on) for (const k of ['tinos-r', 'arimo-r']) txFont(k).catch(() => {});
   }
   el('textMode').addEventListener('click', () => txMode(!TX.on));
   // Отрисовка вместе со страницей.
   const prevShow = showPage;
+  const prevSet = setDocument;
+  setDocument = async function (...a) {
+    let off = false; try { off = localStorage.getItem('fdpdf-txoff') === '1'; } catch {}
+    if (!TX.on && !off && !state.doc) { TX.on = true; el('page').classList.add('text-mode'); el('textMode').setAttribute('aria-pressed', 'true'); TX.auto = 1; }
+    const r = await prevSet(...a);
+    if (TX.auto) { TX.auto = 0; el('page').classList.add('tx-flash'); setTimeout(() => el('page').classList.remove('tx-flash'), 1600); status('Текст можно править: нажмите на строку в документе. Кнопка «Текст» выключает правку.'); }
+    return r;
+  };
   showPage = async function () { await prevShow(); if (TX.cur && TX.cur.ed.pageId !== pid()) txCommit(); await txRender(); };
 
   // Убрать из страницы сами буквы старого текста (а не только закрасить): разбираем поток
@@ -1626,6 +1734,7 @@ window.addEventListener('pagehide',savePreferences);
     }
     return new Uint8Array(await pdf.save());
   };
+  window.__pdfOcr = { res: OCR.res, busy: OCR.busy };
   window.__pdfText = { mode: txMode, edits: () => state.textEdits, lines: () => TX.lines, cur: () => TX.cur, commit: c => txCommit(c), render: txRender };
 }
 
