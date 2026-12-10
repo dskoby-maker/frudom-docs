@@ -38,7 +38,8 @@ async function aksOpen(cid){
   const d=$("#fd-dcard"); d.classList.add("aksd");
   d.addEventListener("change", e=>{ const t=e.target; if(!t.dataset || !t.dataset.aks) return; const k=t.dataset.aks;
     if(k==="mirror") AKS.mirror=t.checked; else { AKS[k]=t.value; if(k==="sid"){ AKS.ct=""; } } aksDraw(); });
-  d.addEventListener("click", e=>{ const b=e.target.closest("[data-aksgo]"); if(b) aksShow(); });
+  d.addEventListener("click", e=>{ const b=e.target.closest("[data-aksgo]"); if(b){ aksShow(); return; } aksHClick(e); });
+  aksHLoad(cid);
   aksDraw();
   if(!pfLoaded){ AKS.busy=true; aksDraw(); try{ await loadProfit(true); }catch(e){} AKS.busy=false; aksDraw(); }
 }
@@ -66,7 +67,8 @@ function aksDraw(){ const box=document.querySelector("#fd-dcard #aks"); if(!box)
   ${o.busy?`<p class="muted aksld"><i class="spin"></i> Загружаю оплаты из «Прибыли»…</p>`:""}
   ${R?`<div class="aksks">${tile("Сальдо на "+fd(o.a), fm(R.open)+" ₽", R.open>0?"должен заказчик":R.open<0?"переплата заказчика":"долга нет")}${tile("Продажи", fm(R.deb)+" ₽", nS+" "+plural(nS,["накладная","накладные","накладных"]))}${tile("Оплаты", fm(R.cred)+" ₽", nP+" "+plural(nP,["платёж","платежа","платежей"]))}${tile("Сальдо на "+fd(o.b), fm(R.close)+" ₽", R.close>0?"заказчик должен ИП":R.close<0?"ИП должен заказчику":"долга нет", R.close>0?"due":"")}</div>`:""}
   ${warn.length?`<div class="aksw">${warn.map(w=>`<div>${esc(w)}</div>`).join("")}</div>`:""}
-  <div class="dc-acts"><button type="button" class="btn pri" data-aksgo="1"${R&&!o.busy?"":" disabled"}>Открыть акт сверки</button><span class="muted aksh">Дальше — «Печать» или «Скачать PDF»</span></div>`; }
+  ${aksHPanel()}
+  <div class="dc-acts aksacts">${aksHBtn()}<button type="button" class="btn pri" data-aksgo="1"${R&&!o.busy?"":" disabled"}>Открыть акт сверки</button><span class="muted aksh">Дальше — «Печать» или «Скачать PDF»</span></div>`; }
 
 /* ---------- печатная форма ---------- */
 const aksSupShort = s => isIP(s) ? "ИП "+(initials(s.fio||"")||supShort(s.name)) : (s.name||"");
@@ -107,7 +109,7 @@ function aksPages(o, sig){ const R=aksCalc(o), P=aksParty(o), mir=o.mirror, f=v=
   const n=pages.length;
   return pages.map((p,ix)=>`<div class="doc doc-aks">${p.first?top:""}${p.rows.length?`<table class="g aks-t"><colgroup><col class="w1"><col><col class="w3"><col class="w3"><col class="w1"><col><col class="w3"><col class="w3"></colgroup>${head}<tbody>${p.rows.map(tr).join("")}</tbody></table>`:""}${p.last?foot:""}${n>1?`<div class="aks-pn">Лист ${ix+1} из ${n}</div>`:""}</div>`); }
 function aksSig(o){ if(!D.signOn || !signAllowed()) return null; const s=sup(o.sid)||{}; if(!(s.stamp||s.sign)) return null; let h=0; String(o.cid+o.a+o.b).split("").forEach(ch=>h=(h*31+ch.charCodeAt(0))%997); return {stamp:s.stamp||"", sign:s.sign||"", rot:-12+(h%15)}; }
-function aksTitle(o){ const P=aksParty(o); return "Акт сверки — "+cusNm(o.cid)+(o.br?" ("+((branches(P.c).find(b=>b.id===o.br)||{}).label||"ОП")+")":"")+" — "+supShort(P.sn)+" — "+aksPerTxt(o.a,o.b).replace(/^с /,""); }
+function aksTitle(o){ const P=aksParty(o); return "Акт сверки — "+cusNm(o.cid)+(o.br?" ("+((branches(P.c).find(b=>b.id===o.br)||{}).label||"ОП")+")":"")+" — "+supShort(P.sn)+" — "+aksPerTxt(o.a,o.b).replace(/^с /,"").replace(" по "," – "); }
 function aksRender(o){ const pages=aksPages(o, aksSig(o)), title=aksTitle(o);
   $("#pv-title").textContent=title; $("#pv-warn").hidden=true;
   $("#pv-pages").innerHTML=pages.map(h=>`<div class="sheet landscape">${h}</div>`).join("");
@@ -116,6 +118,49 @@ function aksRender(o){ const pages=aksPages(o, aksSig(o)), title=aksTitle(o);
 function aksShow(){ if(!AKS.sid || !AKS.a || !AKS.b) return; const o=Object.assign({}, AKS), d=document.getElementById("fd-dcard");
   CARD_RE=()=>{ aksOpenRe(o); }; if(d && d.open){ try{ d.close(); }catch(e){} }
   aksRender(o); $("#pv").hidden=false; document.body.style.overflow="hidden";
-  const R=aksCalc(o); logEvSoft("Акт сверки", "Открыт акт сверки: "+cusNm(o.cid)+" — "+supShort((sup(o.sid)||{}).name)+", "+aksPerTxt(o.a,o.b)+", сальдо "+fm(R.close)+" ₽"); }
+  const R=aksCalc(o); aksSave(o, R); logEvSoft("Акт сверки", "Открыт акт сверки: "+cusNm(o.cid)+" — "+supShort((sup(o.sid)||{}).name)+", "+aksPerTxt(o.a,o.b)+", сальдо "+fm(R.close)+" ₽"); }
 function aksOpenRe(o){ aksOpen(o.cid).then(()=>{ Object.assign(AKS, o); aksDraw(); }); Object.assign(AKS, o); aksDraw(); }
-window.__aks={calc:o=>aksCalc(Object.assign({}, AKS, o)), moves:o=>aksMoves(Object.assign({}, AKS, o)), st:AKS, open:aksOpen};
+/* ---------- история актов сверки (10.12.2026, просьба Даниила) ----------
+   Каждое «Открыть акт сверки» сохраняет акт PDF-файлом в акты заказчика (Google Диск, лист «Акты заказчиков», действие aktAdd —
+   Code.gs не менялся). Номер операции = хеш содержимого акта: тот же самый акт второй раз не сохраняется.
+   В окне акта — кнопка «История · N»: все сохранённые акты сверки заказчика (кто, когда, сальдо), «Открыть», «Скачать», «×». */
+const AKSH={cid:"", list:null, err:"", open:false, saving:0};
+const AKSH_RE=/^Акт сверки/i;
+function aksHash(t){ let a=5381, b=52711; for(let i=0;i<t.length;i++){ const c=t.charCodeAt(i); a=((a<<5)+a+c)|0; b=((b<<5)+b+(c*7))|0; } return (a>>>0).toString(36)+(b>>>0).toString(36)+t.length.toString(36); }
+async function aksHLoad(cid){ AKSH.cid=cid; AKSH.list=null; AKSH.err="";
+  if(!API_URL || !pass()){ AKSH.list=[]; aksDraw(); return; }
+  try{ const j=await api({action:"aktList", customerId:cid}); if(AKSH.cid!==cid) return; AKSH.list=(j.list||[]).filter(x=>AKSH_RE.test(String(x.name||""))); }
+  catch(e){ if(AKSH.cid!==cid) return; AKSH.list=[]; AKSH.err=/unknown action/.test(e.message)?"Чтобы хранить историю актов, обновите скрипт Google Таблицы (Code.gs).":"История не загрузилась: "+e.message; }
+  aksDraw(); }
+function aksHBtn(){ const n=(AKSH.list||[]).length;
+  return `<button type="button" class="btn ghost aksh-b${AKSH.open?" on":""}" data-aksh="tog" aria-expanded="${AKSH.open?"true":"false"}">${IC_HIST}<span>История${AKSH.list==null?"":" · "+n}</span>${AKSH.saving?`<i class="spin"></i>`:""}</button>`; }
+const IC_HIST=`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 7v5l3 2"/></svg>`;
+function aksHName(f){ const pre="Акт сверки — "+cusNm(AKSH.cid)+" — "; let n=String(f.name||"").replace(/\.pdf$/i,""); if(n.indexOf(pre)===0) n=n.slice(pre.length); return n; }
+function aksHPanel(){ if(!AKSH.open) return "";
+  const L=(AKSH.list||[]).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  return `<div class="aksh-p">${AKSH.err?`<p class="note">${esc(AKSH.err)}</p>`:""}
+    ${AKSH.list==null?`<p class="muted">Загружаю историю…</p>`:L.length?`<div class="aksh-l">${L.map(f=>`<div class="aksh-i"><span class="aksh-n"><b>${esc(aksHName(f)).replace(/(\d) (?=\d)/g,"$1&nbsp;")}</b><small>${esc(f.by||"")} · ${skWhen(f.at)}</small></span><span class="aksh-a"><button type="button" class="btn ghost sm" data-akshv="${esc(f.id)}">Открыть</button><button type="button" class="btn ghost sm" data-akshg="${esc(f.id)}">Скачать</button><button type="button" class="btn ghost sm danger" data-akshd="${esc(f.id)}" aria-label="Удалить">×</button></span></div>`).join("")}</div>`
+      :`<p class="muted">Сохранённых актов пока нет. Нажмите «Открыть акт сверки» — акт сохранится сюда сам.</p>`}</div>`; }
+async function aksHClick(e){ const t=e.target.closest("[data-aksh],[data-akshv],[data-akshg],[data-akshd]"); if(!t) return;
+  if(t.dataset.aksh){ AKSH.open=!AKSH.open; if(AKSH.open && AKSH.list==null) aksHLoad(AKSH.cid); aksDraw(); return; }
+  if(t.dataset.akshv||t.dataset.akshg){ aktFileGet(t.dataset.akshv||t.dataset.akshg, !!t.dataset.akshv); return; }
+  if(t.dataset.akshd){ if(!armed(t,"Удалить?")) return; const id=t.dataset.akshd;
+    try{ await api({action:"aktDel", id}); AKSH.list=(AKSH.list||[]).filter(x=>x.id!==id); if(AKTF.cid===AKSH.cid && AKTF.list) AKTF.list=AKTF.list.filter(x=>x.id!==id); aksDraw(); toast("info","Акт удалён из истории",""); }
+    catch(er){ toast("err","Не удалилось", er.message); } } }
+/* PDF акта собирается за краем экрана (как «Скачать PDF») и уходит в акты заказчика */
+async function aksSave(o, R){ if(!API_URL || !pass()) return;
+  const pages=aksPages(o, aksSig(o)), rid="aks"+aksHash(o.cid+"|"+o.sid+"|"+o.br+"|"+o.ct+"|"+o.a+"|"+o.b+"|"+pages.join("")).slice(0,60);
+  if((AKSH.cid===o.cid) && (AKSH.list||[]).some(x=>x.id===rid)) return;   /* тот же акт уже в истории */
+  const name=fileSafe(aksTitle(o)+" — сальдо "+fm(R.close)+" ₽")+".pdf";
+  AKSH.saving++; aksDraw(); const box=document.createElement("div");
+  try{ await pdfLibs(); box.style.cssText="position:absolute;left:-20000px;top:0;pointer-events:none";
+    box.innerHTML=pages.map(h=>`<div class="sheet landscape" style="box-shadow:none;margin:0">${h}</div>`).join(""); $("#fd-app").appendChild(box);
+    const st={}; await addSheets(st, box.querySelectorAll(".sheet"), true);
+    const data=String(st.pdf.output("datauristring")).split(",")[1]||"";
+    let j=null; for(let i=0;i<3 && !j;i++){ try{ j=await api({action:"aktAdd", rid, customerId:o.cid, name, mime:"application/pdf", month:o.b.slice(0,7), data}); }catch(e){ if(!e.net || i===2) throw e; await new Promise(r=>setTimeout(r,1500)); } }
+    if(AKSH.cid===o.cid){ AKSH.list=(AKSH.list||[]).filter(x=>x.id!==j.item.id).concat([j.item]); }
+    if(AKTF.cid===o.cid && AKTF.list){ AKTF.list=AKTF.list.filter(x=>x.id!==j.item.id).concat([j.item]); try{ aktFilesDraw(); }catch(e){} }
+    toast("ok","Акт сверки сохранён в историю", name.replace(/\.pdf$/,""));
+  }catch(e){ toast("warn","Акт не сохранился в историю", /unknown action/.test(e.message)?"Обновите скрипт Google Таблицы (Code.gs).":e.message); }
+  finally{ box.remove(); AKSH.saving--; aksDraw(); } }
+window.__aks={hist:AKSH, save:aksSave, calc:o=>aksCalc(Object.assign({}, AKS, o)), moves:o=>aksMoves(Object.assign({}, AKS, o)), st:AKS, open:aksOpen};
