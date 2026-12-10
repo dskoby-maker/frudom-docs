@@ -671,6 +671,7 @@ body.lndrag,body.lndrag *{cursor:grabbing!important;user-select:none!important;-
 #fd-app .line .ctrnote[hidden]{display:none}#fd-app .line .qcknote{grid-column:2/-1;font-size:12.5px;line-height:1.4;color:#7d5a17;margin-top:-2px;display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}#fd-app .line .qcknote[hidden]{display:none}#fd-app .line .qcknote b{font-weight:600}#fd-app .line .qcknote .btn{font-size:12.5px;padding:4px 10px}#fd-app .line .qcknote.info{color:var(--muted)}#fd-app .line.qck{background:#fdf6e3;box-shadow:inset 3px 0 0 #e0a43a}#fd-app .line.qck .qty{border-color:#e0a43a}
 #fd-app .qckbox{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fdf6e3;border-left:3px solid #e0a43a;font-size:13.5px;line-height:1.45;color:#5f4b1c;display:grid;gap:8px}#fd-app .qckbox[hidden]{display:none}#fd-app .qckbox>div{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}#fd-app .qckbox .btn{font-size:12.5px;padding:4px 10px}#fd-app .qckbox .lk{border:0;background:none;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}#fd-app .qckbox ul{margin:0;padding-left:18px}#fd-app #o-qck{margin-top:10px}
 #fd-app table.order input.q.qhi{background:#fdf0cc;border-color:#e0a43a;color:#6a4a10;font-weight:600}#fd-app .line .ctrnote .btn{font-size:12.5px;padding:4px 10px}
+#fd-app .line.ocx{background:#FDECEA;box-shadow:inset 3px 0 0 var(--err)}#fd-app .line .ocnote{grid-column:2/-1;font-size:12.5px;line-height:1.4;color:var(--err);margin-top:-2px;display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}#fd-app .line .ocnote b{font-weight:600}#fd-app .line .ocnote .ocb{display:flex;gap:6px;flex-wrap:wrap}#fd-app .line .ocnote .btn{font-size:12.5px;padding:4px 10px}#fd-app #d-ocwarn{margin:0 0 10px;border-color:var(--err);color:var(--err);background:#FDECEA}#fd-app .psm button .psocm{font-style:normal;font-size:11.5px;color:var(--err);font-weight:600;white-space:nowrap}@media (max-width:700px){#fd-app .line .ocnote{grid-column:1/-1}}
 #fd-app #d-ctrwarn{margin:0 0 10px}#fd-app #d-ctrwarn .btn{margin-top:8px;display:block}
 @media (max-width:640px){
   #fd-app .line{grid-template-columns:24px 1fr 1fr 36px;grid-template-areas:"n p p x" ". q pr pr" ". u s s";background:var(--bg);padding:8px;border-radius:8px}
@@ -5898,7 +5899,7 @@ function renderTotals(){
   document.querySelectorAll("#d-lines .line[data-i]").forEach(el=>{ const l=D.draft.lines[+el.dataset.i]; el.querySelector(".sum").textContent=fm(r2((+l.qty||0)*(+l.price||0))); });
   { const byU={}; k.lines.forEach(l=>{ byU[l.unit||"ед."]=(byU[l.unit||"ед."]||0)+l.qty; }); const n=k.lines.length;
     $("#d-lfoot").innerHTML = n ? `<span>Всего позиций: <b>${n}</b></span>`+Object.entries(byU).map(([u,q])=>`<span>${u==="кг"?"Общий вес":"Итого, "+esc(u)}: <b>${String(+q.toFixed(3)).replace(".",",")} ${esc(u)}</b></span>`).join("") : ""; }
-  renderCtrInfo(); ctrMark(); qckMark(); skDocHints(); if(typeof bnMulBar==="function") bnMulBar();
+  renderCtrInfo(); ctrMark(); ocMark(); qckMark(); skDocHints(); if(typeof bnMulBar==="function") bnMulBar();
 }
 function pickCtr(){ const dr=D.draft, list=ctrs(dr.customerId); const m=list.find(x=>x.supplierId===dr.supplierId)||list.find(x=>!x.supplierId)||list[0]; return m?m.id:""; }
 function renderCtr(){
@@ -5999,6 +6000,58 @@ function ctrSwap(i){ const dr=D.draft, x=ctrIssues(dr).find(y=>y.i===i&&y.alt); 
   toast("ok","Товар заменён","«"+from+"» → «"+x.alt.name+"», "+fm(x.alt.price)+" ₽ по контракту."); }
 $("#d-ctrwarn").addEventListener("click",e=>{ if(e.target.closest("[data-ctrfixall]")) ctrFix(); });
 dl.addEventListener("click",e=>{ const s=e.target.closest("[data-ctrswap]"); if(s){ ctrSwap(+s.dataset.ctrswap); return; } const b=e.target.closest("[data-ctrfix]"); if(b) ctrFix(+b.dataset.ctrfix); });
+/* ---------- Позиция из ДРУГОГО договора этого же заказчика (10.12.2026, просьба Даниила: у школы ГАПОУ МОК два договора — фрукты/зелень и отдельный только на огурцы и помидоры) ----------
+   Чей товар (`ocOwners`): 1) «Товары по договору» (spec); 2) слова названия договора («Огурцы, помидоры» → «Томаты (помидоры)»); 3) прошлые накладные — где его возили (договор, где возили втрое реже, — не в счёт, это прошлые ошибки).
+   Сравниваются договоры этого заказчика, действующие на дату документа (закончившиеся — нет, кроме выбранного). Связанные названия товара (`pgRootId`) считаются одним товаром.
+   Ничего не меняет само: строка красная, под ней «Убрать строку» / «Да, это по этому договору» (`l.ocOk` = ID договора документа), над товарами `#d-ocwarn`,
+   в подсказках товара — метка «из договора «…»» и такие товары ниже; пока не решено — «Сохранить»/Счёт/ТОРГ/УПД/PDF не срабатывают (перехват на `#tab-doc`). */
+const ocBasisCtr = (cid, b) => { b=String(b||"").trim(); return b ? (D.contracts||[]).find(c=>c.customerId===cid && c.basis && b.includes(String(c.basis).trim()))||null : null; };
+const ocCtrOfJ = j => { const dr=(j.snap||{}).dr||{}; if(dr.noCtr) return ""; if(dr.contractId) return String(dr.contractId); const x=ocBasisCtr(j.customerId, dr.basis); return x?x.id:""; };
+const ocCur = dr => !dr || dr.noCtr || !dr.customerId ? null : dr.contractId ? ctr(dr.contractId) : ocBasisCtr(dr.customerId, dr.basis);
+const ocRoot = id => { try{ return pgRootId(id); }catch(e){ return id; } };
+let OCI=null;
+function ocIdx(dr){ const X=ocCur(dr); if(!X) return null; const cid=dr.customerId, d=String(dr.date||"").slice(0,10);
+  const key=[cid, d, X.id, dr.id||"", D.journal.length, (D.contracts||[]).length, D.products.length].join("|"); if(OCI && OCI.key===key && OCI.c===D.contracts && OCI.j===D.journal) return OCI.v;
+  const cs=(D.contracts||[]).filter(x=>x.customerId===cid && !x._del && (x.id===X.id || !x.dateTo || !d || d<=String(x.dateTo).slice(0,10)));
+  let v=null;
+  if(cs.length>1){ const spec={}, stem={}, hist={};
+    cs.forEach(x=>{ const sp=ctSpec(x), s=new Set(); sp.forEach(o=>{ let id=o.pid && prod(o.pid) && prod(o.pid).id ? o.pid : ""; if(!id){ const n=norm(o.name||""); const p=n && D.products.find(p=>!p._del && norm(p.name)===n); if(p) id=p.id; } if(id) s.add(ocRoot(id)); });
+      if(s.size) spec[x.id]=s; const st=new Set(oStems(String(x.short||"").trim() || String(x.basis||"").replace(/№\s*\S+|от\s+\d\S*/g," ")).filter(w=>!/^(гражд|право|госуд|муниц|согла|закуп|контр|услов)/.test(w))); if(st.size) stem[x.id]=st; hist[x.id]={}; });
+    D.journal.forEach(j=>{ if(!j.snap || !j.snap.dr || isArch(j) || j.customerId!==cid || (dr.id && j.id===dr.id)) return; const k=ocCtrOfJ(j); if(!hist[k]) return;
+      const seen=new Set(); (j.snap.dr.lines||[]).forEach(l=>{ if(l.productId && +l.qty>0) seen.add(ocRoot(l.productId)); }); seen.forEach(r=>{ hist[k][r]=(hist[k][r]||0)+1; }); });
+    /* «узкий» договор — по названию подходит к товарам прайса заказчика («Огурцы, помидоры»); товар, которого больше никто не «забрал», относится к остальным («Фрукты») */
+    const pl=D.products.filter(p=>!p._del && custPrice(cid,p.id)!=null && custPrice(cid,p.id)!==""), pw=p=>oStems([p.name, ...(typeof aliasesOf==="function"?aliasesOf(p):[])].join(" "));
+    const narrow=new Set(cs.filter(x=>stem[x.id] && pl.some(p=>pw(p).some(w=>stem[x.id].has(w)))).map(x=>x.id));
+    v={X, cs, spec, stem, hist, narrow, own:{}}; }
+  OCI={key, c:D.contracts, j:D.journal, v}; setTimeout(()=>{ OCI=null; }, 0); return v; }   /* живёт до конца текущей перерисовки — правки договоров и журнала видны сразу */
+/* договоры, к которым относится товар (пусто — непонятно, не предупреждаем) */
+function ocOwners(I, pid){ const r=ocRoot(pid); if(I.own[r]) return I.own[r]; let o=I.cs.filter(x=>I.spec[x.id] && I.spec[x.id].has(r));
+  if(!o.length){ const ws=oStems([((prod(pid)||{}).name||""), ...((typeof aliasesOf==="function" && prod(pid)) ? aliasesOf(prod(pid)) : [])].join(" ")); o=I.cs.filter(x=>I.stem[x.id] && ws.some(w=>I.stem[x.id].has(w))); }
+  if(!o.length){ const h=I.cs.map(x=>I.hist[x.id][r]||0), mx=Math.max(0,...h); o=mx ? I.cs.filter((x,k)=>h[k]*3>=mx) : []; }
+  if(!o.length && I.narrow.size) o=I.cs.filter(x=>!I.narrow.has(x.id) && !(I.spec[x.id] && I.spec[x.id].size));
+  return I.own[r]=o.map(x=>x.id); }
+/* чужой договор товара: договор, к которому он относится, если не к выбранному */
+function ocOther(I, pid){ if(!I || !pid) return null; const o=ocOwners(I, pid); return o.length && !o.includes(I.X.id) ? ctr(o[0]) : null; }
+function ocIssues(dr){ dr=dr||D.draft; if(!dr || dr.qtyOnly) return []; const I=ocIdx(dr); if(!I) return []; const out=[];
+  (dr.lines||[]).forEach((l,i)=>{ if(!l.productId || l.ocOk===I.X.id) return; const y=ocOther(I, l.productId); if(y) out.push({i, y, x:I.X}); }); return out; }
+const ocName = x => "«"+ctrNm(x)+"»"+(x.basis && String(x.short||"").trim() ? " ("+x.basis+")" : "");
+const OCW={seen:""};
+function ocMark(){ const dr=D.draft; let box=$("#d-ocwarn"); if(!box){ const c=$("#d-ctrwarn"); if(!c) return; box=document.createElement("div"); box.className="note ocwarn"; box.id="d-ocwarn"; box.setAttribute("role","alert"); box.hidden=true; c.before(box); }
+  const iss=ocIssues(dr), by={}; iss.forEach(x=>by[x.i]=x);
+  document.querySelectorAll("#d-lines .line[data-i]").forEach(el=>{ const x=by[+el.dataset.i]; el.classList.toggle("ocx", !!x); let n=el.querySelector(".ocnote");
+    if(!x){ if(n) n.remove(); return; } const key=x.y.id+":"+x.x.id; if(n && n.dataset.k===key) return;
+    if(!n){ n=document.createElement("div"); n.className="ocnote"; n.setAttribute("role","note"); const a=el.querySelector(".ctrnote"); a ? a.before(n) : el.appendChild(n); } n.dataset.k=key;
+    n.innerHTML=`<span><b>Внимание: позиция из другого договора — «${esc(ctrNm(x.y))}»</b>. Документ — по договору «${esc(ctrNm(x.x))}». Сделайте на неё отдельный документ по договору «${esc(ctrNm(x.y))}».</span><span class="ocb"><button type="button" class="btn" data-ocdel="${el.dataset.i}">Убрать строку</button><button type="button" class="btn ghost" data-ocok="${el.dataset.i}">Нет, это по договору «${esc(ctrNm(x.x))}»</button></span>`; });
+  box.hidden=!iss.length;
+  box.innerHTML = !iss.length ? "" : `<b>Внимание: ${iss.length===1?"1 позиция":iss.length+" поз."} из другого договора этого заказчика</b> — ${esc(iss.map(x=>"«"+((prod(dr.lines[x.i].productId)||{}).name||"")+"»").join(", "))}: это договор ${esc(ocName(iss[0].y))}, а документ — по договору ${esc(ocName(iss[0].x))}. Пока не решите по каждой строке, документ не сохранится.`;
+  const sig=iss.map(x=>dr.lines[x.i].productId+":"+x.y.id).join("|");
+  if(sig && sig!==OCW.seen){ const nw=iss.filter(x=>!OCW.seen.split("|").includes(dr.lines[x.i].productId+":"+x.y.id)); if(nw.length) toast("warn","Внимание: позиция из другого договора", "«"+((prod(dr.lines[nw[0].i].productId)||{}).name||"")+"» — по договору «"+ctrNm(nw[0].y)+"», а документ по договору «"+ctrNm(nw[0].x)+"». Сделайте на неё отдельный документ."); }
+  OCW.seen=sig; }
+dl.addEventListener("click",e=>{ const d=e.target.closest("[data-ocdel]"), k=e.target.closest("[data-ocok]"); if(!d && !k) return; const dr=D.draft, i=+(d||k).dataset[d?"ocdel":"ocok"], l=dr.lines[i]; if(!l) return; const I=ocIdx(dr); if(!I) return;
+  const nm=(prod(l.productId)||{}).name||"", y=ocOther(I, l.productId);
+  if(d){ dr.lines.splice(i,1); if(!dr.lines.length) dr.lines.push({productId:"",qty:"",price:""}); saveLocal(); renderLines();
+    toast("ok","Строка убрана","«"+nm+"» — сделайте отдельный документ по договору «"+(y?ctrNm(y):"")+"»."); logEv("Документы","Убрана позиция из другого договора: «"+nm+"» (документ по «"+ctrNm(I.X)+"», товар по «"+(y?ctrNm(y):"")+"»)"); return; }
+  l.ocOk=I.X.id; saveLocal(); ocMark(); toast("info","Хорошо, оставляю","«"+nm+"» пойдёт по договору «"+ctrNm(I.X)+"»."); logEv("Документы","Подтверждено: «"+nm+"» по договору «"+ctrNm(I.X)+"», хотя обычно по «"+(y?ctrNm(y):"")+"»"); });
 /* поиск товара по мере ввода: сначала прайс заказчика, потом остальные товары */
 let PS=null;
 /* набрали артикул: «12» или «0012» */
@@ -6009,13 +6062,13 @@ function psCtrIdx(){ const x=ctr(D.draft.contractId); if(!x) return null; const 
   L.forEach((o,i)=>{ let id=o.pid && prod(o.pid) && prod(o.pid).id ? o.pid : ""; if(!id){ const n=norm(o.name||""); const p=n && D.products.find(p=>norm(p.name)===n); if(p) id=p.id; } if(id && !m.has(id)) m.set(id,i); });
   return m.size ? {m, nm:String(x.short||"").trim()||x.basis||"договору"} : null; }
 function psFind(q){ const dr=D.draft, cid=dr.customerId, inP=p=>custPrice(cid,p.id)!=null&&custPrice(cid,p.id)!=="";
-  const C=psCtrIdx(), inC=p=>!!(C && C.m.has(p.id));
+  const C=psCtrIdx(), inC=p=>!!(C && C.m.has(p.id)), OI=ocIdx(dr), ocY=p=>OI?ocOther(OI,p.id):null;
   const words=norm(q).replace(/[«»"]/g,"").split(" ").filter(Boolean);
   const pool=docLimited()?D.products.filter(inP):D.products;
   const artQ = psArtQ(q), artHit = p => psArtHit(p, artQ);
   const hit=p=>{ if(artHit(p)) return true; const t=[p.name,...aliasesOf(p),...skNamesOf(p.id)].map(x=>norm(x).replace(/[«»"]/g,"")); return words.every(w=>t.some(x=>x.includes(w))); };
-  const L=(words.length?pool.filter(hit):pool.filter(p=>inP(p)||inC(p))).map(p=>{ const n=norm(p.name); return {p, inP:inP(p), inC:inC(p), ci:inC(p)?C.m.get(p.id):1e9, st:artQ&&+pArt(p)===+artQ?-1:words.length&&n.startsWith(words[0])?0:words.length&&n.includes(" "+words[0])?1:2}; });
-  L.sort((a,b)=>(b.inC-a.inC)||(b.inP-a.inP)||(a.st-b.st)||(a.ci-b.ci)||a.p.name.localeCompare(b.p.name,"ru"));
+  const L=(words.length?pool.filter(hit):pool.filter(p=>inP(p)||inC(p))).map(p=>{ const n=norm(p.name); return {p, inP:inP(p), inC:inC(p), ci:inC(p)?C.m.get(p.id):1e9, oc:ocY(p), st:artQ&&+pArt(p)===+artQ?-1:words.length&&n.startsWith(words[0])?0:words.length&&n.includes(" "+words[0])?1:2}; });
+  L.sort((a,b)=>(b.inC-a.inC)||(b.inP-a.inP)||(!!a.oc-!!b.oc)||(a.st-b.st)||(a.ci-b.ci)||a.p.name.localeCompare(b.p.name,"ru"));
   return Object.assign(L.slice(0,40),{ctr:C}); }
 const psMark = (name,q) => { const w=norm(q).split(" ").filter(Boolean)[0]; if(!w) return esc(name); const i=norm(name).indexOf(w); return i<0?esc(name):esc(name.slice(0,i))+"<b>"+esc(name.slice(i,i+w.length))+"</b>"+esc(name.slice(i+w.length)); };
 function psOpen(inp){ psClose(); const row=inp.closest(".line[data-i]"); if(!row) return; const q=inp.value, L=psFind(q), cid=D.draft.customerId; const psCl=pdClarify(L.map(x=>x.p), x=>x.name);
@@ -6023,7 +6076,7 @@ function psOpen(inp){ psClose(); const row=inp.closest(".line[data-i]"); if(!row
   const C=L.ctr, many=L.some(y=>y.inP)||!!C; let h="", sec=null; L.forEach((x,k)=>{ const s=x.inC?"c":x.inP?"p":"o";
     if(s!==sec && (C ? true : !docLimited() && many)){ sec=s; h+=`<div class="pst${s==="c"?" psc":""}">${s==="c"?"По договору «"+esc(C.nm)+"»":s==="p"?(C?"Другие товары заказчика — не по этому договору":"В прайсе заказчика"):"Остальные товары"}</div>`; }
     const sp=x.inC?ctSpec(ctr(D.draft.contractId))[C.m.get(x.p.id)]:null;
-    const pr=x.inP?custPrice(cid,x.p.id):sp&&sp.price!==""&&sp.price!=null?sp.price:x.p.price; h+=`<button type="button" data-psi="${k}" class="${k===0?"on":""}${C&&!x.inC?" psx":""}"><span>${psMark(x.p.name,q)}${psCl[x.p.id]?` <em class="pdcl">(${esc(psCl[x.p.id])})</em>`:""}${psArtHit(x.p, psArtQ(q))?` <em class="psart">арт. ${esc(pArt(x.p))}</em>`:""}</span><small>${pr!=null&&pr!==""?fm(+pr)+" ₽/"+esc(x.p.unit||""):""}</small>${skPsTag(x.p.id)}</button>`; });
+    const pr=x.inP?custPrice(cid,x.p.id):sp&&sp.price!==""&&sp.price!=null?sp.price:x.p.price; h+=`<button type="button" data-psi="${k}" class="${k===0?"on":""}${C&&!x.inC||x.oc?" psx":""}${x.oc?" psoc":""}"${x.oc?` title="Эта позиция по другому договору — «${esc(ctrNm(x.oc))}»"`:""}><span>${psMark(x.p.name,q)}${x.oc?` <em class="psocm">из договора «${esc(ctrNm(x.oc))}»</em>`:""}${psCl[x.p.id]?` <em class="pdcl">(${esc(psCl[x.p.id])})</em>`:""}${psArtHit(x.p, psArtQ(q))?` <em class="psart">арт. ${esc(pArt(x.p))}</em>`:""}</span><small>${pr!=null&&pr!==""?fm(+pr)+" ₽/"+esc(x.p.unit||""):""}</small>${skPsTag(x.p.id)}</button>`; });
   const nq=q.replace(/\s+/g," ").trim(), canNew=!docLimited() && nq.length>=2 && !D.products.some(p=>norm(p.name)===norm(nq));
   if(canNew) h+=`<button type="button" data-psnew class="psnew${L.length?"":" on"}"><span>+ Создать новый товар «${esc(nq)}»</span><small>сохранится в «Товарах»</small></button>`;
   m.innerHTML = h || `<div class="psn">${nq?"Ничего не найдено. Проверьте название":"Начните вводить название"}</div>`;
@@ -6185,6 +6238,11 @@ $("#tab-doc").addEventListener("click",e=>{ const b=e.target.closest("#d-save,[d
   toast("err","Не выбран "+w.replace("поставщика","поставщик").replace("заказчика","заказчик"),"Выберите "+w+" в блоке «Стороны» — затем нажмите кнопку снова.");
   [!dr.supplierId&&"#d-sup", !dr.customerId&&"#d-cus"].filter(Boolean).forEach(sel=>{ const el=$(sel); el.classList.remove("fdflash"); void el.offsetWidth; el.classList.add("fdflash"); });
   ($(!dr.supplierId?"#d-sup":"#d-cus")).focus(); }, true);
+/* позиция из другого договора (10.12.2026): пока по каждой строке не решено — не сохраняем */
+$("#tab-doc").addEventListener("click",e=>{ const b=e.target.closest("#d-save,[data-make],[data-combo]"); if(!b || b.closest("#mul")) return; const iss=ocIssues(D.draft); if(!iss.length) return;
+  e.preventDefault(); e.stopImmediatePropagation(); ocMark(); const x=iss[0];
+  toast("warn","Не сохранено: позиция из другого договора","«"+((prod(D.draft.lines[x.i].productId)||{}).name||"")+"» — по договору «"+ctrNm(x.y)+"», а документ по договору «"+ctrNm(x.x)+"». Уберите строку или подтвердите, что она по этому договору.");
+  const el=document.querySelector(`#d-lines .line[data-i="${x.i}"]`); if(el){ el.scrollIntoView({behavior:"smooth", block:"center"}); el.classList.remove("fdflash"); void el.offsetWidth; el.classList.add("fdflash"); } }, true);
 $("#tab-doc").addEventListener("click",e=>{ const b=e.target.closest("#d-save,[data-make],[data-combo]"); if(!b || b.closest("#mul") || shipWarn()) return;
   const L=qckOpen(); if(!L.length){ QCK.asked=""; return; } const sig=L.map(x=>x.t).join("|");
   if(QCK.asked===sig){ L.forEach(x=>x.ack()); QCK.asked=""; saveLocal(); qckMark(); return; }   /* второе нажатие — значит всё верно */
@@ -12336,7 +12394,7 @@ function appGo(t){ const nav=document.querySelector("#fd-app nav.tabs"); if(!nav
   if(A || /Android/i.test(navigator.userAgent||"")){ c.hidden=false; g.hidden=false;
     t.textContent = A ? "У вас старая версия приложения — в ней нет уведомлений и виджета. Скачайте новую и установите поверх старой (входить заново не нужно), потом откройте её и зайдите сюда снова."
       : "Уведомления на телефон и виджет «Расход · Доход · Личное» работают в приложении «Документы ФД». Скачайте его и установите."; } })();
-window.__fd = {ldb:()=>({used:LDB.used, boot:LDB.boot, pulled:lastPullAt, save:saveLocal, get:()=>ldbGet(KEY), key:KEY}), prNorm:v=>prNorm(v), getPrice:(c,p)=>getPrice(c,p), shipSim:(a,b)=>shipSim(a,b), shipElsewhere:(c,b,a)=>shipElsewhere(c,b,a), acct:()=>({url:API_URL, user:curUser()||"", key:pass()||"", admin:!!me().admin, staff:!!(curUser()&&isStaff())}), quick:appQuick, go:appGo, mailOpen:appMail, mailState:appMailState, mailApp:MAILAPP, D:()=>D, undo:(r)=>unApply(curTab,!!r), undoState:()=>UNDO, calc, layout, KINDS, showPreview, flush, pull, pend, ftParse, ftTable, ftLines, ftPdf, aiSrc, IMP:()=>IMP, patchNmic, docProfit, payOf, setPay, calm:fdCalm, zkJState:j=>zkJState(j), pcdData:id=>pcdData(id), mail:()=>({draw:mlDraw, compose:mlCompose, ML, fname:mlFName, fld:mlFld}), evSoft:()=>({evs, evq, now:()=>{ evsTake(); changed(); }})};
+window.__fd = { ldb:()=>({used:LDB.used, boot:LDB.boot, pulled:lastPullAt, save:saveLocal, get:()=>ldbGet(KEY), key:KEY}), prNorm:v=>prNorm(v), getPrice:(c,p)=>getPrice(c,p), shipSim:(a,b)=>shipSim(a,b), shipElsewhere:(c,b,a)=>shipElsewhere(c,b,a), acct:()=>({url:API_URL, user:curUser()||"", key:pass()||"", admin:!!me().admin, staff:!!(curUser()&&isStaff())}), quick:appQuick, go:appGo, mailOpen:appMail, mailState:appMailState, mailApp:MAILAPP, D:()=>D, undo:(r)=>unApply(curTab,!!r), undoState:()=>UNDO, calc, layout, KINDS, showPreview, flush, pull, pend, ftParse, ftTable, ftLines, ftPdf, aiSrc, IMP:()=>IMP, patchNmic, docProfit, payOf, setPay, calm:fdCalm, zkJState:j=>zkJState(j), pcdData:id=>pcdData(id), mail:()=>({draw:mlDraw, compose:mlCompose, ML, fname:mlFName, fld:mlFld}), evSoft:()=>({evs, evq, now:()=>{ evsTake(); changed(); }})};
 })();
 </script>
 <!-- ============ конец блока ============ -->
