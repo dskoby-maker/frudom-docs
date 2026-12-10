@@ -20,7 +20,7 @@ async def main():
         ok(await pg.locator('#pv-edit').is_visible(), 'кнопка «Изменить» есть')
         await pg.click('#pv-edit'); await pg.wait_for_timeout(200)
         ok(await pg.evaluate("document.querySelector('#pv-pages .sheet').isContentEditable"), 'лист стал редактируемым')
-        ok('Готово' in await pg.text_content('#pv-edit'), 'кнопка стала «Готово»')
+        ok(await pg.get_attribute('#pv-edit','aria-pressed')=='true', 'кнопка нажата (галочка)')
         ok(await pg.locator('#pv-edn').is_visible(), 'пояснение «только для печати» видно')
         # правим название товара в ячейке
         await pg.evaluate("""()=>{ const td=[...document.querySelectorAll('#pv-pages .sheet td')].find(x=>x.textContent.trim()==='Киви зелёный'); const r=document.createRange(); r.selectNodeContents(td); const s=getSelection(); s.removeAllRanges(); s.addRange(r); td.closest('.sheet').focus(); }""")
