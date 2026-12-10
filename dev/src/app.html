@@ -7391,6 +7391,22 @@ document.querySelectorAll('.fmtbar[data-fmtfor]').forEach(x=>{ x.innerHTML=FMT_B
 /* раскрытый список остаётся раскрытым после перерисовки задач (до перезагрузки страницы) */
 const FOLDO=new Set(); const foldKey=d=>{ const t=d.closest("[data-dt]"); if(!t||d.closest(".fmtprev")) return ""; return t.dataset.dt+"|"+[...t.querySelectorAll("details.fmtdt")].indexOf(d); };
 document.addEventListener("toggle",e=>{ const d=e.target; if(!d||!d.classList||!d.classList.contains("fmtdt")) return; const k=foldKey(d); if(k){ d.open?FOLDO.add(k):FOLDO.delete(k); } }, true);
+/* плавное раскрытие и сворачивание «Раскрывающегося списка» (10.12.2026, просьба Даниила): высота блока едет, содержимое проявляется/гаснет */
+const FOLDA=new WeakMap();
+document.addEventListener("click",e=>{ const sm=e.target.closest&&e.target.closest("details.fmtdt>summary"); if(!sm) return;
+  const d=sm.parentElement, b=d.querySelector(":scope>.fmtdb"); if(!b || !d.animate) return;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  e.preventDefault();
+  const run=FOLDA.get(d), from=d.getBoundingClientRect().height; if(run){ run.a.cancel(); run.f&&run.f.cancel(); }
+  const closing = run ? run.open : d.open, sh=sm.getBoundingClientRect().height;
+  d.style.overflow="hidden";
+  let to, fade;
+  if(closing){ to=sh; fade=b.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(-4px)"}],{duration:200,easing:"ease",fill:"forwards"}); }
+  else { d.open=true; to=d.getBoundingClientRect().height; fade=b.animate([{opacity:0,transform:"translateY(-6px)"},{opacity:1,transform:"none"}],{duration:300,easing:"cubic-bezier(.2,.8,.2,1)"}); }
+  const a=d.animate([{height:from+"px"},{height:to+"px"}],{duration:closing?260:340,easing:"cubic-bezier(.2,.8,.2,1)"});
+  FOLDA.set(d,{a,f:fade,open:!closing});
+  a.onfinish=()=>{ if(FOLDA.get(d)?.a!==a) return; FOLDA.delete(d); if(closing){ d.open=false; fade.cancel(); } d.style.overflow=""; };
+}, true);
 new MutationObserver(ms=>{ if(!FOLDO.size) return; ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType!==1) return; (n.matches&&n.matches("details.fmtdt")?[n]:[...n.querySelectorAll("details.fmtdt")]).forEach(d=>{ if(FOLDO.has(foldKey(d))) d.open=true; }); })); }).observe(document.documentElement,{childList:true,subtree:true});
 function dtKeys(t, onEnter, onEsc){ t.addEventListener("input",()=>dtGrow(t));
   t.addEventListener("keydown",k=>{ if(k.key==="Enter" && !k.shiftKey && !k.isComposing && !dtTouch()){ k.preventDefault(); onEnter(); } else if(k.key==="Escape" && onEsc){ k.preventDefault(); onEsc(); } }); }
