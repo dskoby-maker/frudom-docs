@@ -33,6 +33,7 @@ async def main():
     first=await pg.locator('#cal-qr .calqdh').first.text_content(); ok('20 ноября' in first, f'сначала новые дни ({first})')
     ok(await pg.locator('#cal-qr mark').count()>0, 'найденное выделено')
     # подсветка дней в сетке текущего месяца
+    await pg.locator('#cal-qr .calqdh').first.click(); await pg.wait_for_timeout(500)
     hit=await pg.evaluate("[...document.querySelectorAll('#cal-grid .qhit')].map(b=>b.dataset.d)")
     ok('2026-11-20' in hit, f'день подсвечен в календаре ({hit})')
     # по номеру
