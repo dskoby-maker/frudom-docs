@@ -745,7 +745,7 @@ function pvItemOpen(it, kind, date, copy){
       <label class="pvsum"><span>Сумма</span><input id="pvi-sum" inputmode="decimal" placeholder="0" value="${it?esc(pvGrp(String(it.sum))):""}" autocomplete="off"><em>₽</em></label>
       <div class="pvcatl"><span>Категория</span>${pvCatOk()?"":`<small class="muted">сохранится после обновления скрипта таблицы</small>`}<div class="pvcg" id="pvi-cats"></div><div class="pvrec" id="pvi-rec" aria-live="polite"><div class="pvrec-in" id="pvi-recin"></div></div></div>
       <div class="grid pvdn"><label class="f"><span class="pvdl">Дата<button type="button" class="pvtd${(ed?it.date:dDef)===todayISO()?" on":""}" data-pvtoday title="Поставить сегодняшнюю дату">Сегодня</button></span><input type="date" id="pvi-date" value="${ed?esc(it.date):dDef}"></label>
-        <label class="f wide"><span id="pvi-nl">${k==="inc"?"Откуда":"На что"}</span><input id="pvi-note" list="pvi-notes" maxlength="200" placeholder="${PV_PH[k]}" value="${it?esc(it.note||""):""}"><datalist id="pvi-notes">${notes.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></label></div>
+        <label class="f wide"><span id="pvi-nl">${k==="inc"?"Откуда":"На что"}</span><span class="pvnw"><input id="pvi-note" maxlength="200" placeholder="${PV_PH[k]}" value="${it?esc(it.note||""):""}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pvi-last"><div class="pvlast" id="pvi-last" role="listbox" hidden></div></span><datalist id="pvi-notes">${notes.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></label></div>
       <p class="pvhint" id="pvi-hint" hidden></p>
       ${ed?"":`<div class="pvxs-w" id="pvi-rows"></div><div class="pvxadd"><button type="button" class="pvmore" data-pvi="row"><span>+</span>Ещё строка</button><span class="pvxtot" id="pvi-tot"></span></div>`}
       <div class="pvea"><button type="button" class="btn pri" data-pvi="save">${ed?"Сохранить":"Добавить"}</button><button type="button" class="btn ghost" data-dc="close">Отмена</button><span style="flex:1"></span>${ed?`<button type="button" class="btn ghost" data-pvi="copy" title="Новая такая же запись с сегодняшней датой">Повторить</button><button type="button" class="btn ghost danger" data-pvi="del">Удалить</button>`:""}</div>
@@ -755,9 +755,9 @@ function pvItemOpen(it, kind, date, copy){
     if(r && !(e.ctrlKey||e.metaKey)){ e.preventDefault(); if(e.target.classList.contains("pvxs") && r===d.querySelector(".pvxr:last-child")) pvRowAdd(); else { const f=[...d.querySelectorAll(".pvxr input")], i=f.indexOf(e.target); if(f[i+1]) f[i+1].focus(); } return; }
     if(r || /pvi-(sum|note)/.test(e.target.id)){ e.preventDefault(); pvItemSave(); } });
   d.addEventListener("focusin", e=>{ if(e.target.id==="pvi-note") pvLastShow(); });
-  d.addEventListener("pointerdown", e=>{ if(e.target.id==="pvi-note") setTimeout(pvLastShow, 0); else if(!e.target.closest("#pvi-last")) pvLastHide(); });
+  d.addEventListener("pointerdown", e=>{ if(e.target.id==="pvi-note") setTimeout(pvLastShow, 0); else if(e.target.closest("#pvi-last")) e.preventDefault(); else pvLastHide(); });
   d.addEventListener("focusout", e=>{ if(e.target.id==="pvi-note") setTimeout(()=>{ if(!d.querySelector("#pvi-last:hover") && document.activeElement?.id!=="pvi-note") pvLastHide(); }, 150); });
-  d.addEventListener("keydown", e=>{ if(e.target.id!=="pvi-note") return; const box=$("#pvi-last"); if(!box || box.hidden) return; const B=[...box.querySelectorAll("[data-pvlast]")]; if(!B.length) return;
+  d.addEventListener("keydown", e=>{ if(e.target.id!=="pvi-note") return; const box=$("#pvi-last"); if(box && box.hidden && e.key==="ArrowDown" && !e.altKey){ e.preventDefault(); e.stopPropagation(); pvLastShow(); return; } if(!box || box.hidden) return; const B=[...box.querySelectorAll("[data-pvlast]")]; if(!B.length) return;
     if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); pvLastHide(); return; }
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); e.stopPropagation(); const i=B.findIndex(b=>b.classList.contains("on")); B.forEach(b=>b.classList.remove("on")); const j=e.key==="ArrowDown" ? (i+1)%B.length : (i<=0?B.length-1:i-1); B[j].classList.add("on"); return; }
     if(e.key==="Enter"){ const on=box.querySelector(".on"); if(on){ e.preventDefault(); e.stopImmediatePropagation(); pvLastPick(on.dataset.pvlast); } } }, true);
@@ -833,23 +833,37 @@ function pvRecPick(id, el){ const x=pfArr("pother").find(y=>y.id===id); if(!x) r
   if(n){ n.value=x.note||""; } if(s){ s.value=pvGrp(String(x.sum)); s.dispatchEvent(new Event("input",{bubbles:true})); }
   [n,s].forEach(f=>{ if(!f) return; f.classList.remove("pvflash"); void f.offsetWidth; f.classList.add("pvflash"); });
   el.classList.remove("pick"); void el.offsetWidth; el.classList.add("pick"); pvItemNote(); pvRowsTot(); if(s){ s.focus(); s.select(); } }
-/* нажали «На что» — сразу 3 последние записи (этого вида; выбрана категория — этой категории), разные по тексту; нажатие — подставить «на что», сумму и категорию */
-function pvLastList(){ const seen=new Set(); return pfArr("pother").filter(x=>pvKind(x)===PVI.k && x.id!==PVI.id && (x.note||"").trim() && (!PVI.cat || x.cat===PVI.cat))
-  .sort((a,b)=> a.date<b.date?1 : a.date>b.date?-1 : String(b.at||"").localeCompare(String(a.at||"")))
-  .filter(x=>{ const k=x.note.trim().toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; }).slice(0,3); }
-function pvLastShow(){ const n=$("#pvi-note"); if(!n) return; let box=$("#pvi-last");
-  if((n.value||"").trim()){ pvLastHide(); return; }
-  const L=pvLastList(); if(!L.length){ pvLastHide(); return; }
-  if(!box){ n.closest(".pvdn").insertAdjacentHTML("afterend", `<div class="pvlast" id="pvi-last" role="listbox" hidden></div>`); box=$("#pvi-last"); }
-  box.innerHTML=`<div class="pvlh">Последние записи${PVI.cat?` · ${esc(pvCat(PVI.cat).n)}`:""}</div>`+L.map(x=>`<button type="button" class="pvlr" role="option" data-pvlast="${esc(x.id)}"><span class="pvln">${esc(x.note)}<small>${esc(fd(x.date))}${!PVI.cat&&x.cat?" · "+esc(pvCat(x.cat).n):""}</small></span><b>${fm(+x.sum||0)} ₽</b></button>`).join("");
-  if(box.hidden){ box.hidden=false; box.classList.remove("in"); void box.offsetWidth; box.classList.add("in"); setTimeout(()=>{ try{ box.scrollIntoView({block:"nearest", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); }catch(e){} }, 30); }
+/* «На что» — выпадающий список подсказок (10.12.2026, просьба Даниила): нажали на поле — последние разные записи этого вида
+   (выбранной категории — сверху), пишете — подходящие из всех прошлых; нажатие подставляет только текст. Список поверх формы — ничего не сдвигает. */
+const PVLN = 7;
+function pvLastList(q){ const seen=new Set(), qq=String(q||"").trim().toLowerCase().replace(/ё/g,"е");
+  const L=pfArr("pother").filter(x=>pvKind(x)===PVI.k && x.id!==PVI.id && (x.note||"").trim())
+    .sort((a,b)=> a.date<b.date?1 : a.date>b.date?-1 : String(b.at||"").localeCompare(String(a.at||"")))
+    .filter(x=>{ const k=x.note.trim().toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; });
+  if(!qq){ return (PVI.cat ? [...L.filter(x=>x.cat===PVI.cat), ...L.filter(x=>x.cat!==PVI.cat)] : L).slice(0,PVLN); }
+  const n=x=>x.note.trim().toLowerCase().replace(/ё/g,"е"), st=[], wd=[], ct=[];
+  L.forEach(x=>{ const v=n(x); if(v===qq) return; if(v.startsWith(qq)) st.push(x); else if(v.split(/[\s,.«»"()\-]+/).some(w=>w.startsWith(qq))) wd.push(x); else if(v.includes(qq)) ct.push(x); });
+  return [...st, ...wd, ...ct].slice(0,PVLN); }
+function pvLastMark(t, q){ const qq=String(q||"").trim(); if(!qq) return esc(t); const i=t.toLowerCase().replace(/ё/g,"е").indexOf(qq.toLowerCase().replace(/ё/g,"е"));
+  return i<0 ? esc(t) : esc(t.slice(0,i))+"<b>"+esc(t.slice(i,i+qq.length))+"</b>"+esc(t.slice(i+qq.length)); }
+function pvLastShow(){ const n=$("#pvi-note"), box=$("#pvi-last"); if(!n||!box) return;
+  const q=n.value||"", L=pvLastList(q); if(!L.length){ pvLastHide(); return; }
+  box.innerHTML=(q.trim()?"":`<div class="pvlh">Недавние</div>`)+L.map((x,i)=>`<button type="button" class="pvlr" role="option" tabindex="-1" data-pvlast="${esc(x.id)}" style="--d:${i*22}ms"><span class="pvln">${pvLastMark(x.note.trim(), q)}</span>${x.cat&&PVI.k!=="per"?`<small>${esc(pvCat(x.cat).n)}</small>`:""}</button>`).join("");
+  clearTimeout(box._t); box.classList.remove("out"); n.setAttribute("aria-expanded","true");
+  const was=box.hidden; box.hidden=false; pvLastPlace(n, box);
+  if(was){ box.classList.remove("in"); void box.offsetWidth; box.classList.add("in"); }
   try{ if(typeof dlClose==="function") dlClose(); }catch(e){} }
-function pvLastHide(){ const b=$("#pvi-last"); if(b) b.hidden=true; }
-function pvLastPick(id){ const x=pfArr("pother").find(y=>y.id===id); if(!x) return; pvLastHide();
-  if(PVI.k!=="per" && x.cat && pvCatOk() && PVI.cat!==x.cat){ PVI.cat=x.cat; pvItemCats(); }
-  const n=$("#pvi-note"), s=$("#pvi-sum"); if(n) n.value=x.note||""; if(s){ s.value=pvGrp(String(x.sum)); s.dispatchEvent(new Event("input",{bubbles:true})); }
-  [n,s].forEach(f=>{ if(!f) return; f.classList.remove("pvflash"); void f.offsetWidth; f.classList.add("pvflash"); });
-  pvItemNote(); pvRowsTot(); if(s){ s.focus(); s.select(); } }
+/* внизу окна мало места — список открывается вверх; высота — по свободному месту (окно не надо прокручивать) */
+function pvLastPlace(n, box){ let sc=n.parentElement; while(sc && sc!==document.body){ const o=getComputedStyle(sc).overflowY; if(o==="auto"||o==="scroll") break; sc=sc.parentElement; }
+  const r=n.getBoundingClientRect(), c=sc && sc!==document.body ? sc.getBoundingClientRect() : {top:0, bottom:innerHeight};
+  const vb=Math.min(c.bottom, innerHeight - ((window.visualViewport&&innerHeight-visualViewport.height)||0)), below=vb-r.bottom-14, above=r.top-Math.max(c.top,0)-14;
+  box.style.maxHeight="none"; const need=Math.min(box.scrollHeight, 296), up=below<need && above>below;
+  box.classList.toggle("up", up); box.style.maxHeight=Math.max(120, Math.min(296, up?above:below))+"px"; }
+function pvLastHide(){ const b=$("#pvi-last"), n=$("#pvi-note"); if(n) n.setAttribute("aria-expanded","false"); if(!b || b.hidden || b.classList.contains("out")) return;
+  b.classList.add("out"); clearTimeout(b._t); b._t=setTimeout(()=>{ b.hidden=true; b.classList.remove("out","in"); }, 140); }
+function pvLastPick(id){ const x=pfArr("pother").find(y=>y.id===id); if(!x) return; const n=$("#pvi-note"), s=$("#pvi-sum"); pvLastHide();
+  if(n){ n.value=(x.note||"").trim(); n.classList.remove("pvflash"); void n.offsetWidth; n.classList.add("pvflash"); }
+  pvItemNote(); pvRowsTot(); if(s && !(+num(s.value)>0)){ s.focus(); } else if(n){ n.focus(); try{ n.setSelectionRange(n.value.length,n.value.length); }catch(e){} } }
 function pvItemClick(e){
   const pl=e.target.closest("[data-pvlast]"); if(pl){ pvLastPick(pl.dataset.pvlast); return; }
   const k=e.target.closest("[data-pvk]"); if(k){ pvItemKind(k.dataset.pvk); return; }
