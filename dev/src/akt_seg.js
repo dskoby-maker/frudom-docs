@@ -16,7 +16,7 @@ let AKT={cid:"", ctr:"", ym:"", date:"", off:{}, edit:false, all:false, cfg:null
 /* ---------- шаблон ---------- */
 function aktCfg(ctr){ let c=null; try{ c=JSON.parse(ctr&&ctr.akt||"null"); }catch(e){}
   if(!c){ try{ c=JSON.parse(lsGet(AKT_LS(ctr.id))||"null"); }catch(e){} }
-  return Object.assign({subject:"", from:"", to:ctr&&ctr.dateTo||"", cusFull:"", cusAs:"", cusWho:"", cusBasis:"", city:"Москва", prior:"", penalty:"Неустойка Поставщику не начисляется.", q1:"В соответствии с ТЗ", q2:"Соответствует ТЗ", spec:[]}, c||{}); }
+  return Object.assign({subject:"", from:"", to:ctr&&ctr.dateTo||"", cusFull:"", cusAs:"", cusWho:"", cusBasis:"", city:"Москва", prior:"", adj:"", adjWhy:"", penalty:"Неустойка Поставщику не начисляется.", q1:"В соответствии с ТЗ", q2:"Соответствует ТЗ", spec:[]}, c||{}); }
 function aktSaveCfg(ctr, cfg){ const s=JSON.stringify(cfg); ctr.akt=s; try{ lsSet(AKT_LS(ctr.id), s); }catch(e){} dirty("contracts", ctr.id); saveLocal(); AKT.dirty=false; }
 const aktCtry = p => AKT_CTRY[(p&&p.country)||""] || (COUNTRIES[(p&&p.country)||""]&&p.country ? COUNTRIES[p.country] : "");
 /* спецификация по умолчанию — прайс заказчика */
@@ -41,8 +41,8 @@ function aktModel(){
   const F=[...fact.values()].map(o=>Object.assign(o,{qty:Math.round(o.qty*1000)/1000, sum:r2(o.sum)})).sort((a,b)=>a.ord-b.ord||a.name.localeCompare(b.name,"ru")||a.price-b.price);
   total=r2(total); vat=r2(vat);
   /* нарастающий итог по договору (до конца месяца) */
-  const upto=all.filter(j=>j.date<=d2 && (j.date<d1 || !AKT.off[j.id])), prior=+String(cfg.prior||"").replace(",",".").replace(/\s/g,"")||0;
-  const cum=r2(prior+upto.reduce((a,j)=>a+(+j.sum||0),0)), cumQ={};
+  const upto=all.filter(j=>j.date<=d2 && (j.date<d1 || !AKT.off[j.id])), prior=aktNum(cfg.prior), adj=aktNum(cfg.adj);
+  const cum=r2(prior+adj+upto.reduce((a,j)=>a+(+j.sum||0),0)), cumQ={};
   upto.forEach(j=>calc(j.snap.dr,j.snap).lines.forEach(l=>{ cumQ[l.pid]=(cumQ[l.pid]||0)+l.qty; }));
   /* замечания */
   const W=[], noQ=spec.filter(r=>!(+String(r.qty).replace(",",".")>0));
@@ -55,7 +55,7 @@ function aktModel(){
   F.filter(o=>!o.country).forEach(o=>W.push({l:1, t:"«"+o.name+"»: не указана страна происхождения."}));
   if(other.length) W.push({l:1, t:other.length+" "+plural(other.length,["документ","документа","документов"])+" этого заказчика за месяц по другому договору — в акт не вошли."});
   const dates=docs.map(j=>j.date).sort();
-  return {ctr, c, s, cfg, ym, d1, d2, inM, docs, F, spec, total, vat, rate, cum, prior, W, df:dates[0]||"", dl:dates[dates.length-1]||"", date:AKT.date||d2};
+  return {ctr, c, s, cfg, ym, d1, d2, inM, docs, F, spec, total, vat, rate, cum, prior, adj, W, df:dates[0]||"", dl:dates[dates.length-1]||"", date:AKT.date||d2};
 }
 /* ---------- текст акта ---------- */
 const aktFem = fio => /(вна|чна|кызы|қызы)$/i.test(String(fio||"").trim().split(/\s+/)[2]||"");
@@ -100,7 +100,7 @@ function aktDocXml(M){ const {ctr,c,s,cfg}=M, b=ctr.basis||"", nm=aktShort(b), c
     wp("5. Сведения о проведенной экспертизе поставленного товара: ____________________"),
     wp([["6. Срок поставки по "+nm[1]+": с "+aktFd(cfg.from)+" по "+aktFd(cfg.to||ctr.dateTo)+"",{b:1}]]),
     wp([["Фактический срок поставки: с "+aktFd(M.df)+" по "+aktFd(M.dl)+"",{b:1}]],{ind:709}),
-    wp("7. Всего с даты начала поставки по "+nm[1]+" поставлено товара на сумму "+aktM(M.cum)+" руб., "+vatT.replace("в т.ч.","в том числе")+", в том числе за отчетный период ("+per+") "+aktM(M.total)+" руб., "+vatT.replace("в т.ч.","в том числе")+"."),
+    wp("7. Всего с даты начала поставки по "+nm[1]+" поставлено товара на сумму "+aktM(M.cum)+" руб. "+aktWords(M.cum)+", "+vatT.replace("в т.ч.","в том числе")+", в том числе за отчетный период ("+per+") "+aktM(M.total)+" руб., "+vatT.replace("в т.ч.","в том числе")+"."),
     cfg.penalty?wp([[cfg.penalty,{b:1}]],{ind:709,before:80}):"",
     wp("8. Сумма, подлежащая уплате Поставщику, за товар, принятый по настоящему акту, — "+aktM(M.total)+" руб. "+aktWords(M.total)+", "+vatT+"."),
     wtbl([wtr([wc("",4819,{nb:1,va:"top",parts:[["Заказчик:\n\n"+(c.name||"")+"\n\n_____________/______________/\n\nМ.П.",{b:1}]]}), wc("",4819,{nb:1,va:"top",parts:[["Поставщик:\n\n"+(isIP(s)||String(s.ogrn||"").replace(/\D/g,"").length===15?"Индивидуальный предприниматель":(s.name||""))+"\n\n_______________/ "+aktIni(s.fio)+"/\n\nМ.П.",{b:1}]]})])],[4819,4819],{nb:1})
@@ -150,13 +150,14 @@ function renderAkt(cid){ const box=$("#akt-box"); if(!box) return; const L=ctrs(
       <label class="f">Договор<select id="akt-ctr">${L.map(x=>ctrOpt(x, ctr.id)).join("")}</select></label>
       <label class="f">Месяц<input type="month" id="akt-ym" value="${esc(AKT.ym)}"></label>
       <label class="f">Дата акта<input type="date" id="akt-date" value="${esc(M.date)}"></label></div>
-    <div class="akttiles"><div><small>Документов</small><b>${M.docs.length}${M.inM.length!==M.docs.length?` <em>из ${M.inM.length}</em>`:""}</b></div><div class="hi"><small>Поставлено за месяц</small><b>${aktM(M.total)} ₽</b></div><div><small>Позиций в акте</small><b>${M.F.length}</b></div><div><small>С начала договора</small><b>${aktM(M.cum)} ₽</b>${+ctr.maxSum>0?`<span>из ${aktM(+ctr.maxSum)}</span>`:""}</div><div><small>Фактический срок</small><b class="sm">${M.df?fd(M.df).slice(0,5)+" – "+fd(M.dl).slice(0,5):"—"}</b></div></div>
+    <div class="akttiles"><div><small>Документов</small><b>${M.docs.length}${M.inM.length!==M.docs.length?` <em>из ${M.inM.length}</em>`:""}</b></div><div class="hi"><small>Поставлено за месяц</small><b>${aktM(M.total)} ₽</b></div><div><small>Позиций в акте</small><b>${M.F.length}</b></div><div><small>С начала договора</small><b>${aktM(M.cum)} ₽</b>${M.adj?`<span>с поправкой ${M.adj>0?"+":"−"}${aktM(Math.abs(M.adj))}</span>`:""}${+ctr.maxSum>0?`<span>из ${aktM(+ctr.maxSum)}</span>`:""}</div><div><small>Фактический срок</small><b class="sm">${M.df?fd(M.df).slice(0,5)+" – "+fd(M.dl).slice(0,5):"—"}</b></div></div>
     ${M.W.length?`<div class="aktw">${M.W.map(w=>`<div class="l${w.l}">${esc(w.t)}</div>`).join("")}</div>`:`<div class="aktw ok"><div>Всё сходится: цены как в договоре, количество в пределах договора.</div></div>`}
     ${M.inM.length?`<details class="aktdocs"><summary>Документы в акте: ${M.docs.length} ${plural(M.docs.length,["документ","документа","документов"])} — снять галочку, чтобы не включать</summary><div class="aktdl">${M.inM.map(j=>`<label class="chk"><input type="checkbox" data-aktoff="${j.id}"${AKT.off[j.id]?"":" checked"}> № ${esc(j.number)} от ${fd(j.date)}${j.snap.c&&j.snap.c.branchLabel?" · "+esc(j.snap.c.branchLabel):""} — <b>${fm(j.sum)} ₽</b></label>`).join("")}</div></details>`:""}
     ${M.F.length?`<div class="tbl"><table class="akt-t"><thead><tr><th>Наименование</th><th>Ед.</th><th class="num">Кол-во</th><th class="num">Цена</th><th class="num">Сумма, ₽</th><th>Страна</th></tr></thead><tbody>${sh.map(o=>`<tr${o.inSpec?"":` class="bad"`}><td>${esc(o.name)}</td><td>${esc(o.unit)}</td><td class="num">${aktQ(o.qty)}</td><td class="num">${fm(o.price)}</td><td class="num">${fm(o.sum)}</td><td>${esc(o.country||"—")}</td></tr>`).join("")}</tbody><tfoot><tr><td colspan="4">Итого за ${AKT_MON_N[+M.ym.slice(5)-1]}</td><td class="num">${fm(M.total)}</td><td></td></tr></tfoot></table></div>${M.F.length>8?`<button type="button" class="btn ghost sm" id="akt-all">${AKT.all?"Свернуть":"Показать все "+M.F.length+" позиций"}</button>`:""}`:`<p class="muted">За ${AKT_MON_N[+M.ym.slice(5)-1]} ${M.ym.slice(0,4)} по этому договору документов нет.</p>`}
     <div class="row aktact"><button type="button" class="btn pri" id="akt-dl"${M.docs.length?"":" disabled"}>Скачать акт (Word)</button><button type="button" class="btn" id="akt-edit" aria-expanded="${AKT.edit}">${AKT.edit?"Скрыть шаблон":"Настроить шаблон"}</button><label class="btn ghost">Загрузить прошлый акт (.docx)<input type="file" id="akt-imp" accept=".docx" hidden></label>${aktSrv||!API_URL?"":`<span class="muted aktold">Шаблон пока хранится только на этом устройстве — обновите скрипт таблицы, чтобы он был виден всем.</span>`}</div>
     ${AKT.edit?aktEditHtml(M):""}`;
 }
+function aktNum(v){ return +String(v||"").replace(/[−–]/g,"-").replace(",",".").replace(/\s/g,"")||0; }
 function aktEditHtml(M){ const c=AKT.cfg, sp=(c.spec&&c.spec.length?c.spec:aktSpecFromPrices(M.ctr.customerId));
   return `<div class="aktedit"><div class="skgrid">
       <label class="f wide">Заказчик полностью (как в договоре)<input data-akt="cusFull" value="${esc(c.cusFull)}" placeholder="${esc(M.c.name||"")}"></label>
@@ -166,6 +167,8 @@ function aktEditHtml(M){ const c=AKT.cfg, sp=(c.spec&&c.spec.length?c.spec:aktSp
       <label class="f">Срок поставки по договору — с<input type="date" data-akt="from" value="${esc(c.from)}"></label>
       <label class="f">по<input type="date" data-akt="to" value="${esc(c.to)}"></label>
       <label class="f">Поставлено до начала учёта на сайте, ₽<input data-akt="prior" inputmode="decimal" value="${esc(c.prior)}" placeholder="0"></label>
+      <label class="f">Поправка к сумме «с начала договора», ₽<input data-akt="adj" inputmode="decimal" value="${esc(c.adj)}" placeholder="0, например −216,59"></label>
+      <label class="f wide">За что поправка (только для себя)<input data-akt="adjWhy" value="${esc(c.adjWhy)}" placeholder="например: октябрь — заказчик принял по счёту № 1 на 216,59 ₽ меньше накладных"></label>
       <label class="f">Город<input data-akt="city" value="${esc(c.city)}"></label>
       <label class="f wide">Фраза о неустойке (пусто — не писать)<input data-akt="penalty" value="${esc(c.penalty)}"></label></div>
     <h4 class="akth">Раздел 2 — спецификация договора <small class="muted">${sp.length} поз. · количество — на весь срок договора</small></h4>
