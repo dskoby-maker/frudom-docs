@@ -2987,6 +2987,16 @@ dialog .ndr-a{display:flex;gap:6px;flex:none}
   #fd-app .jf:has(#jr-q).open>label.f:not(.jq)>.cpkw:not(.ov)>.cpk{display:inline-flex!important;align-items:center;height:34px!important;min-height:34px!important;padding:0 6px!important;border:0!important;background:transparent!important;box-shadow:none!important;font-size:14px;font-weight:600;color:var(--ink);justify-content:flex-end;gap:6px;max-width:100%}
   #fd-app .jf:has(#jr-q).open>label.f:not(.jq)>.cpkw:not(.ov)>.cpk .cpk-f{display:none}
   #fd-app .jf:has(#jr-q).open>label.f:not(.jq):focus-within{background:var(--accent-soft)}
+  /* ещё компактнее (10.12.2026, просьба Даниила — пользуются редко): две колонки, строки 34 px, «Порядок» — во всю ширину */
+  #fd-app .jf:has(#jr-q).open{row-gap:5px;column-gap:5px}
+  #fd-app .jf:has(#jr-q).open>label.f:not(.jq):not([hidden]){grid-column:auto;height:34px;min-height:34px;padding:0 2px 0 10px;gap:4px;border-radius:10px;font-size:12px}
+  #fd-app .jf:has(#jr-q).open>label.f.jso:not([hidden]){grid-column:1/-1}
+  #fd-app .jf:has(#jr-q).open>label.f:not(.jq)>.cpkw{max-width:62%}
+  #fd-app .jf:has(#jr-q).open>label.f:not(.jq)>.cpkw{height:30px!important;min-height:30px!important}
+  #fd-app .jf:has(#jr-q).open>label.f:not(.jq)>:is(select,input),#fd-app .jf:has(#jr-q).open>label.f:not(.jq)>.cpkw>:is(.cpk,select){height:30px!important;min-height:30px!important;font-size:12.5px;padding:0 20px 0 2px;background-position:right 3px center;background-size:10px}
+  #fd-app .jf:has(#jr-q).open>label.f:not(.jq)>.cpkw:not(.ov)>.cpk{height:30px!important;min-height:30px!important;font-size:12.5px;padding:0 4px!important}
+  #fd-app .jf:has(#jr-q).open>label.f.jso>select{max-width:75%}
+  #fd-app .jf:has(#jr-q).open>label.f:not(.jq)>.fh .hq{width:15px;height:15px;min-width:15px;font-size:9.5px}
   #fd-app .jf.jfin>label.f:not(.jq){animation:jfmIn .3s ease}@keyframes jfmIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
   /* строка «Найдено…» под фильтрами — ровно, без наложений (17.11.2026): 1-я строка — «Найдено» и «Сбросить», 2-я — кнопки по содержимому */
   #fd-app .jf:has(#jr-q)+.jsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 4px}
