@@ -5003,7 +5003,8 @@ const MAILAPP = /[?&]app=mail(&|$)/.test(location.search||"");
 if(MAILAPP) document.documentElement.classList.add("mailapp","mlhere");
 if(MAILAPP){ const h=document.querySelector("#fd-login h2"); if(h && h.firstChild && h.firstChild.nodeType===3) h.firstChild.nodeValue="Вход в почту"; }
 const KEY = "frudom-docs-v1", PKEY = "frudom-docs-pass", UKEY = "frudom-docs-user", MKEY = "frudom-docs-me", EKEY = "frudom-docs-evq";
-const USERS_LIST = ["Даниил", "Наталья", "Гриша", "Склад", "ИИ агент"];   /* «ИИ агент» — вход для Claude / ChatGPT, права как у Даниила (08.12.2026) */
+const USERS_LIST = ["Даниил", "Наталья", "Гриша", "Склад", "ИИ агент"];
+const READ_LIST = USERS_LIST.filter(n=>n!=="ИИ агент");   /* «Прочитал / Не прочитал» у задач — без «ИИ агента» (10.12.2026, просьба Даниила) */   /* «ИИ агент» — вход для Claude / ChatGPT, права как у Даниила (08.12.2026) */
 const uid = () => Math.random().toString(36).slice(2, 10);
 const clone = o => JSON.parse(JSON.stringify(o));
 const COUNTRIES = {"":"—","643":"Россия","860":"Узбекистан","762":"Таджикистан","417":"Киргизия","398":"Казахстан","364":"Иран","792":"Турция","004":"Афганистан","840":"США","156":"Китай","376":"Израиль","032":"Аргентина","152":"Чили","356":"Индия","818":"Египет","604":"Перу","188":"Коста-Рика","218":"Эквадор"};
@@ -7052,7 +7053,7 @@ function dtEdRow(x){ const e=EDf();
       <button type="button" class="btn sm" data-edno>Отмена</button><button type="button" class="btn pri sm" data-edok>Сохранить</button></div></div></div>`; }
 function dtRow(x, ing){ const e=EDf(); if(e && e.id===x.id && dtCan(x)) return dtEdRow(x);
   const c=x.customerId?cus(x.customerId):null, cn=c&&c.id?(ing?(x.addr?stLabel(x.addr,c.address):"без точки"):cusShort(c.name)+(x.addr?" · "+stLabel(x.addr,c.address):"")):"", sn=dtSeen(x), hu=dtHue(x.customerId);
-  const others=USERS_LIST.filter(n=>n!==x.by), rd=others.filter(n=>sn[n]), nr=others.filter(n=>!sn[n]);
+  const others=READ_LIST.filter(n=>n!==x.by), rd=others.filter(n=>sn[n]), nr=others.filter(n=>!sn[n]);
   const tm = n => (sn[n].slice(0,10)===todayISO()?"":fd(sn[n].slice(0,10)).slice(0,5)+" ")+hhmm(sn[n]);
   const who = (rd.length?`<span class="ok"><em>Прочитал:</em> ${rd.map(n=>`<b title="Увидел ${esc(fd(sn[n].slice(0,10)))} в ${hhmm(sn[n])}">${esc(n)}</b> <s>${tm(n)}</s>`).join(", ")}</span>`:"")
     + (nr.length?`<span class="no"><em>Не прочитал:</em> ${nr.map(esc).join(", ")}</span>`:"");
@@ -7078,7 +7079,7 @@ function dtGroupHtml(g, day){ const c=cus(g.cid), hu=dtHue(g.cid), e=EDf(), open
   const me=curUser(), nNew=g.items.filter(x=>dtNew(x)).length, pts=[], seen={};
   g.items.forEach(x=>{ const l=x.addr?stLabel(x.addr,c.address):""; if(l && !seen[l]){ seen[l]=1; pts.push(l); } });
   const nPts=pts.length, show=pts.slice(0,3), more=nPts-show.length;
-  const allRead=g.items.every(x=>{ const sn=dtSeen(x); return USERS_LIST.filter(n=>n!==x.by).every(n=>sn[n]); });
+  const allRead=g.items.every(x=>{ const sn=dtSeen(x); return READ_LIST.filter(n=>n!==x.by).every(n=>sn[n]); });
   return `<div class="dtg${open?" open":""}" data-dtg="${esc(g.cid)}" style="--h:${hu}">
     <button type="button" class="dtg-h" data-dtgt aria-expanded="${open}" title="${open?"Свернуть":"Показать все задачи заказчика"}">
       <span class="dtg-av" aria-hidden="true">${esc((cusShort(c.name)||"?").replace(/^[«"'\s]+/,"").charAt(0).toUpperCase())}</span>
