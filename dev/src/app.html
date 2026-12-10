@@ -5175,8 +5175,9 @@ function calc(dr, snap){
   const lines = dr.lines.filter(l=>l.productId && +l.qty>0).map((l,i)=>{
     const p=P(l.productId)||{}; const qty=+l.qty, price=+l.price||0;
     let sum, vat, net, gp=price;
-    if(add){ net=r2(qty*price); vat=r2(net*rate/100); sum=r2(net+vat); gp=r2(price*(100+rate)/100); }
-    else { sum=r2(qty*price); vat=rate?r2(sum*rate/(100+rate)):0; net=r2(sum-vat); }
+    const fx = l.fx!=null && l.fx!=="" && isFinite(+l.fx) ? r2(+l.fx) : null;   /* сумма строки задана готовой (только отдельный счёт «По товарам»: сложена из накладных) */
+    if(add){ net=fx!=null?fx:r2(qty*price); vat=r2(net*rate/100); sum=r2(net+vat); gp=r2(price*(100+rate)/100); }
+    else { sum=fx!=null?fx:r2(qty*price); vat=rate?r2(sum*rate/(100+rate)):0; net=r2(sum-vat); }
     const cty=p.country||(snap?(prod(l.productId)||{}).country:"")||"";
     const nm=(l.name&&String(l.name).trim())||p.name||"";
     return {n:i+1, pid:l.productId, lid:l.lid||"", stk:l.stk||null, code:p.code||"", name:nm, unit:p.unit||"", okei:UNITS[p.unit]||"", country:cty, nameT:(t12&&COUNTRIES[cty])?nm+", страна происхождения — "+COUNTRIES[cty]:"", qty, price:gp, sum, vat, net, priceNet: add ? price : rate? r2(net/qty) : price};
