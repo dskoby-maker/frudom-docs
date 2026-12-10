@@ -2279,7 +2279,13 @@ body.invdrag,body.invdrag *{cursor:grabbing!important;user-select:none!important
 #fd-app .sggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:8px}
 #fd-app .sgprev{height:150px;border:1px dashed var(--line);border-radius:10px;display:grid;place-items:center;margin-bottom:8px;background:repeating-conic-gradient(#f4f1ec 0 25%,#fff 0 50%) 0 0/16px 16px}
 #fd-app .sgprev img{max-width:90%;max-height:130px}
-#fd-app .bar .pvsign{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;padding:0 8px;cursor:pointer;white-space:nowrap}#fd-app .modal .bar>*{flex:none}#fd-app .modal .bar>b{flex:1 1 260px;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#fd-app .bar .pvsign{width:auto;min-height:36px;margin:0;line-height:1.2}@media(max-width:700px){#fd-app .modal .bar>b{flex-basis:100%}}#fd-app .bar .pvsign input[type=checkbox]{width:16px;height:16px;min-width:16px;min-height:0;flex:none;margin:0;padding:0;box-shadow:none;accent-color:var(--accent)}
+#fd-app .bar .pvsign{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;padding:0 8px;cursor:pointer;white-space:nowrap}#fd-app .modal .bar>*{flex:none}
+#pv-edit{gap:6px}#pv-edit[hidden]{display:none}#pv-edit svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pvedn{margin:10px auto 0;max-width:1100px;width:calc(100% - 24px);padding:9px 14px;border-radius:10px;background:#FFF6DD;color:#5B4A1E;font-size:13px;line-height:1.4;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;box-sizing:border-box}
+.pvedn[hidden]{display:none}.pvedn b{font-weight:600}
+.pvedr{all:unset;cursor:pointer;color:#6B3E5C;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#pv-pages.pvedit .sheet{outline:2px dashed rgba(107,62,92,.6);outline-offset:3px;cursor:text}
+#pv-pages.pvedit .sheet :is(td,th):hover{background:rgba(255,215,110,.28)}#fd-app .modal .bar>b{flex:1 1 260px;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#fd-app .bar .pvsign{width:auto;min-height:36px;margin:0;line-height:1.2}@media(max-width:700px){#fd-app .modal .bar>b{flex-basis:100%}}#fd-app .bar .pvsign input[type=checkbox]{width:16px;height:16px;min-width:16px;min-height:0;flex:none;margin:0;padding:0;box-shadow:none;accent-color:var(--accent)}
 #fd-app .signopt{margin:8px 0 2px}
 /* «Сформировать»: главное — «Сохранить в журнал», печать рядом, остальное мелкой строкой */
 #fd-app .dmk{gap:10px}
@@ -4977,8 +4983,9 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
 </main>
 
 <div class="modal" id="pv" hidden>
-  <div class="bar"><b id="pv-title"></b><button class="btn" id="pv-xml" hidden>Скачать XML для ЕИС</button><button class="btn" id="pv-eis-setup" hidden>Настроить ЕИС</button><label class="pvsign" id="pv-signw" hidden><input type="checkbox" id="pv-sign"> С печатью и подписью</label><label class="pvsign" id="pv-scanw" hidden title="Только в скачанном PDF: лёгкий наклон, серый фон и шум, как у скана"><input type="checkbox" id="pv-scan"> Вид скана (PDF)</label><button class="btn pri" id="pv-pdf">Скачать PDF</button><button class="btn" id="pv-print">Печать</button><button class="btn" id="pv-close">Закрыть</button></div>
+  <div class="bar"><b id="pv-title"></b><button class="btn" id="pv-xml" hidden>Скачать XML для ЕИС</button><button class="btn" id="pv-eis-setup" hidden>Настроить ЕИС</button><label class="pvsign" id="pv-signw" hidden><input type="checkbox" id="pv-sign"> С печатью и подписью</label><label class="pvsign" id="pv-scanw" hidden title="Только в скачанном PDF: лёгкий наклон, серый фон и шум, как у скана"><input type="checkbox" id="pv-scan"> Вид скана (PDF)</label><button class="btn" id="pv-edit" title="Поправить текст вручную перед печатью или скачиванием — в журнал не сохраняется"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Изменить</span></button><button class="btn pri" id="pv-pdf">Скачать PDF</button><button class="btn" id="pv-print">Печать</button><button class="btn" id="pv-close">Закрыть</button></div>
   <div class="warns" id="pv-warn" hidden></div>
+  <div class="pvedn" id="pv-edn" hidden></div>
   <div class="paper" id="pv-pages"></div>
 </div>
 <div id="fd-measure" aria-hidden="true" style="position:absolute;left:-9999px;top:0;width:281mm;visibility:hidden"></div>
@@ -6168,7 +6175,7 @@ function addSig(k){ if(!k||k.sig!==undefined||!D.signOn||!signAllowed()) return 
   return Object.assign({}, k, {sig:{stamp:s.stamp||"", sign:s.sign||"", rot:-12+(h%15), all:(cus(k.dr.customerId)||{}).signs==="3"}}); }
 const wrapSig = f => (k,P) => f(addSig(k),P);
 const KINDS={nakl:{t:"Накладная", f:wrapSig(docNakl), o:"portrait"}, invoice:{t:"Счёт на оплату", f:wrapSig(docInvoice), o:"portrait"}, torg12:{t:"ТОРГ‑12", f:wrapSig(docTorg12), o:"landscape"}, upd:{t:"УПД", f:wrapSig(docUPD), o:"landscape"}};
-function syncSignUI(){ if(cur&&cur.decl){ $("#pv-signw").hidden=$("#pv-scanw").hidden=true; return; } const sid=(cur&&cur.k&&cur.k.dr.supplierId)||D.draft.supplierId, ok=signAllowed();
+function syncSignUI(){ pvEdUi(); if(cur&&cur.decl){ $("#pv-signw").hidden=$("#pv-scanw").hidden=true; return; } const sid=(cur&&cur.k&&cur.k.dr.supplierId)||D.draft.supplierId, ok=signAllowed();
   $("#pv-signw").hidden=!(ok && cur && hasSign(cur.k.dr.supplierId)); $("#pv-sign").checked=!!D.signOn;
   $("#d-signw").hidden=!(ok && hasSign(D.draft.supplierId)); $("#d-sign").checked=!!D.signOn;
   $("#pv-scanw").hidden=$("#pv-signw").hidden || !D.signOn; $("#pv-scan").checked=!!D.scanLook; $("#d-scanw").hidden=$("#d-signw").hidden || !D.signOn; $("#d-scan").checked=!!D.scanLook; }
@@ -6188,6 +6195,33 @@ function scanify(cv){
   g.putImageData(d,0,0);
   return o.toDataURL("image/jpeg",0.8); }
 let cur=null;
+/* «Изменить» в окне просмотра: правка текста прямо на листе перед печатью / PDF.
+   Только для этого окна — в журнал, документ, XML и другие окна не попадает. */
+const PVED={on:false, dirty:false, signOk:0};
+function pvEdSheets(){ return [...document.querySelectorAll("#pv-pages .sheet")]; }
+function pvEdSync(stop){ if(!cur || cur.decl || !PVED.on) return; const sh=pvEdSheets();
+  sh.forEach((x,i)=>{ x.removeAttribute("contenteditable"); x.removeAttribute("spellcheck"); if(PVED.dirty && i<cur.pages.length) cur.pages[i]=x.innerHTML; if(!stop){ x.setAttribute("contenteditable","true"); x.setAttribute("spellcheck","false"); } });
+  if(stop){ PVED.on=false; pvEdUi(); } }
+function pvEdReset(){ PVED.on=false; PVED.dirty=false; PVED.signOk=0; pvEdUi(); }
+function pvEdUi(){ const b=$("#pv-edit"), n=$("#pv-edn"); if(!b) return;
+  const hide=!cur || !!cur.decl || !!cur.aks; b.hidden=hide;
+  b.classList.toggle("pri", PVED.on); b.setAttribute("aria-pressed", PVED.on?"true":"false");
+  b.querySelector("span").textContent=PVED.on?"Готово":"Изменить";
+  $("#pv-pages").classList.toggle("pvedit", PVED.on);
+  if(hide || (!PVED.on && !PVED.dirty)){ n.hidden=true; n.innerHTML=""; return; }
+  n.hidden=false;
+  n.innerHTML=PVED.on
+    ? '<b>Правка вручную.</b> Нажмите на текст в листе и исправьте. Изменения — только для этой печати и PDF, в журнале документ останется прежним.'+(PVED.dirty?' <button type="button" class="pvedr" data-pvedr>Вернуть как было</button>':'')
+    : '<b>Лист изменён вручную</b> — только для этой печати и PDF, в журнале документ прежний. <button type="button" class="pvedr" data-pvedr>Вернуть как было</button>'; }
+function pvEdRedraw(){ if(!cur) return; const c=cur; PVED.dirty=false; PVED.on=false;
+  if(c.set) showPreviewSet(c.set, c.title); else showPreview(c.kind, c.k); toast("info","Вернул как было","Лист снова как в журнале."); }
+$("#pv-edit").onclick=()=>{ if(!cur || cur.decl) return;
+  if(PVED.on){ pvEdSync(true); if(PVED.dirty) toast("ok","Правки на листе готовы","Теперь «Скачать PDF» или «Печать». В журнал не сохраняются."); return; }
+  PVED.on=true; pvEdSheets().forEach(x=>{ x.setAttribute("contenteditable","true"); x.setAttribute("spellcheck","false"); }); pvEdUi(); };
+$("#pv-pages").addEventListener("input", ()=>{ if(PVED.on && !PVED.dirty){ PVED.dirty=true; pvEdUi(); } });
+$("#pv-pages").addEventListener("paste", e=>{ if(!PVED.on) return; e.preventDefault(); const t=(e.clipboardData&&e.clipboardData.getData("text/plain"))||""; document.execCommand("insertText", false, t); });
+document.addEventListener("keydown", e=>{ if(PVED.on && e.key==="Escape" && !$("#pv").hidden){ e.preventDefault(); e.stopPropagation(); pvEdSync(true); } }, true);
+$("#pv-edn").addEventListener("click", e=>{ if(e.target.closest("[data-pvedr]")) pvEdRedraw(); });
 function showPreview(kind, k){
   const K=KINDS[kind], w=warnings(k);
   $("#pv-warn").hidden=!w.length; $("#pv-warn").textContent=w.length?"Не заполнено: "+w.join(", ")+". Документ можно распечатать, но эти поля будут пустыми.":"";
@@ -6195,7 +6229,7 @@ function showPreview(kind, k){
   $("#pv-title").textContent=title;
   const pages = K.o==="landscape"&&k.lines.length ? layout(k,K.f) : [].concat(K.f(k));
   $("#pv-pages").innerHTML=pages.map(h=>`<div class="sheet ${K.o}">${h}</div>`).join("");
-  cur={kind, title, pages, o:K.o, k};
+  cur={kind, title, pages, o:K.o, k}; pvEdReset();
   $("#pv-eis-setup").hidden = true; $("#pv-xml").hidden = kind!=="upd";
   $("#pv").hidden=false; document.body.style.overflow="hidden"; fitSheets(); syncSignUI();
 }
@@ -6205,12 +6239,13 @@ function showPreviewSet(items, title){
   $("#pv-warn").hidden=!w.size; $("#pv-warn").textContent=w.size?"Не заполнено: "+[...w].join(", ")+". Документ можно распечатать, но эти поля будут пустыми.":"";
   $("#pv-title").textContent=title;
   $("#pv-pages").innerHTML=all.map(p=>`<div class="sheet ${p.o}">${p.h}</div>`).join("");
-  cur={kind:items[0].kind, title, pages:all.map(p=>p.h), po:all.map(p=>p.o), o:all[0].o, k:items[0].k, set:items};
+  cur={kind:items[0].kind, title, pages:all.map(p=>p.h), po:all.map(p=>p.o), o:all[0].o, k:items[0].k, set:items}; pvEdReset();
   $("#pv-eis-setup").hidden=$("#pv-xml").hidden=true;
   $("#pv").hidden=false; document.body.style.overflow="hidden"; fitSheets(); syncSignUI();
 }
 const setDocs = set => { const m=new Map(); set.forEach(({kind,k})=>{ const id=k.dr.id; if(!m.has(id)) m.set(id,[]); m.get(id).push(kind); }); return m; };
-$("#pv-sign").onchange=e=>{ D.signOn=e.target.checked; saveLocal(); if(cur) { if(cur.aks) cur.aks.redraw(); else if(cur.set) showPreviewSet(cur.set, cur.title); else showPreview(cur.kind, cur.k); } syncSignUI(); };
+$("#pv-sign").onchange=e=>{ if(PVED.dirty && !PVED.signOk){ e.target.checked=!e.target.checked; PVED.signOk=1; toast("warn","Ручные правки пропадут","Печать и подпись ставятся заново — правки в листе сбросятся. Нажмите галочку ещё раз, если согласны, или поставьте печать до правок."); setTimeout(()=>PVED.signOk=0, 6000); return; }
+  D.signOn=e.target.checked; saveLocal(); if(cur) { if(cur.aks) cur.aks.redraw(); else if(cur.set) showPreviewSet(cur.set, cur.title); else showPreview(cur.kind, cur.k); } syncSignUI(); };
 $("#d-sign").onchange=e=>{ D.signOn=e.target.checked; saveLocal(); syncSignUI(); toast("info", D.signOn?"С печатью и подписью":"Без печати и подписи", D.signOn?"Так будут и скачивание, и печать — здесь и в журнале. Снять галочку можно в любой момент.":""); };
 document.querySelectorAll("#fd-app [data-make]").forEach(b=>b.onclick=async()=>{
   const k0=calc(D.draft); if(!k0.lines.length){ $("#d-saved").textContent="Добавьте хотя бы один товар с количеством."; toast("err","Нет товаров в документе","Выберите товар и укажите количество больше нуля — затем нажмите кнопку снова."); return; }
@@ -6343,7 +6378,8 @@ function markDownloaded(id, kinds, silent){
   dirty("journal", j.id); if(curTab==="journal") renderJournal();
 }
 $("#pv-pdf").onclick=async()=>{
-  if(cur&&cur.decl){ cur.decl.pdf($("#pv-pdf")); return; }   /* декларации: PDF собирается из самих файлов */
+  if(cur&&cur.decl){ cur.decl.pdf($("#pv-pdf")); return; }
+  pvEdSync(true);   /* декларации: PDF собирается из самих файлов */
   const btn=$("#pv-pdf"), txt=btn.textContent; btn.disabled=true; btn.textContent="Готовлю PDF…";
   try{ await pdfLibs(); const box=$("#pv-pages"); box.classList.add("snap"); fitSheets(1); const st={};
     if(cur.set){ for(const sh of box.querySelectorAll(".sheet")) await addSheets(st, [sh], sh.classList.contains("landscape")); }
@@ -6400,9 +6436,10 @@ function pdfKSync(){ const a=pdfKGet(), go=$("#d-pdfgo"); if(!go) return;
 document.querySelectorAll("#fd-app [data-pdfk]").forEach(b=>b.onclick=()=>{ const k=b.dataset.pdfk, a=pdfKGet(), on=a.includes(k);
   const nx=on?a.filter(x=>x!==k):a.concat(k); try{ localStorage.setItem("frudom-pdfk", JSON.stringify(PDFK_ALL.filter(x=>nx.includes(x)))); }catch(e){} pdfKSync(); });
 pdfKSync();
-$("#pv-close").onclick=()=>{ $("#pv").hidden=true; document.body.style.overflow=""; if(cur&&cur.decl){ const c=cur; cur=null; c.decl.close(); } else if(cur&&cur.aks){ const o=cur.aks.o; cur=null; if(typeof aksOpenRe==="function") setTimeout(()=>aksOpenRe(o), 60); } };
+$("#pv-close").onclick=()=>{ pvEdReset(); $("#pv").hidden=true; document.body.style.overflow=""; if(cur&&cur.decl){ const c=cur; cur=null; c.decl.close(); } else if(cur&&cur.aks){ const o=cur.aks.o; cur=null; if(typeof aksOpenRe==="function") setTimeout(()=>aksOpenRe(o), 60); } };
 $("#pv-print").onclick=()=>{
   if(cur&&cur.decl){ cur.decl.print(); return; }
+  if(!$("#pv").hidden) pvEdSync(true);
   const css=$("#fd-doc-css").textContent;
   if(curUser()==="Склад" && cur && cur.k && cur.k.dr){ const M=cur.set?setDocs(cur.set):new Map([[cur.k.dr.id,[cur.kind]]]);
     M.forEach((kinds,id)=>{ const j=D.journal.find(x=>x.id===id); if(!j||!j.snap) return; const m=j.snap.meta=j.snap.meta||{}; m.pr=new Date().toISOString(); m.prn=(+m.prn||0)+1; m.prk=[...new Set([...(m.prk||[]), ...kinds])];
