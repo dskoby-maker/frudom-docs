@@ -1032,11 +1032,30 @@ const OZS_ST={DATA_FILLING:"Заполняется", READY_TO_SUPPLY:"Готов
   ACCEPTANCE_AT_STORAGE_WAREHOUSE:"Приёмка на складе", REPORTS_CONFIRMATION_AWAITING:"Согласование акта", REPORT_REJECTED:"Спор по акту", COMPLETED:"Завершена",
   REJECTED_AT_SUPPLY_WAREHOUSE:"Отказано в приёмке", CANCELLED:"Отменена", OVERDUE:"Просрочена"};
 const OZS_END=["COMPLETED","CANCELLED","REJECTED_AT_SUPPLY_WAREHOUSE","OVERDUE"], OZS_ACT=["ACCEPTANCE_AT_STORAGE_WAREHOUSE","REPORTS_CONFIRMATION_AWAITING","REPORT_REJECTED","COMPLETED"];
-const OZS=(()=>{ let s=null; try{ s=JSON.parse(localStorage.getItem("frudom-oz-sup")||"null"); }catch(e){} return Object.assign({at:0, orders:[], f:"all", open:{}}, s||{}, {busy:"", err:"", warn:""}); })();
+const OZS=(()=>{ let s=null; try{ s=JSON.parse(localStorage.getItem("frudom-oz-sup")||"null"); }catch(e){} return Object.assign({at:0, orders:[], f:"all", open:{}}, s||{}, {busy:"", err:"", warn:"", p:{k:"m", m:todayISO().slice(0,7)}}); })();
+/* период «Поставок» (10.12.2026, просьба Даниила): после загрузки страницы — текущий месяц; состав и акты Озон отдаёт только по поставкам периода — меньше запросов */
+const OZS_PK=[["m","Месяц"],["3m","3 месяца"],["y","Год"],["all","Всё время"],["c","Свои даты"]];
+function ozsMsk(x){ const d=new Date(x); return isNaN(d)?"":new Date(d.getTime()+3*36e5).toISOString().slice(0,10); }
+function ozsDay(o){ return ozsMsk((o.slot&&o.slot.from)||o.created)||ozsMsk(o.created); }
+function ozsRng(){ const P=OZS.p, t=todayISO(), last=m=>{ const [y,mm]=m.split("-").map(Number); return new Date(Date.UTC(y,mm,0)).toISOString().slice(0,10); };
+  if(P.k==="m") return [P.m+"-01", last(P.m)];
+  if(P.k==="3m"){ const [y,m]=t.split("-").map(Number); return [new Date(Date.UTC(y,m-3,1)).toISOString().slice(0,10), last(t.slice(0,7))]; }
+  if(P.k==="y") return [t.slice(0,4)+"-01-01", t.slice(0,4)+"-12-31"];
+  if(P.k==="c") return [P.a||"0000-01-01", P.b||"9999-12-31"];
+  return null; }
+function ozsIn(o){ const r=ozsRng(); if(!r) return true; const d=ozsDay(o); return !d||(d>=r[0]&&d<=r[1]); }
+function ozsPerLab(){ const P=OZS.p, f=x=>x.split("-").reverse().join(".");
+  return P.k==="m"?OZ_MN[+P.m.slice(5,7)-1]+" "+P.m.slice(0,4):P.k==="3m"?"последние 3 месяца":P.k==="y"?todayISO().slice(0,4)+" год":P.k==="all"?"всё время":(P.a?"с "+f(P.a):"")+(P.b?" по "+f(P.b):"")||"свои даты"; }
+function ozsNeed(O){ const B=[], A=[]; O.filter(ozsIn).forEach(o=>o.sup.forEach(s=>{ if(!s.items&&s.bundle) B.push(s); if(!s.act&&OZS_ACT.includes(s.state)) A.push(s); })); return {B, A}; }
 function ozSupSave(){ try{ localStorage.setItem("frudom-oz-sup", JSON.stringify({at:OZS.at, orders:OZS.orders, f:OZS.f})); }catch(e){} }
-async function ozSupMany(path, bodies){ const out=[]; for(let i=0;i<bodies.length;i+=20){ let R=[];
-    try{ R=await ozmApi(path, null, {bodies:bodies.slice(i,i+20), all:true}); }catch(e){ if(!OZS.warn) OZS.warn=e.message||String(e); }
-    for(let k=0;k<Math.min(20, bodies.length-i);k++){ const r=R[k]; if(r&&r.code===200) out.push(r.body||{}); else { out.push(null); if(r&&!OZS.warn) OZS.warn=ozmErrTxt(r, path); } } }
+async function ozSupMany(path, bodies){ const out=bodies.map(()=>null), N=10; let todo=bodies.map((b,i)=>i);
+  for(let round=0; round<3 && todo.length; round++){ const again=[];
+    if(round){ const msg=OZS.busy; for(let w=20; w>0; w--){ OZS.busy="Озон просит подождать — продолжу через "+w+" с…"; ozSupPaint(); await new Promise(r=>setTimeout(r,1000)); } OZS.busy=msg; ozSupPaint(); }
+    for(let i=0;i<todo.length;i+=N){ const part=todo.slice(i,i+N); let R=[];
+      try{ R=await ozmApi(path, null, {bodies:part.map(k=>bodies[k]), all:true}); }catch(e){ if(round===2&&!OZS.warn) OZS.warn=e.message||String(e); again.push(...part); continue; }
+      part.forEach((k,j)=>{ const r=R[j]; if(r&&r.code===200) out[k]=r.body||{}; else if(r&&r.code===429) again.push(k); else if(r&&!OZS.warn) OZS.warn=ozmErrTxt(r, path); }); }
+    todo=again; }
+  if(todo.length&&!OZS.warn) OZS.warn="Слишком много запросов — Озон просит подождать минуту. Нажмите «Обновить» чуть позже.";
   return out; }
 async function ozSupLoad(){ if(OZS.busy) return; OZS.busy="Загружаю заявки на поставку…"; OZS.err=""; OZS.warn=""; ozSupPaint();
   try{
@@ -1050,20 +1069,26 @@ async function ozSupLoad(){ if(OZS.busy) return; OZS.busy="Загружаю за
       slot:(o.timeslot&&o.timeslot.timeslot)||{}, drop:(o.dropoff_warehouse||{}).name||"",
       sup:(o.supplies||[]).map(s=>{ const id=String(s.supply_id||""), p=old[id]||{}; return {id, state:s.state||o.state||"", wh:(s.storage_warehouse||{}).name||"", bundle:s.bundle_id||"",
         items:p.bundle===(s.bundle_id||"")?p.items||null:null, act:p.act&&p.act.fin?p.act:null, actAt:p.actAt||"", actOk:p.actOk}; })}));
-    const needB=[]; O.forEach(o=>o.sup.forEach(s=>{ if(!s.items&&s.bundle) needB.push(s); }));
+    OZS.orders=O; await ozSupFill(O);
+    OZS.at=Date.now(); ozSupSave();
+  }catch(e){ OZS.err=e.message||String(e); }
+  OZS.busy=""; ozSupPaint(); }
+async function ozSupFill(O){ const N=ozsNeed(O), needB=N.B;
     if(needB.length){ OZS.busy="Загружаю состав поставок…"; ozSupPaint();
       (await ozSupMany("/v1/supply-order/bundle", needB.map(s=>({bundle_ids:[s.bundle], limit:100, last_id:"", sort_field:"SKU", is_asc:true})))).forEach((r,i)=>{ if(r) needB[i].items=(r.items||[]).map(x=>({sku:String(x.sku||""), art:x.offer_id||x.contractor_item_code||"", name:x.name||"", q:+x.quantity||0})); }); }
-    const needA=[]; O.forEach(o=>o.sup.forEach(s=>{ if(!s.act&&OZS_ACT.includes(s.state)) needA.push(s); }));
+    const needA=N.A;
     if(needA.length){ OZS.busy="Загружаю акты приёмки…"; ozSupPaint();
       (await ozSupMany("/v1/supply-order/act/product/get", needA.map(s=>({supply_id:+s.id})))).forEach((r,i)=>{ if(!r) return; const s=needA[i], it={};
         (r.supply_acts||[]).forEach(a=>(a.items||[]).forEach(x=>{ const si=x.sku_info||{}, k=String(si.sku||""); const e=it[k]=it[k]||{sku:k, art:si.offer_id||"", name:si.name||"", d:0, f:0};
           e.d=Math.max(e.d, +x.declared_quantity||0); e.f=Math.max(e.f, +x.fact_quantity||0); }));
         s.act={items:it, def:(r.skus_defects||[]).map(d=>({sku:String(d.sku||""), why:(d.defect_reasons||[]).join(", ")})), unid:(r.supply_acts||[]).reduce((m,a)=>Math.max(m, +a.unidentified_quantity||0), 0), n:(r.supply_acts||[]).length, fin:s.state==="COMPLETED"&&(r.supply_acts||[]).length>0}; }); }
-    const needS=O.filter(o=>o.sup.some(s=>s.act&&s.act.n&&!s.actAt));
+    const needS=O.filter(o=>ozsIn(o)&&o.sup.some(s=>s.act&&s.act.n&&!s.actAt));
     if(needS.length) (await ozSupMany("/v1/supply-order/act/summary/get", needS.map(o=>({order_id:+o.id})))).forEach((r,i)=>{ if(!r) return; const o=needS[i];
-      (r.supplies_acts||[]).forEach(sa=>{ const s=o.sup.find(x=>x.id===String(sa.supply_id)); if(!s) return; const ds=(sa.supply_acts||[]).map(a=>a.created_date).filter(Boolean).sort(); if(ds.length) s.actAt=ds[0]; s.actOk=!!sa.is_agreement_completed; }); });
-    OZS.orders=O; OZS.at=Date.now(); ozSupSave();
-  }catch(e){ OZS.err=e.message||String(e); }
+      (r.supplies_acts||[]).forEach(sa=>{ const s=o.sup.find(x=>x.id===String(sa.supply_id)); if(!s) return; const ds=(sa.supply_acts||[]).map(a=>a.created_date).filter(Boolean).sort(); if(ds.length) s.actAt=ds[0]; s.actOk=!!sa.is_agreement_completed; }); }); }
+/* сменили период — догрузить состав и акты только недостающих поставок этого периода */
+async function ozSupMore(){ if(OZS.busy||!(OZ.keys||[]).length) return; const N=ozsNeed(OZS.orders||[]); if(!N.B.length&&!N.A.length) return;
+  OZS.busy="Загружаю поставки за "+ozsPerLab()+"…"; OZS.warn=""; ozSupPaint();
+  try{ await ozSupFill(OZS.orders); ozSupSave(); }catch(e){ OZS.err=e.message||String(e); }
   OZS.busy=""; ozSupPaint(); }
 function ozSupAuto(){ if((OZ.keys||[]).length && !OZS.busy && !OZS.err && Date.now()-(OZS.at||0)>30*60e3) ozSupLoad(); }
 function ozSupPaint(){ const b=$("#ozsup"); if(b) b.innerHTML=ozSupHtml((OZ.keys||[]).length>0); }
@@ -1090,20 +1115,29 @@ function ozsCard(o){ const R=ozsRows(o), st=o.state, open=!!OZS.open[o.id], whs=
       <p class="ozsn">Поставк${o.sup.length>1?"и":"а"} ${o.sup.map(s=>"№ "+esc(s.id)).join(", ")}${o.stAt?" · статус изменён "+ozsDt(o.stAt, true):""}</p></div>`:""}</div>`; }
 function ozSupHtml(hasKey){
   if(!hasKey) return `<div class="pvempty"><b>Нужен ключ Озона</b><span>Поставки приходят из Озона по API — подключите ключ в «⋯» → «Подключить Озон API».</span></div>`;
-  const O=(OZS.orders||[]).slice().sort((a,b)=>String((b.slot&&b.slot.from)||b.created).localeCompare(String((a.slot&&a.slot.from)||a.created))), now=Date.now();
+  const all=OZS.orders||[], O=all.filter(ozsIn).sort((a,b)=>String((b.slot&&b.slot.from)||b.created).localeCompare(String((a.slot&&a.slot.from)||a.created))), now=Date.now();
   const info=O.map(o=>({o, R:ozsRows(o)})), act=info.filter(x=>!OZS_END.includes(x.o.state)), diff=info.filter(x=>x.R.f!=null&&x.R.f!==x.R.d), done=info.filter(x=>x.o.state==="COMPLETED");
   const F={all:info, act, diff, done}[OZS.f]||info, short=diff.reduce((s,x)=>s+Math.min(0,x.R.f-x.R.d),0);
   const tile=(f, cap, v, sub)=>`<div class="oztile${OZS.f===f?" on":""}" data-ozsupf="${f}" role="button" tabindex="0"><small>${cap}</small><b>${v}</b><span>${sub}</span></div>`;
+  const P=OZS.p, cur=P.k==="m"&&P.m===todayISO().slice(0,7);
+  const per=`<div class="ozsper"><div class="ozseg" role="group" aria-label="Период">${ozChips(OZS_PK, P.k, "ozsupk")}</div>
+    ${P.k==="m"?`<div class="ozmn"><button type="button" class="btn sm ghost" data-ozsupm="-1" aria-label="Предыдущий месяц">‹</button><b>${ozsPerLab()}</b><button type="button" class="btn sm ghost" data-ozsupm="1" aria-label="Следующий месяц"${cur?" disabled":""}>›</button></div>`
+    :P.k==="c"?`<div class="ozsdt"><label>с <input type="date" id="ozs-a" value="${esc(P.a||"")}"></label><label>по <input type="date" id="ozs-b" value="${esc(P.b||"")}"></label></div>`
+    :`<b class="ozsplab">${esc(ozsPerLab())}</b>`}</div>`;
   return `<div class="ozsuph"><p class="ozprf">Поставки на склады Озона (FBO): когда привезти, сколько заявили и сколько Озон принял по акту.</p>
     <span class="ozsupr">${OZS.busy?`<span class="spin"></span> ${esc(OZS.busy)}`:OZS.at?"обновлено "+ozsDt(new Date(OZS.at).toISOString(), true):""}<button type="button" class="btn sm" data-ozsupr${OZS.busy?" disabled":""}>Обновить</button></span></div>
   ${OZS.err?`<div class="ozwarn">Не получилось загрузить поставки: ${esc(OZS.err)}</div>`:""}${OZS.warn?`<div class="ozwarn">Часть данных Озон не отдал: ${esc(OZS.warn)}</div>`:""}
-  ${O.length?`<div class="oztiles ozst4">${tile("all","Все заявки",info.length,"последние "+info.length)}${tile("act","Едут и на приёмке",act.length,act.length?"ещё не завершены":"нет")}${tile("diff","Расхождения",diff.length,diff.length?(short?"недостача "+(-short)+" шт":"есть излишки"):"всё сходится")}${tile("done","Завершены",done.length,"акт подписан")}</div>
+  ${per}
+  ${O.length?`<div class="oztiles ozst4">${tile("all","Все заявки",info.length,OZS.p.k==="c"?"за выбранные даты":OZS.p.k==="all"?"за всё время":"за "+ozsPerLab())}${tile("act","Едут и на приёмке",act.length,act.length?"ещё не завершены":"нет")}${tile("diff","Расхождения",diff.length,diff.length?(short?"недостача "+(-short)+" шт":"есть излишки"):"всё сходится")}${tile("done","Завершены",done.length,"акт подписан")}</div>
   <div class="ozsps-l">${F.length?F.map(x=>ozsCard(x.o)).join(""):`<p class="ozprn">Таких поставок нет.</p>`}</div>`
-  :OZS.busy?"":`<div class="pvempty"><b>Поставок пока нет</b><span>${OZS.at?"Озон не вернул ни одной заявки на поставку.":"Нажмите «Обновить»."}</span></div>`}`; }
+  :OZS.busy?"":`<div class="pvempty"><b>${all.length?"За "+esc(ozsPerLab())+" поставок нет":"Поставок пока нет"}</b><span>${all.length?"Выберите другой период — всего заявок: "+all.length+".":OZS.at?"Озон не вернул ни одной заявки на поставку.":"Нажмите «Обновить»."}</span></div>`}`; }
 function ozSupPage(hasKey){ return `<div id="ozsup">${ozSupHtml(hasKey)}</div>`; }
 function ozSupClick(t){
   if(t.closest("[data-ozsupr]")){ OZS.err=""; ozSupLoad(); return true; }
+  const k=t.closest("[data-ozsupk]"); if(k){ const v=k.dataset.ozsupk; OZS.p=v==="m"?{k:"m", m:todayISO().slice(0,7)}:v==="c"?{k:"c", a:(ozsRng()||[])[0]||"", b:(ozsRng()||[])[1]||""}:{k:v}; if(OZS.p.k==="c"&&OZS.p.a.startsWith("0000")) OZS.p.a=""; if(OZS.p.k==="c"&&OZS.p.b.startsWith("9999")) OZS.p.b=""; ozSupPaint(); ozSupMore(); return true; }
+  const mm=t.closest("[data-ozsupm]"); if(mm){ const [y,m]=OZS.p.m.split("-").map(Number); OZS.p={k:"m", m:new Date(Date.UTC(y,m-1+(+mm.dataset.ozsupm),1)).toISOString().slice(0,7)}; ozSupPaint(); ozSupMore(); return true; }
   const f=t.closest("[data-ozsupf]"); if(f){ OZS.f=OZS.f===f.dataset.ozsupf?"all":f.dataset.ozsupf; ozSupSave(); ozSupPaint(); return true; }
   const o=t.closest("[data-ozsupo]"); if(o){ if(t.closest(".ozsv-d")) return true; const id=o.dataset.ozsupo; OZS.open[id]=!OZS.open[id]; ozSupPaint(); return true; }
   return false; }
+document.addEventListener("change", e=>{ const t=e.target; if(!t||(t.id!=="ozs-a"&&t.id!=="ozs-b")) return; let a=$("#ozs-a").value, b=$("#ozs-b").value; if(a&&b&&a>b){ if(t.id==="ozs-a") b=a; else a=b; } OZS.p={k:"c", a, b}; ozSupPaint(); ozSupMore(); });
 document.addEventListener("keydown", e=>{ const t=e.target; if((e.key==="Enter"||e.key===" ")&&t&&t.matches&&t.matches("#oz [data-ozsupo],#oz [data-ozsupf]")){ e.preventDefault(); ozSupClick(t); const n=document.querySelector(`#oz [data-ozsupo="${t.dataset.ozsupo}"]`); if(n) n.focus(); } });

@@ -32,7 +32,19 @@ async def main():
         box=pg.locator('#fd-dcard [data-ozks]').first
         await box.locator('.ozkc').fill('123456'); await box.locator('.ozkk').fill('aaaa-bbbb-cccc-dddd-eeee-ffff'); await box.locator('[data-ozkey="save"]').click(); await pg.wait_for_timeout(2500)
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+        ev("__ozCalls=[]; 1")
         await pg.click('#oz [data-ozv2="sup"]'); await pg.wait_for_timeout(3000)
+        # 10.12.2026: по умолчанию — текущий месяц; поставка за ноябрь не видна, её состав и акт не запрашиваются
+        cur=datetime.date.today().strftime('%Y-%m')
+        if cur!='2026-11':
+            e=await pg.inner_text('#oz #ozsup')
+            ok('поставок нет' in e and 'всего заявок: 1' in e, 'текущий месяц — пусто, подсказка про другой период')
+            cl=[c['path'] for c in evj("__ozCalls||[]")]
+            ok('/v1/supply-order/bundle' not in cl and '/v1/supply-order/get' not in cl or '/v1/supply-order/bundle' not in cl, f'вне периода состав не грузится {cl}')
+            ev("__ozCalls=[]; 1")
+            await pg.click('#oz [data-ozsupk="all"]'); await pg.wait_for_timeout(2500)
+            cl=[c['path'] for c in evj("__ozCalls||[]")]
+            ok('/v1/supply-order/bundle' in cl, f'«Всё время» — догружает состав {cl}')
         card=pg.locator('#oz .ozsv[data-ozsupo="501"]')
         ok(await card.count()==1, 'заявка № 2000123 в списке')
         t=await card.inner_text()
@@ -52,6 +64,16 @@ async def main():
         ev("__ozCalls=[]; 1"); await pg.click('#oz [data-ozsupr]'); await pg.wait_for_timeout(2500)
         cl=[c['path'] for c in evj("__ozCalls||[]")]
         ok('/v1/supply-order/act/product/get' not in cl and '/v1/supply-order/bundle' not in cl, f'повтор — без состава и акта {cl}')
+        await pg.click('#oz [data-ozsupk="m"]'); await pg.wait_for_timeout(300)
+        n=await pg.locator('#oz .ozsv').count()
+        while n==0 and 'Ноябрь 2026' not in await pg.inner_text('#oz .ozsper'):
+            await pg.click('#oz [data-ozsupm="-1"]'); await pg.wait_for_timeout(300); n=await pg.locator('#oz .ozsv').count()
+        ok(n==1, '‹ месяц › — ноябрь показывает заявку')
+        await pg.click('#oz [data-ozsupk="c"]'); await pg.wait_for_timeout(300)
+        await pg.fill('#ozs-a','2026-11-15'); await pg.fill('#ozs-b','2026-11-30'); await pg.dispatch_event('#ozs-b','change'); await pg.wait_for_timeout(300)
+        ok(await pg.locator('#oz .ozsv').count()==0, 'свои даты 15–30.11 — заявки от 14.11 нет')
+        await pg.fill('#ozs-a','2026-11-01'); await pg.dispatch_event('#ozs-a','change'); await pg.wait_for_timeout(300)
+        ok(await pg.locator('#oz .ozsv').count()==1, 'свои даты 01–30.11 — заявка есть')
         if ph:
             sw=await pg.evaluate("[document.documentElement.scrollWidth, innerWidth]"); ok(sw[0]<=sw[1], f'без прокрутки вбок {sw}')
         if os.environ.get('DBG'): print(await pg.evaluate("""(()=>{const e=document.querySelector('#oz .ozsq'); if(!e) return 'closed'; return [e,e.parentElement,e.firstElementChild,e.children[1]].map(x=>[x.className, getComputedStyle(x).display, getComputedStyle(x).gridTemplateColumns, x.getBoundingClientRect().width])})()"""))
