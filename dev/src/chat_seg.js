@@ -422,10 +422,56 @@ function acEl(){ let b=document.getElementById("ac-pan"); if(b) return;
 #ac-pan.intab #ac-list .achello{order:0}#ac-pan.intab #ac-list .acchk{order:1;margin-top:-6px}
 @media (max-width:640px){#ac-pan.intab{border-radius:18px;height:auto}#ac-pan.intab .ach0{padding:10px 10px 10px 12px;flex-wrap:wrap;gap:8px;row-gap:4px}#ac-pan.intab .acav{display:none}#ac-pan.intab .ach0 b{order:3;flex:1 1 100%;font-size:0}#ac-pan.intab .ach0 b small{font-size:11.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ac-pan.intab .acmode{order:1}#ac-pan.intab .acnew{order:2;margin-left:auto;width:38px;height:38px;padding:0;justify-content:center;background:#f3eef1}#ac-pan.intab .acnew span{display:none}#ac-pan.intab .acmode button{min-width:72px;padding:6px 10px}#ac-pan.intab #ac-list{padding:18px 12px 12px}#ac-pan.intab #ac-list .am{max-width:92%;font-size:15px}#ac-pan.intab #ac-list .achello .acht{font-size:20px}#ac-pan.intab form{padding:8px 10px 10px}}
 @media (prefers-reduced-motion:reduce){#ac-pan.intab.acin,#ac-list .am.nw,#ac-pan.intab #ac-list .acsug button,#ac-pan.intab #ac-list .achello .achi{animation:none}#ac-pan .acmode i{transition:none}}
+/* вкладка «Помощник» — мягкий пастельный вид (10.12.2026) */
+#ac-pan .acemb{display:none}
+#ac-pan.intab{--fi:#101011;--fm:#8c8c93;--fl:#e8e8ec;--fb:#183df5;--fd:#151517;background:#f7f5f7;-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid var(--fl);box-shadow:0 15px 30px rgba(0,0,0,.06);color:var(--fi);overflow:hidden;letter-spacing:-.01em}
+#ac-pan.intab::before{content:"";position:absolute;left:50%;bottom:-95%;width:130%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 50% 50%,#ffdaa9 0,#ffe479 34%,#ffb5a9 55%,rgba(255,181,169,0) 70%);opacity:.42;pointer-events:none;z-index:0}
+#ac-pan.intab>*{position:relative;z-index:1}
+#ac-pan.intab .acav{display:none}
+#ac-pan.intab .acemb{display:flex;align-items:flex-end;gap:3px;width:38px;height:38px;flex:none;padding:8px 7px;box-sizing:border-box;border-radius:12px;background:#fff;border:1px solid var(--fl)}
+#ac-pan.intab .acemb i{flex:1;border-radius:3px;background:var(--fi);height:40%}
+#ac-pan.intab .acemb i:nth-child(2){height:70%}#ac-pan.intab .acemb i:nth-child(3){height:100%;background:var(--fb)}
+#ac-pan.intab .ach0{padding:18px 24px;border-bottom:1px solid var(--fl)}
+#ac-pan.intab .ach0 b{font-size:24px;font-weight:600;letter-spacing:-.6px;line-height:1.1}
+#ac-pan.intab .ach0 b{min-width:0}#ac-pan.intab .ach0 b small{display:block;box-sizing:border-box;width:fit-content;max-width:100%;margin-top:7px;padding:4px 11px 4px 9px;border-radius:40px;background:#dcd8fc;color:#10101d;font-size:12px;font-weight:500;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ac-pan.intab .ach0 b small::before{content:"";display:inline-block;vertical-align:1px;margin-right:7px;width:7px;height:7px;border-radius:50%;background:var(--fb)}
+#ac-pan.intab .acmode{background:#ecebef;border-radius:40px;padding:4px}
+#ac-pan.intab .acmode i{top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:40px;box-shadow:0 4px 12px rgba(16,16,29,.1)}
+#ac-pan.intab .acmode button{border-radius:40px;padding:7px 14px;color:var(--fm)}#ac-pan.intab .acmode button.on{color:var(--fi)}
+#ac-pan.intab .acnew{height:44px;padding:0 16px 0 14px;border:1px solid var(--fl);background:#fff;border-radius:40px;color:var(--fi);font-weight:500;transition:background .2s,transform .15s}
+#ac-pan.intab .acnew:hover{background:#f2f1f4}#ac-pan.intab .acnew:active{transform:scale(.96)}
+#ac-pan.intab #ac-list .achello .achi{display:none}
+#ac-pan.intab #ac-list .achello .acemb.big{display:flex;align-items:flex-end;gap:5px;width:64px;height:64px;padding:14px 12px;box-sizing:border-box;border-radius:20px;background:#fff;box-shadow:0 15px 30px rgba(0,0,0,.08);margin-bottom:18px;animation:acmin .5s cubic-bezier(.2,.8,.2,1) both}
+#ac-pan.intab #ac-list .achello .acemb.big i{flex:1;border-radius:4px;background:var(--fi);height:40%}
+#ac-pan.intab #ac-list .achello .acemb.big i:nth-child(2){height:70%}#ac-pan.intab #ac-list .achello .acemb.big i:nth-child(3){height:100%;background:var(--fb)}
+#ac-pan.intab #ac-list .achello .acht{font-size:40px;font-weight:700;letter-spacing:-1.4px;line-height:1.05;color:var(--fi);margin-bottom:10px}
+#ac-pan.intab #ac-list .achello p{color:var(--fm);font-size:15px;line-height:1.5}
+#ac-pan.intab #ac-list .acsug{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:min(100%,680px);margin-top:24px;counter-reset:acs}
+#ac-pan.intab #ac-list .acsug button{counter-increment:acs;display:flex;align-items:center;gap:12px;min-height:66px;padding:14px 16px;border:0;border-radius:24px;background:#dcd8fc;color:var(--fi);font-size:14.5px;font-weight:500;line-height:1.3;text-align:left;box-shadow:0 15px 30px rgba(0,0,0,.05);transition:transform .2s,box-shadow .2s}
+#ac-pan.intab #ac-list .acsug button::before{content:counter(acs,decimal-leading-zero);display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:12px;background:rgba(255,255,255,.62);font-size:12.5px;font-weight:600;color:var(--fi)}
+#ac-pan.intab #ac-list .acsug button:nth-child(5n+2){background:#9cd4ff}#ac-pan.intab #ac-list .acsug button:nth-child(5n+3){background:#ffdaa9}#ac-pan.intab #ac-list .acsug button:nth-child(5n+4){background:#ffe479}#ac-pan.intab #ac-list .acsug button:nth-child(5n+5){background:#ffb5a9}#ac-pan.intab #ac-list .acsug button:nth-child(6n){background:#d3d7fc}
+#ac-pan.intab #ac-list .acsug button:hover{transform:translateY(-2px);box-shadow:0 20px 38px rgba(16,16,29,.14)}
+#ac-pan.intab #ac-list .acchk{border:0;background:var(--fd);color:#fff;border-radius:40px;min-height:46px;padding:0 22px;font-weight:500;transition:background .2s,transform .15s}
+#ac-pan.intab #ac-list .acchk:hover{background:#303035}#ac-pan.intab #ac-list .acchk:active{transform:scale(.97)}
+#ac-pan.intab #ac-list .am{border-radius:24px;padding:13px 18px}
+#ac-pan.intab #ac-list .am.u{background:var(--fd);color:#fff;border-bottom-right-radius:8px}
+#ac-pan.intab #ac-list .am.a{background:#fff;border:1px solid var(--fl);border-bottom-left-radius:8px;box-shadow:0 15px 30px rgba(0,0,0,.05)}
+#ac-pan.intab #ac-list .am.a.err{background:#fff3f1;border-color:#ffb5a9}
+#ac-pan.intab #ac-list .acl{background:#dcd8fc;color:#10101d;border-radius:40px;padding:1px 9px}#ac-pan.intab #ac-list .acl.c{background:#d3ecff}
+#ac-pan.intab #ac-list th{color:var(--fm)}#ac-pan.intab #ac-list th,#ac-pan.intab #ac-list td{border-bottom-color:var(--fl)}
+#ac-pan.intab #ac-list .acstep{color:var(--fm)}#ac-pan.intab #ac-list .acstep i{border-color:#dcd8fc;border-top-color:var(--fb)}
+#ac-pan.intab #ac-list .acrm{border-radius:24px;background:#fff6d6;border-color:#ffe479}
+#ac-pan.intab .acfs span{background:#dcd8fc;color:#10101d;border-radius:40px}
+#ac-pan.intab #ac-in{border:1px solid var(--fl);border-radius:24px;padding:12px 18px;box-shadow:0 15px 30px rgba(0,0,0,.06)}
+#ac-pan.intab #ac-in:focus{border-color:#c9c4f5;box-shadow:0 0 0 4px rgba(24,61,245,.08),0 15px 30px rgba(0,0,0,.06)}
+#ac-pan.intab #ac-att{border:1px solid var(--fl);background:#fff;border-radius:50%;color:var(--fi)}
+#ac-pan.intab #ac-go{border-radius:50%;background:var(--fd);font-size:18px}#ac-pan.intab #ac-go:not(:disabled):hover{background:#303035}
+@media (max-width:640px){#ac-pan.intab .ach0{padding:10px 10px 10px 12px}#ac-pan.intab .ach0 b{font-size:0;letter-spacing:0}#ac-pan.intab .acemb{display:none}#ac-pan.intab .acnew{width:44px;height:44px;padding:0;border-radius:50%;background:#fff}#ac-pan.intab .ach0 b small{margin:0;padding:3px 10px 3px 8px;font-size:11.5px}#ac-pan.intab #ac-list .achello .acht{font-size:30px;letter-spacing:-1px}#ac-pan.intab #ac-list .acsug{grid-template-columns:1fr;gap:10px}#ac-pan.intab #ac-list .acsug button{min-height:58px;padding:10px 14px}#ac-pan.intab #ac-list .achello .acemb.big{width:54px;height:54px;padding:12px 10px;margin-bottom:14px}}
+@media (prefers-reduced-motion:reduce){#ac-pan.intab #ac-list .achello .acemb.big{animation:none}#ac-pan.intab #ac-list .acsug button,#ac-pan.intab .acnew{transition:none}}
 @media print{#ac-pan{display:none!important}}`;
   document.head.appendChild(st);
   const p=document.createElement("section"); p.id="ac-pan"; p.hidden=true; p.setAttribute("aria-label","Помощник");
-  p.innerHTML=`<div class="ach0"><span class="acav" aria-hidden="true">${AC_IC}</span><b>Помощник<small id="ac-use">Claude · отвечает по данным сайта</small></b><div class="acmode" data-acmode role="group" aria-label="Режим помощника"><i aria-hidden="true"></i><button type="button" data-acm="smart">Умный</button><button type="button" data-acm="fast">Быстрый</button></div><button type="button" class="acnew" data-acnew title="Новый разговор"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Новый разговор</span></button><button type="button" class="acx" data-acx aria-label="Закрыть">×</button></div>
+  p.innerHTML=`<div class="ach0"><span class="acav" aria-hidden="true">${AC_IC}</span><span class="acemb" aria-hidden="true"><i></i><i></i><i></i></span><b>Помощник<small id="ac-use">Claude · отвечает по данным сайта</small></b><div class="acmode" data-acmode role="group" aria-label="Режим помощника"><i aria-hidden="true"></i><button type="button" data-acm="smart">Умный</button><button type="button" data-acm="fast">Быстрый</button></div><button type="button" class="acnew" data-acnew title="Новый разговор"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Новый разговор</span></button><button type="button" class="acx" data-acx aria-label="Закрыть">×</button></div>
     <div id="ac-list"></div><div class="acfs" id="ac-fs"></div><form id="ac-f"><button type="button" id="ac-att" aria-label="Приложить файл" title="Приложить файл: заявку, накладную, фото, Excel, Word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg></button><input type="file" id="ac-fin" multiple hidden><textarea id="ac-in" rows="1" placeholder="Спросите: куда уходила картошка 12 числа?" autocomplete="off"></textarea><button id="ac-go" type="submit" aria-label="Отправить">➤</button></form>`;
   document.body.appendChild(p);
   const inp=p.querySelector("#ac-in"), grow=()=>{ inp.style.height="auto"; inp.style.height=Math.min(140,inp.scrollHeight)+"px"; };
@@ -453,10 +499,10 @@ function acShow(on){ acEl(); AC.open=!!on; const p=document.getElementById("ac-p
 function acDraw(down){ const box=document.getElementById("ac-list"); if(!box) return;
   const due=acDue(); let h = due.length ? `<div class="acrm"><b>Напоминания</b>${due.map(x=>`<div><span>${esc(x.t)}${x.d<todayISO()?` <small>(${esc(fd(x.d))})</small>`:""}</span><button type="button" data-acrm="${esc(x.id)}">Готово</button></div>`).join("")}</div>` : "";
   if(!AC.view.length) h += `<button type="button" class="acchk" data-acchk>Что я забыл и где могут быть ошибки? — проверить</button>`;
-  h += AC.view.length ? "" : `<div class="achello"><span class="achi" aria-hidden="true">${AC_IC}</span><b class="acht">Чем помочь?</b><p>Я знаю весь сайт: накладные, цены, оплаты, закупку, расходы, склад, почту и кто что делал. Могу прочитать письмо с вложением, поискать в интернете и объяснить любую кнопку. Спросите своими словами — например:</p><div class="acsug">${AC_SUG.map((s,i)=>`<button type="button" data-acsug style="--d:${i*30}ms">${esc(s)}</button>`).join("")}</div></div>`;
+  h += AC.view.length ? "" : `<div class="achello"><span class="achi" aria-hidden="true">${AC_IC}</span><span class="acemb big" aria-hidden="true"><i></i><i></i><i></i></span><b class="acht">Чем помочь?</b><p>Я знаю весь сайт: накладные, цены, оплаты, закупку, расходы, склад, почту и кто что делал. Могу прочитать письмо с вложением, поискать в интернете и объяснить любую кнопку. Спросите своими словами — например:</p><div class="acsug">${AC_SUG.map((s,i)=>`<button type="button" data-acsug style="--d:${i*30}ms">${esc(s)}</button>`).join("")}</div></div>`;
   const seen=AC.seen||0; h += AC.view.map((m,i)=>{ const nw=i>=seen?" nw":""; return m.r==="u" ? `<div class="am u${nw}">${(m.f||[]).map(n=>`<span class="acfn">📎 ${esc(n)}</span>`).join("")}${esc(m.t)}</div>` : `<div class="am a${m.err?" err":""}${nw}">${acMd(m.t)}</div>`; }).join(""); AC.seen=AC.view.length;
   if(AC.busy) h += `<div class="acstep"><i></i>${esc(AC.step||"Думаю…")}</div>`;
-  box.innerHTML=h; const go=document.getElementById("ac-go"); if(go) go.disabled=AC.busy; if(down!==false) box.scrollTop=box.scrollHeight; }
+  box.innerHTML=h; const go=document.getElementById("ac-go"); if(go) go.disabled=AC.busy; if(!AC.view.length && !AC.busy) box.scrollTop=0; else if(down!==false) box.scrollTop=box.scrollHeight; }
 /* расход на Claude — в шапке окна */
 function acModeDraw(){ const b=document.querySelector("#ac-pan [data-acmode]"); if(!b) return; const m=acMode(); b.classList.toggle("fast", m==='fast');
   b.querySelectorAll("[data-acm]").forEach(x=>{ const on=x.dataset.acm===m; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on?"true":"false"); x.title=AC_MODES[x.dataset.acm].t; }); }
