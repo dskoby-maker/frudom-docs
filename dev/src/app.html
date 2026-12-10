@@ -2655,6 +2655,20 @@ body.invdrag,body.invdrag *{cursor:grabbing!important;user-select:none!important
 @media(prefers-reduced-motion:reduce){#fd-app .calqw,#fd-app .dt.calqfl{animation:none}}
 #fd-app .calnd{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:#FFF4E0;color:#7a4a00;font-size:13px;box-shadow:inset 0 0 0 1px rgba(194,122,14,.3);transition:background .15s,transform .15s}
 #fd-app .calnd svg{width:15px;height:15px}#fd-app .calnd b{font-weight:700}#fd-app .calnd i{font-style:normal;opacity:.6}#fd-app .calnd:hover{background:#FFEBC4}#fd-app .calnd:focus-visible{outline:2px solid var(--warn)}
+#fd-app .jnd{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 10px;padding:10px 14px 10px 10px;border-radius:16px;background:var(--surface,#fff);box-shadow:inset 0 0 0 1px rgba(194,122,14,.28),0 1px 2px rgba(60,40,20,.04);transition:box-shadow .2s,transform .2s,background .2s;animation:jndIn .35s ease both}
+#fd-app .jnd[hidden]{display:none}
+#fd-app .jnd:hover{box-shadow:inset 0 0 0 1px rgba(194,122,14,.5),0 6px 18px -10px rgba(120,74,0,.35);transform:translateY(-1px)}#fd-app .jnd:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+#fd-app .jnd-i{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#FFF4E0;color:#a5620a}#fd-app .jnd-i svg{width:18px;height:18px}
+#fd-app .jnd-t{display:flex;flex-direction:column;gap:1px;min-width:0;flex:none}#fd-app .jnd-t b{font-size:14px;font-weight:650;color:var(--ink)}#fd-app .jnd-t small{font-size:12.5px;color:var(--muted,#8a8580)}#fd-app .jnd-t em{font-style:normal;color:#b3261e;font-weight:600}
+#fd-app .jnd-l{display:flex;gap:6px;flex:1;min-width:0;overflow:hidden;justify-content:flex-end;mask-image:linear-gradient(90deg,#000 88%,transparent)}
+#fd-app .jnd-c{flex:none;display:inline-block;max-width:240px;overflow:hidden;text-overflow:ellipsis;padding:4px 10px;border-radius:999px;background:#F6F2EE;font-size:12.5px;color:#5b5550;white-space:nowrap}#fd-app .jnd-c b{margin-right:6px}#fd-app .jnd-c b{font-weight:700;color:var(--ink)}
+#fd-app .jnd-c.old{background:#FDECE8;color:#9b2a1e}#fd-app .jnd-c.old b{color:#9b2a1e}#fd-app .jnd-c.now{background:#FFF4E0;color:#7a4a00}#fd-app .jnd-c.more{color:#8a8580}
+#fd-app .jnd-n{flex:none;min-width:26px;height:26px;padding:0 7px;border-radius:999px;display:grid;place-items:center;background:#C27A0E;color:#fff;font-size:13px;font-weight:700;box-sizing:border-box}
+#fd-app .jnd-a{flex:none;font-style:normal;font-size:20px;line-height:1;color:#b9a68e;transition:transform .2s}#fd-app .jnd:hover .jnd-a{transform:translateX(3px)}
+#fd-app .jnd.late{box-shadow:inset 0 0 0 1px rgba(179,38,30,.28)}#fd-app .jnd.late .jnd-i{background:#FDE8E4;color:#b3261e}#fd-app .jnd.late .jnd-n{background:#C0392B}
+@keyframes jndIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(max-width:700px){#fd-app .jnd{flex-wrap:wrap;gap:8px 10px;padding:10px 12px}#fd-app .jnd-t{flex:1}#fd-app .jnd-l{order:5;flex-basis:100%;justify-content:flex-start;overflow-x:auto;mask-image:none;scrollbar-width:none}#fd-app .jnd-l::-webkit-scrollbar{display:none}}
+@media(prefers-reduced-motion:reduce){#fd-app .jnd{animation:none;transition:none}}
 #fd-app .calnd.late{background:#FDE8E4;color:#9b2a1e;box-shadow:inset 0 0 0 1px rgba(179,38,30,.28)}#fd-app .calnd.late:hover{background:#FBD9D2}
 #fd-app .dt.nodoc{box-shadow:inset 3px 0 0 #E0A43A}
 #fd-app .dtsrc{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:6px 0 2px;padding:4px 10px 4px 8px;border-radius:999px;font-size:12.5px;color:var(--accent);background:rgba(106,44,78,.06);box-shadow:inset 0 0 0 1px rgba(106,44,78,.16);max-width:100%;transition:background .15s}
@@ -4644,7 +4658,7 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
         <label class="f jq">Поиск<input id="jr-q" placeholder="номер, адрес, товар…"></label><button type="button" class="jfm" id="jr-more" aria-expanded="false" title="Поставщик, заказчик, склад, ЕИС / ПП, порядок"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Фильтры</span><em id="jr-moren" hidden></em></button>
         <label class="f jso">Порядок<select id="jr-sort"><option value="cr_d">Сначала новые (по созданию)</option><option value="cr_a">Сначала старые (по созданию)</option><option value="dt_d">Дата документа: новые сверху</option><option value="dt_a">Дата документа: старые сверху</option><option value="nm_d">Номер: по убыванию</option><option value="nm_a">Номер: по возрастанию</option><option value="sm_d">Сумма: больше сверху</option><option value="sm_a">Сумма: меньше сверху</option><option value="cu_a">Заказчик: А–Я</option></select></label>
       </div>
-      <div class="row jsum"><span id="jr-sum" class="muted"></span><span class="muted" id="jr-msg" style="color:var(--accent)"></span><span style="flex:1"></span><button type="button" class="btn sm jimpf jglf" id="jr-gl" aria-pressed="false" hidden title="Накладные, которые больше дня не отправлены в ЕИС / на Портал поставщиков"><i aria-hidden="true"></i><span class="jgll">Не отправлено в ЕИС/ПП</span><span class="jgls">ЕИС/ПП</span><em id="jr-gln"></em></button><button type="button" class="btn sm jimpf jduef" id="jr-due" aria-pressed="false" hidden title="Показать только накладные, которые ждут оплату"><i aria-hidden="true"></i><span class="jdl">Ждут оплаты</span><span class="jds">Ждут</span><em id="jr-duen"></em></button><button type="button" class="btn sm jimpf jcmf" id="jr-cm" aria-pressed="false" hidden title="Показать только документы с комментарием"><b class="jcmfi" aria-hidden="true"></b><span class="jcmfl">С комментарием</span><span class="jcmfs">Комментарии</span><em id="jr-cmn"></em></button><button type="button" class="btn sm jimpf" id="jr-imp" aria-pressed="false" hidden title="Показать только документы с важным комментарием"><i aria-hidden="true"></i><span>Важные</span><em id="jr-impn"></em></button><button class="btn sm jtoday" id="jr-today" title="Плавно прокрутить к документам на сегодня"><span>Сегодня</span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button class="btn ghost sm" id="jr-reset">Сбросить фильтры</button><button class="btn ghost sm" id="jr-refresh" title="Загрузить свежие данные из таблицы"><svg class="jrfi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span class="jrft">Обновить</span></button></div>
+      <div class="row jsum"><span id="jr-sum" class="muted"></span><span class="muted" id="jr-msg" style="color:var(--accent)"></span><span style="flex:1"></span><button type="button" class="btn sm jimpf jglf" id="jr-gl" aria-pressed="false" hidden title="Накладные, которые больше дня не отправлены в ЕИС / на Портал поставщиков"><i aria-hidden="true"></i><span class="jgll">Не отправлено в ЕИС/ПП</span><span class="jgls">ЕИС/ПП</span><em id="jr-gln"></em></button><button type="button" class="btn sm jimpf jduef" id="jr-due" aria-pressed="false" hidden title="Показать только накладные, которые ждут оплату"><i aria-hidden="true"></i><span class="jdl">Ждут оплаты</span><span class="jds">Ждут</span><em id="jr-duen"></em></button><button type="button" class="btn sm jimpf jcmf" id="jr-cm" aria-pressed="false" hidden title="Показать только документы с комментарием"><b class="jcmfi" aria-hidden="true"></b><span class="jcmfl">С комментарием</span><span class="jcmfs">Комментарии</span><em id="jr-cmn"></em></button><button type="button" class="btn sm jimpf" id="jr-imp" aria-pressed="false" hidden title="Показать только документы с важным комментарием"><i aria-hidden="true"></i><span>Важные</span><em id="jr-impn"></em></button><button class="btn sm jtoday" id="jr-today" title="Плавно прокрутить к документам на сегодня"><span>Сегодня</span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button class="btn ghost sm" id="jr-reset">Сбросить фильтры</button><button class="btn ghost sm" id="jr-refresh" title="Загрузить свежие данные из таблицы"><svg class="jrfi" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span class="jrft">Обновить</span></button></div><button type="button" class="jnd" id="jr-nd" hidden></button>
       <div class="tbl"><table class="stack jt" data-full="2,5"><thead id="jr-head"><tr><th data-js="dt">Дата</th><th data-js="nm">№</th><th data-js="cu">Заказчик и точка</th><th class="num" data-js="sm">Сумма</th><th class="acts"></th></tr></thead><tbody id="jr-body"></tbody></table></div>
       <p class="muted" style="font-size:12px">Документ открывается ровно в том виде, в каком был создан. Нажмите на название заказчика — откроется карточка документа или комплекта. «Комплект» — документы одной заявки: стрелка справа показывает каждый документ, карандаш открывает комплект на правку во вкладке «Заявка», корзина убирает комплект в архив.</p>
     </div>
@@ -7407,29 +7421,37 @@ function dtMakeDocs(x, back){ const dr0=D.draft, keepUnsaved = dr0 && !D.journal
       if(x.addr){ const bl=branches(cus(x.customerId)), b=bl.find(b=>addrs(liveCus({customerId:x.customerId, branchId:b.id})).some(a=>a===x.addr||shipSim(a,x.addr)>=0.6));
         if(b && b.id!==dr.branchId){ dr.branchId=b.id; renderBranch(); } dr.ship=x.addr; renderShip(); }
       syncNum(); saveLocal(); toast("info","Документы по задаче на "+fd(x.date), "Заказчик, дата и точка — как в задаче. Добавьте товары и сохраните: задача сама отметится «Документы сделаны»."); };
-    if(back) tabBackFrom("Календарь", open); else open(); };
+    if(back) tabBackFrom(curTab==="journal"?"Журнал":"Календарь", open); else open(); };
   if(keepUnsaved){ toast("warn","В «Новом документе» есть несохранённый документ","Если открыть документ по задаче, он заменится. Сначала сохраните его или нажмите «Всё равно открыть».",{action:{label:"Всё равно открыть", fn:go}}); return; }
   go(); }
 /* окно «Без документов»: все такие поставки, старые сверху; день → календарь, «Сделать документы ›» → новый документ */
-function dtNoDocsCard(){ const c=CAL(), L=dtNoDocs(c.cus), today=todayISO();
-  CARD_RE=()=>dtNoDocsCard();
+function dtNoDocsCard(cid0){ const c=CAL(), cid=cid0===undefined?c.cus:cid0, L=dtNoDocs(cid), today=todayISO(), fromJ=curTab==="journal";
+  CARD_RE=()=>dtNoDocsCard(cid0);
   const by={}; L.forEach(x=>{ (by[x.date]=by[x.date]||[]).push(x); });
   const row=x=>{ const cu=x.customerId?cus(x.customerId):null, pt=cu&&cu.id&&x.addr?stLabel(x.addr, cu.address):"", t=fmtPlain(x.text||"").split("\n").filter(Boolean)[0]||"";
     return `<div class="ndr" data-dt="${esc(x.id)}"><button type="button" class="ndr-m" data-dtdgo="${esc(x.date)}" title="Открыть этот день в календаре"><b>${esc(cu&&cu.id?cusNm(cu.id):"Без заказчика")}${pt?` <span>· ${esc(pt)}</span>`:""}</b><small>${esc(t.slice(0,90))}${t.length>90?"…":""}</small></button>
       <span class="ndr-a"><button type="button" class="btn sm pri" data-dtdmk>Сделать ›</button><button type="button" class="btn ghost sm" data-dtdok>Уже сделаны</button></span></div>`; };
   const late=L.filter(x=>x.date<today).length;
-  openCard(`<div class="dc-head"><div><div class="dc-kicker">Календарь · поставки</div><h3>Без документов: ${L.length}</h3><div class="dc-sub">${c.cus?esc(cusNm(c.cus))+" · ":""}${late?`<b class="ndr-late">${late} — день поставки уже прошёл</b>`:"все — на сегодня и позже"}</div></div><button class="dc-x" data-dc="close" aria-label="Закрыть">×</button></div>
+  openCard(`<div class="dc-head"><div><div class="dc-kicker">${fromJ?"Журнал":"Календарь"} · поставки</div><h3>Без документов: ${L.length}</h3><div class="dc-sub">${cid?esc(cusNm(cid))+" · ":""}${late?`<b class="ndr-late">${late} — день поставки уже прошёл</b>`:"все — на сегодня и позже"}</div></div><button class="dc-x" data-dc="close" aria-label="Закрыть">×</button></div>
     ${L.length?Object.keys(by).sort().map(d=>`<div class="ndd${d<today?" late":""}"><div class="ndd-h">${esc(fd(d))}${d===today?" · сегодня":d<today?" · "+Math.round((new Date(today)-new Date(d))/864e5)+" дн. назад":""}<i>${by[d].length}</i></div>${by[d].map(row).join("")}</div>`).join("")
       :`<p class="muted">Все поставки с документами.</p>`}`, true, ()=>{});
   const dc=$("#fd-dcard"); dc.addEventListener("click", dtDocsClick); }
+/* «Без документов» в журнале (10.12.2026, просьба Даниила): те же поставки, что кнопка в календаре; учитывает фильтр заказчика журнала */
+function jNdSync(){ const b=$("#jr-nd"); if(!b) return; let L=[]; try{ dtDocsSync(); L=dtNoDocs(JF().cus||""); }catch(e){}
+  const today=todayISO(), late=L.filter(x=>x.date<today).length; b.hidden=!L.length; b.classList.toggle("late", !!late); if(!L.length){ b.innerHTML=""; return; }
+  const by={}; L.forEach(x=>{ (by[x.date]=by[x.date]||[]).push(x); }); const ds=Object.keys(by).sort();
+  const chip=d=>{ const cs=[...new Set(by[d].map(x=>x.customerId?cusNm(x.customerId):"Без заказчика"))];
+    return `<span class="jnd-c${d<today?" old":d===today?" now":""}"><b>${d===today?"сегодня":d.slice(8,10)+"."+d.slice(5,7)}</b>${esc(cs[0])}${cs.length>1?" +"+(cs.length-1):by[d].length>1?" ×"+by[d].length:""}</span>`; };
+  b.innerHTML=`<span class="jnd-i">${IDOC}</span><span class="jnd-t"><b>Нужно сделать документы</b><small>${L.length} ${plural(L.length,["поставка","поставки","поставок"])}${late?` · <em>${late} уже отвезли</em>`:""}</small></span><span class="jnd-l">${ds.slice(0,3).map(chip).join("")}${ds.length>3?`<span class="jnd-c more">+${ds.length-3}</span>`:""}</span><span class="jnd-n">${L.length}</span><i class="jnd-a" aria-hidden="true">›</i>`;
+  b.title="Поставки, по которым ещё не сделаны документы — нажмите, чтобы увидеть, куда и на какую дату"; }
 /* общие нажатия: задача в календаре и окно «Без документов» */
 function dtDocsClick(e){ const row=e.target.closest("[data-dt]"), x=row && DTS().find(t=>t.id===row.dataset.dt);
   if(e.target.closest("[data-dtsrc]") && x){ e.preventDefault(); e.stopPropagation(); dtSrcOpen(x); return true; }
   const inCard=!!e.target.closest("#fd-dcard");
   if(e.target.closest("[data-dtdmk]") && x){ e.preventDefault(); e.stopPropagation(); if(inCard){ const d=$("#fd-dcard"); if(d && d.open) d.close(); } dtMakeDocs(x, true); return true; }
   if(e.target.closest("[data-dtdok]") && x){ e.preventDefault(); e.stopPropagation(); const L=dtDocsFor(x); dtDocsSet(x, DTD_OK, L.map(j=>j.id), false); saveLocal(); logEv("Задача на день","Документы отмечены сделанными ("+fd(x.date)+"): "+fmtPlain(x.text).slice(0,80));
-    toast("ok","Отмечено: документы сделаны","",{action:{label:"Отменить", fn:()=>{ dtDocsSet(x, DTD_NEED, [], false); saveLocal(); renderCalendar(); if(inCard) dtNoDocsCard(); }}});
-    renderCalendar(); if(inCard) dtNoDocsCard(); return true; }
+    toast("ok","Отмечено: документы сделаны","",{action:{label:"Отменить", fn:()=>{ dtDocsSet(x, DTD_NEED, [], false); saveLocal(); renderCalendar(); jNdSync(); if(inCard && CARD_RE) CARD_RE(); }}});
+    renderCalendar(); jNdSync(); if(inCard && CARD_RE) CARD_RE(); return true; }
   if(e.target.closest("[data-dtdno]") && x){ e.preventDefault(); e.stopPropagation(); if(docLimited()) return true;
     const prev={docs:x.docs, docsAt:x.docsAt, docsBy:x.docsBy, docsRef:x.docsRef}, R=dtRefs(x), nums=R.map(id=>(D.journal.find(j=>j.id===id)||{}).number).filter(Boolean);
     dtDocsSet(x, DTD_NEED, [], false, [...new Set(dtNoRefs(x).concat(R))]); saveLocal();
@@ -7437,7 +7459,8 @@ function dtDocsClick(e){ const row=e.target.closest("[data-dt]"), x=row && DTS()
     toast("ok","Снова: нужно сделать документы", nums.length?"№ "+nums.join(", ")+" больше не относится к этой задаче.":"",{action:{label:"Отменить", fn:()=>{ Object.assign(x, prev); dirty("daytasks", x.id); saveLocal(); renderCalendar(); }}});
     renderCalendar(); return true; }
   const jb=e.target.closest("[data-dtdj]"); if(jb){ e.preventDefault(); e.stopPropagation(); const j=D.journal.find(z=>z.id===jb.dataset.dtdj); if(j) docCard(j); return true; }
-  const g=e.target.closest("[data-dtdgo]"); if(g){ const c=CAL(); c.sel=g.dataset.dtdgo; c.ym=c.sel.slice(0,7); saveLocal(); const d=$("#fd-dcard"); if(d && d.open) d.close(); renderCalendar();
+  const g=e.target.closest("[data-dtdgo]"); if(g){ const c=CAL(); c.sel=g.dataset.dtdgo; c.ym=c.sel.slice(0,7); saveLocal(); const d=$("#fd-dcard"); if(d && d.open) d.close();
+    if(curTab!=="calendar") tabBackFrom(curTab==="journal"?"Журнал":"Назад", ()=>showTab("calendar")); else renderCalendar();
     const t=$("#dt-box"); if(t) setTimeout(()=>t.scrollIntoView({behavior:"smooth", block:"start"}), 80); return true; }
   return false; }
 /* авто‑задачи из накладных: на каждую точку дня одна задача «Отвезти товар на … общий вес … кг».
@@ -7493,6 +7516,7 @@ $("#dt-box").addEventListener("change",e=>{ if(e.target.id==="dt-docs"){ DRf().d
   const f=e.target.closest("[data-phfile]"); if(!f) return; const row=e.target.closest("[data-dt]"), files=[...f.files]; f.value="";
   if(files.length) phAdd(row ? row.dataset.dt : DRf().id, files); });
 $("#cal-nodoc").addEventListener("click",()=>dtNoDocsCard());
+$("#jr-nd").addEventListener("click",()=>dtNoDocsCard(JF().cus||""));
 $("#dt-box").addEventListener("click",e=>{
   if(dtDocsClick(e)) return;
   const ph=e.target.closest(".ph[data-ph]");
@@ -8897,7 +8921,7 @@ function jFit(t){ if(!t||innerWidth<=700) { if(t){ t.classList.remove("jw"); t._
   if(!(was && t._jfon && cw<=t._jfon+24 && t._jfn===n)){ t.classList.remove("jw"); if(t.scrollWidth>cw+1){ t.classList.add("jw"); t._jfon=cw; } }
   t._jfw=w.clientWidth; t._jfn=n; }
 function jFitAll(){ document.querySelectorAll("#fd-app table.jt").forEach(t=>{ jFit(t); if(window.ResizeObserver){ if(!JFIT.ro) JFIT.ro=new ResizeObserver(es=>es.forEach(e=>{ const t=e.target.matches("table")?e.target:e.target.querySelector(":scope>table.jt"); if(t && !t._jfz){ t._jfz=1; requestAnimationFrame(()=>{ t._jfz=0; jFit(t); }); } })); if(!t._jfo){ t._jfo=1; JFIT.ro.observe(t.parentElement); } } }); }
-function renderJournal(){ setTimeout(jfmSync,0); setTimeout(jFitAll,0);
+function renderJournal(){ setTimeout(jfmSync,0); setTimeout(jFitAll,0); setTimeout(jNdSync,0);
   if(me().admin && !pfLoaded && !zkJLoading && online()){ zkJLoading=true; loadProfit(true).then(()=>{ if(curTab==="journal") renderJournal(); }); }   /* значки закупки — по данным прибыли */
   const f=JF();
   $("#jr-per").value=f.per; $("#jr-fromw").hidden=$("#jr-tow").hidden=f.per!=="custom"; $("#jr-from").value=f.from||""; $("#jr-to").value=f.to||"";
