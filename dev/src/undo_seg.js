@@ -154,6 +154,7 @@ function unPut(t,id,j,idx){ const r=unPj(j);
     if(t==="prices") dirtyPrice(c,p); else dirtySpec(c,p); return; }
   const L=D[t]=Array.isArray(D[t])?D[t]:[], i=L.findIndex(x=>x&&x.id===id);
   if(r && t==="journal"){ r.snap=unPj(r.snap); r.sum=+r.sum||0; if(!r.snap) return; }
+  if(r && t==="daytasks" && i>=0 && L[i] && L[i].hist && String(L[i].hist).length>String(r.hist||"").length) r.hist=L[i].hist;   /* «Что изменилось»: отмена не стирает историю правок */
   if(r){ if(i>=0) L[i]=r; else L.splice(idx>=0?Math.min(idx,L.length):L.length, 0, r); } else if(i>=0) L.splice(i,1);
   dirty(t,id,!r); }
 /* отменить (redo=false) или вернуть (redo=true) последний шаг на вкладке */
