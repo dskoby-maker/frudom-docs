@@ -2410,6 +2410,15 @@ body.invdrag,body.invdrag *{cursor:grabbing!important;user-select:none!important
 #fd-app .fmtb b{font-weight:800}#fd-app .fmtb i{font-family:Georgia,serif;font-style:italic;font-weight:600}#fd-app .fmtb svg{width:17px;height:17px}
 #fd-app .fmtb[data-fmt="li"]{margin-left:6px;border-left:1px solid var(--line);border-radius:0 8px 8px 0;width:36px}
 #fd-app .fmtprev{margin:2px 10px 6px;padding:8px 10px;border-radius:10px;background:rgba(106,44,78,.05);border:1px dashed rgba(106,44,78,.2)}#fd-app .fmtprev>small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:2px}
+#fd-app .dt-t details.fmtdt{white-space:normal;margin:4px 0;border:1px solid rgba(106,44,78,.16);border-radius:10px;background:rgba(106,44,78,.03);overflow:hidden}
+#fd-app .dt-t details.fmtdt>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:6px 10px;font-weight:600;user-select:none}
+#fd-app .dt-t details.fmtdt>summary::-webkit-details-marker{display:none}
+#fd-app .dt-t details.fmtdt>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--accent);border-bottom:2px solid var(--accent);transform:rotate(-45deg);transition:transform .2s;flex:none;margin-right:2px}
+#fd-app .dt-t details.fmtdt[open]>summary::before{transform:rotate(45deg)}
+#fd-app .dt-t details.fmtdt>summary>span{flex:1;min-width:0}
+#fd-app .dt-t details.fmtdt>summary>em{font-style:normal;font-weight:500;font-size:12px;color:var(--muted);background:rgba(106,44,78,.07);border-radius:999px;padding:1px 8px}
+#fd-app .dt-t details.fmtdt>summary:hover{background:rgba(106,44,78,.05)}
+#fd-app .dt-t .fmtdb{white-space:pre-wrap;padding:2px 12px 8px 27px}
 #fd-app .dt-t ul.fmtul{margin:2px 0;padding-left:20px;white-space:normal}#fd-app .dt-t ul.fmtul li{margin:1px 0;white-space:pre-wrap}#fd-app .dt-t ul.fmtul li::marker{color:var(--accent)}
 #fd-app textarea.dt-in.scr{scrollbar-width:thin;scrollbar-color:rgba(106,44,78,.45) transparent;padding-right:6px}
 #fd-app textarea.dt-in.scr::-webkit-scrollbar{width:8px}#fd-app textarea.dt-in.scr::-webkit-scrollbar-thumb{background:rgba(106,44,78,.38);border-radius:8px;border:2px solid transparent;background-clip:padding-box}#fd-app textarea.dt-in.scr::-webkit-scrollbar-track{background:transparent}
@@ -7180,24 +7189,38 @@ const dtGrow = t => { if(!t) return; const mx=Math.max(160, Math.min(420, Math.r
 const FMT = [{k:"b",m:"**",t:"Жирный",h:"Ctrl+B",i:"<b>Ж</b>"},{k:"i",m:"*",t:"Курсив",h:"Ctrl+I",i:"<i>К</i>"},{k:"u",m:"__",t:"Подчёркнутый",h:"Ctrl+U",i:"<u>Ч</u>"},{k:"s",m:"~~",t:"Зачёркнутый",h:"",i:"<s>З</s>"}];
 const FMT_BTNS = FMT.map(f=>`<button type="button" class="fmtb" data-fmt="${f.k}" title="${f.t}${f.h?" · "+f.h:""}" aria-label="${f.t}">${f.i}</button>`).join("")
   + `<button type="button" class="fmtb" data-fmt="li" title="Список — точка в начале строки" aria-label="Список"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="7" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="17" r="1.2" fill="currentColor"/><path d="M10 7h10M10 12h10M10 17h10"/></svg></button>`
+  + `<button type="button" class="fmtb" data-fmt="fold" title="Раскрывающийся список — первая строка станет заголовком, остальное свернётся под ним" aria-label="Раскрывающийся список"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l3 3 3-3"/><path d="M13 7.5h7M8 13h12M8 17.5h12"/></svg></button>`
   + `<button type="button" class="fmtb" data-fmt="x" title="Убрать оформление у выделенного" aria-label="Убрать оформление"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5h12M10 5l-3 14M14 5l-1.2 5.5M4 20l16-16"/></svg></button>`;
 const FMT_RE = /\*\*(?=\S)([\s\S]*?\S)\*\*|__(?=\S)([\s\S]*?\S)__|~~(?=\S)([\s\S]*?\S)~~|\*(?=[^\s*])([^*\n]*?[^\s*])\*/g;
-const fmtHas = t => { FMT_RE.lastIndex=0; return FMT_RE.test(String(t||"")); };
+const FOLD_H=/^\s*▸\s?(.*)$/, FOLD_E=/^\s*▴\s*$/;   /* раскрывающийся список (10.12.2026): «▸ Заголовок», строки, «▴» — конец */
+const fmtHas = t => { FMT_RE.lastIndex=0; const v=String(t||""); return FMT_RE.test(v) || /^\s*▸/m.test(v); };
 function fmtInline(t){ return esc(t).replace(FMT_RE, (m,b,u,st,i)=> b!=null?"<b>"+fmtInlineRaw(b)+"</b>" : u!=null?"<u>"+fmtInlineRaw(u)+"</u>" : st!=null?"<s>"+fmtInlineRaw(st)+"</s>" : "<i>"+i+"</i>"); }
 function fmtInlineRaw(h){ return h.replace(FMT_RE, (m,b,u,st,i)=> b!=null?"<b>"+fmtInlineRaw(b)+"</b>" : u!=null?"<u>"+fmtInlineRaw(u)+"</u>" : st!=null?"<s>"+fmtInlineRaw(st)+"</s>" : "<i>"+i+"</i>"); }
 /* текст задачи → HTML: оформление + строки «• …» / «- …» — пунктами списка */
-function fmtHtml(t){ const L=String(t||"").split("\n"); let h="", inL=false;
+function fmtHtml(t){ const L=String(t||"").split("\n"); if(!L.some(l=>FOLD_H.test(l))) return fmtHtml0(L);
+  /* «▸ Заголовок» … до «▴», следующего «▸» или конца — свёрнутый блок */
+  let h="", buf=[], i=0; const out=()=>{ if(buf.length){ h+=fmtHtml0(buf)+"\n"; buf=[]; } };
+  while(i<L.length){ const m=L[i].match(FOLD_H); if(!m){ if(!FOLD_E.test(L[i])) buf.push(L[i]); i++; continue; }
+    out(); const body=[]; i++; while(i<L.length && !FOLD_H.test(L[i]) && !FOLD_E.test(L[i])){ body.push(L[i]); i++; } if(i<L.length && FOLD_E.test(L[i])) i++;
+    while(body.length && !body[body.length-1].trim()) body.pop(); const n=body.filter(x=>x.trim()).length;
+    h+=`<details class="fmtdt"><summary><span>${fmtInline(m[1]||"Список")}</span>${n?`<em>${n}</em>`:""}</summary><div class="fmtdb">${fmtHtml0(body)}</div></details>`; }
+  out(); return h.replace(/\n+$/,""); }
+function fmtHtml0(L){ let h="", inL=false;
   L.forEach((l,i)=>{ const m=l.match(/^\s*(?:[•·]|-(?=\s))\s*(.*)$/);
     if(m){ if(!inL){ h+='<ul class="fmtul">'; inL=true; } h+="<li>"+fmtInline(m[1])+"</li>"; return; }
     if(inL){ h+="</ul>"; inL=false; } h+=fmtInline(l)+(i<L.length-1 && !(L[i+1]||"").match(/^\s*(?:[•·]|-(?=\s))/)?"\n":""); });
   if(inL) h+="</ul>"; return h; }
-const fmtPlain = t => String(t||"").replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g,"$1").replace(/__(?=\S)([\s\S]*?\S)__/g,"$1").replace(/~~(?=\S)([\s\S]*?\S)~~/g,"$1").replace(/\*(?=[^\s*])([^*\n]*?[^\s*])\*/g,"$1");
+const fmtPlain = t => String(t||"").replace(/^\s*▴\s*$\n?/gm,"").replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g,"$1").replace(/__(?=\S)([\s\S]*?\S)__/g,"$1").replace(/~~(?=\S)([\s\S]*?\S)~~/g,"$1").replace(/\*(?=[^\s*])([^*\n]*?[^\s*])\*/g,"$1");
 const fmtPrevHtml = t => `<small>Так увидят все:</small><div class="dt-t">${fmtHtml(t)}</div>`;
 function fmtSync(ta){ const box=ta.closest(".dt-comp"), pv=box&&box.querySelector(".fmtprev"); if(!pv) return; const on=fmtHas(ta.value); pv.hidden=!on; pv.innerHTML=on?fmtPrevHtml(ta.value):""; }
 function fmtApply(ta, k){ if(!ta) return; const v=ta.value; let a=ta.selectionStart, z=ta.selectionEnd;
   if(k==="li"){ const s0=v.lastIndexOf("\n", a-1)+1, e0=v.indexOf("\n", z); const e1=e0<0?v.length:e0, L=v.slice(s0,e1).split("\n");
     const all=L.every(l=>/^\s*•\s?/.test(l)||!l.trim()), N=L.map(l=>all ? l.replace(/^\s*•\s?/,"") : (!l.trim()?l:"• "+l.replace(/^\s*[-·]\s+/,"")));
     const out=N.join("\n"); ta.setRangeText(out, s0, e1, "end"); if(!L.join("").trim() && !all){ ta.setRangeText("• ", s0, s0+out.length, "end"); }
+  } else if(k==="fold"){ const s0=v.lastIndexOf("\n", a-1)+1, e0=v.indexOf("\n", Math.max(a, z-(z>a && v[z-1]==="\n"?1:0))); const e1=e0<0?v.length:e0, blk=v.slice(s0,e1);
+    if(FOLD_H.test(blk.split("\n")[0])){ /* уже список — убрать оформление */ const L=blk.split("\n"); L[0]=L[0].replace(/^\s*▸\s?/,""); const out=L.filter(l=>!FOLD_E.test(l)).join("\n"); ta.setRangeText(out, s0, e1, "end"); }
+    else if(!blk.trim()){ ta.setRangeText("▸ Заголовок\n\n▴", s0, e1, "end"); ta.setSelectionRange(s0+2, s0+11); }
+    else { const L=blk.split("\n"); const out="▸ "+L[0].trim()+(L.length>1?"\n"+L.slice(1).join("\n"):"\n")+"\n▴"; ta.setRangeText(out, s0, e1, "end"); if(L.length<2) ta.setSelectionRange(s0+out.length-2, s0+out.length-2); }
   } else if(k==="x"){ if(a===z){ const s0=v.lastIndexOf("\n", a-1)+1, e0=v.indexOf("\n", a); a=s0; z=e0<0?v.length:e0; } ta.setRangeText(fmtPlain(v.slice(a,z)), a, z, "select");
   } else { const f=FMT.find(x=>x.k===k); if(!f) return; const m=f.m, n=m.length;
     let sel=v.slice(a,z); const tA=sel.match(/^\s*/)[0].length, tZ=sel.match(/\s*$/)[0].length; if(sel.trim()){ a+=tA; z-=tZ; sel=v.slice(a,z); }
@@ -7221,6 +7244,10 @@ document.addEventListener("keydown",e=>{ const ta=e.target; if(e.key!=="Enter" |
   if(/^\s*•\s*$/.test(line) && (v.indexOf("\n",a)<0 ? v.length===a : v.slice(a, v.indexOf("\n",a))==="")) ta.setRangeText("", s0, a, "end"); else ta.setRangeText("\n• ", a, ta.selectionEnd, "end");
   ta.dispatchEvent(new Event("input",{bubbles:true})); }, true);
 document.querySelectorAll('.fmtbar[data-fmtfor]').forEach(x=>{ x.innerHTML=FMT_BTNS; });
+/* раскрытый список остаётся раскрытым после перерисовки задач (до перезагрузки страницы) */
+const FOLDO=new Set(); const foldKey=d=>{ const t=d.closest("[data-dt]"); if(!t||d.closest(".fmtprev")) return ""; return t.dataset.dt+"|"+[...t.querySelectorAll("details.fmtdt")].indexOf(d); };
+document.addEventListener("toggle",e=>{ const d=e.target; if(!d||!d.classList||!d.classList.contains("fmtdt")) return; const k=foldKey(d); if(k){ d.open?FOLDO.add(k):FOLDO.delete(k); } }, true);
+new MutationObserver(ms=>{ if(!FOLDO.size) return; ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType!==1) return; (n.matches&&n.matches("details.fmtdt")?[n]:[...n.querySelectorAll("details.fmtdt")]).forEach(d=>{ if(FOLDO.has(foldKey(d))) d.open=true; }); })); }).observe(document.documentElement,{childList:true,subtree:true});
 function dtKeys(t, onEnter, onEsc){ t.addEventListener("input",()=>dtGrow(t));
   t.addEventListener("keydown",k=>{ if(k.key==="Enter" && !k.shiftKey && !k.isComposing && !dtTouch()){ k.preventDefault(); onEnter(); } else if(k.key==="Escape" && onEsc){ k.preventDefault(); onEsc(); } }); }
 function dtSave(x, ev){ dirty("daytasks", x.id); saveLocal(); if(ev) logEv("Задача на день", String(ev).slice(0,400)); renderCalendar(); }
@@ -7370,7 +7397,7 @@ $("#dt-box").addEventListener("click",e=>{
     const i=DTS().indexOf(x); DTS().splice(i,1); dirty("daytasks",x.id,true); saveLocal(); logEv("Задача на день","Удалена ("+fd(x.date)+"): "+fmtPlain(x.text).slice(0,400)); renderCalendar();
     toast("info","Задача удалена",fmtPlain(x.text),{action:{label:"Вернуть", fn:()=>{ DTS().push(x); dtSave(x,"Возвращена: "+fmtPlain(x.text)); }}}); return; }
   if(e.target.closest("[data-dtpen]")){ if(EDf()) dtEdFinish(true); const y=DTS().find(z=>z.id===row.dataset.dt); if(!y) return; ED={u:curUser(), id:y.id, text:y.text, a:y.text.length, focus:1, date:y.date, cus:y.customerId||"", addr:y.addr||""}; edSave(); drawDayTasks(); return; }
-  if(e.target.closest("[data-dtedit]") && !EDf()){ ED={u:curUser(), id:x.id, text:x.text, a:x.text.length, focus:1}; edSave(); drawDayTasks(); } });
+  if(e.target.closest("[data-dtedit]") && !EDf() && !e.target.closest(".fmtdt")){ ED={u:curUser(), id:x.id, text:x.text, a:x.text.length, focus:1}; edSave(); drawDayTasks(); } });
 
 /* ---------- фото к задачам ---------- */
 const PHC={th:new Map(), full:new Map()}, PHUP=new Map(); let phQ=new Set(), phT=null;

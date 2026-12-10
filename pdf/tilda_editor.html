@@ -1388,7 +1388,7 @@ window.addEventListener('pagehide',savePreferences);
       OCR.res.set(id, lines); return lines;
     })();
     OCR.busy.set(id, job);
-    try { const r = await job; status(r.length ? 'Скан распознан: ' + r.length + ' строк. Нажмите на строку, чтобы изменить её.' : 'На этом скане текст не нашёлся — можно добавить новый, нажав на пустое место.'); return r; }
+    try { const r = await job; status(r.length ? 'Скан распознан: ' + r.length + ' ' + (r.length % 10 === 1 && r.length % 100 !== 11 ? 'строка' : [2,3,4].includes(r.length % 10) && ![12,13,14].includes(r.length % 100) ? 'строки' : 'строк') + '. Нажмите на строку, чтобы изменить её.' : 'На этом скане текст не нашёлся — можно добавить новый, нажав на пустое место.'); return r; }
     catch (e) { status('Не удалось распознать скан: ' + (e.message || e) + '. Проверьте интернет и включите «Текст» ещё раз.'); return []; }
     finally { OCR.busy.delete(id); ocrBadge(); }
   }
