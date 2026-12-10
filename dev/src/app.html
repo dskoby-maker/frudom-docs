@@ -672,6 +672,12 @@ body.lndrag,body.lndrag *{cursor:grabbing!important;user-select:none!important;-
 #fd-app .qckbox{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fdf6e3;border-left:3px solid #e0a43a;font-size:13.5px;line-height:1.45;color:#5f4b1c;display:grid;gap:8px}#fd-app .qckbox[hidden]{display:none}#fd-app .qckbox>div{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}#fd-app .qckbox .btn{font-size:12.5px;padding:4px 10px}#fd-app .qckbox .lk{border:0;background:none;padding:0;font:inherit;color:var(--accent);text-decoration:underline;cursor:pointer}#fd-app .qckbox ul{margin:0;padding-left:18px}#fd-app #o-qck{margin-top:10px}
 #fd-app table.order input.q.qhi{background:#fdf0cc;border-color:#e0a43a;color:#6a4a10;font-weight:600}#fd-app .line .ctrnote .btn{font-size:12.5px;padding:4px 10px}
 #fd-app .line.ocx{background:#FDECEA;box-shadow:inset 3px 0 0 var(--err)}#fd-app .line .ocnote{grid-column:2/-1;font-size:12.5px;line-height:1.4;color:var(--err);margin-top:-2px;display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}#fd-app .line .ocnote b{font-weight:600}#fd-app .line .ocnote .ocb{display:flex;gap:6px;flex-wrap:wrap}#fd-app .line .ocnote .btn{font-size:12.5px;padding:4px 10px}#fd-app #d-ocwarn{margin:0 0 10px;border-color:var(--err);color:var(--err);background:#FDECEA}#fd-app .psm button .psocm{font-style:normal;font-size:11.5px;color:var(--err);font-weight:600;white-space:nowrap}@media (max-width:700px){#fd-app .line .ocnote{grid-column:1/-1}}
+#fd-app .evdf{all:unset;cursor:pointer;display:inline-block;margin-top:4px;font-size:13px;font-weight:600;color:var(--accent);border-bottom:1px dashed currentColor}#fd-app .evdf:hover{opacity:.75}
+#fd-dcard .tdmeta{font-size:13px;color:var(--muted);margin:-4px 0 12px}#fd-dcard .tdmeta .tda{color:#2f7d4f;font-weight:600}#fd-dcard .tdmeta .tdd{color:#b23b3b;font-weight:600}
+#fd-dcard .tdseg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:rgba(0,0,0,.05);margin-bottom:10px}#fd-dcard .tdseg button{all:unset;cursor:pointer;padding:7px 14px;border-radius:9px;font-size:14px;font-weight:500;color:var(--muted)}#fd-dcard .tdseg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#fd-dcard .tdleg{font-size:12.5px;margin-bottom:8px}#fd-dcard .tdtx{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.55;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);max-height:60vh;overflow:auto}
+#fd-dcard ins{text-decoration:none;background:#d9f2e1;color:#14532d;border-radius:4px;padding:0 2px}#fd-dcard del{background:#fbe0e0;color:#8a1f1f;border-radius:4px;padding:0 2px}
+#fd-dcard .tdf{margin-top:12px;display:flex;justify-content:flex-end}
 #fd-app #d-ctrwarn{margin:0 0 10px}#fd-app #d-ctrwarn .btn{margin-top:8px;display:block}
 @media (max-width:640px){
   #fd-app .line{grid-template-columns:24px 1fr 1fr 36px;grid-template-areas:"n p p x" ". q pr pr" ". u s s";background:var(--bg);padding:8px;border-radius:8px}
@@ -7253,10 +7259,10 @@ function dtPtFill(){ const ps=$("#dt-pt"), L=cusAddrs(cus($("#dt-cus").value)), 
   ps.value = L.some(o=>o.a===keep) ? keep : ""; }
 function dtEdFinish(save){ const e=EDf(); if(!e) return; const x=DTS().find(y=>y.id===e.id); ED=null; edSave();
   if(save && x){ const v=e.text.trim(), nd=!isAuto(x)&&e.date&&e.date!==x.date?e.date:"", nc=!isAuto(x)&&e.cus!=null&&e.cus!==x.customerId, na=!isAuto(x)&&e.addr!=null&&e.addr!==(x.addr||""), ndc=!isAuto(x)&&e.docs!=null&&!!e.docs!==!!x.docs;
-    const tch=!!v && v!==x.text; if(tch||nd||nc||na||ndc){ const was=x.date; if(tch) x.text=v; if(nd) x.date=nd; if(nc){ x.customerId=e.cus; x.addr=e.addr||""; } else if(na) x.addr=e.addr;
+    const tch=!!v && v!==x.text; if(tch||nd||nc||na||ndc){ const was=x.date, wasT=x.text; if(tch) x.text=v; const ref=tch?tdHistAdd(x, wasT):""; if(nd) x.date=nd; if(nc){ x.customerId=e.cus; x.addr=e.addr||""; } else if(na) x.addr=e.addr;
       if(ndc) dtDocsSet(x, e.docs?DTD_NEED:"", [], false); if(ndc||nd||nc||na) dtDocsSync();
       if(tch||nd) x.seen="";
-      dtSave(x,"Изменена"+(nd?" (перенесена с "+fd(was)+" на "+fd(nd)+")":"")+": "+fmtPlain(x.text));
+      dtSave(x,"Изменена"+(nd?" (перенесена с "+fd(was)+" на "+fd(nd)+")":"")+": "+fmtPlain(x.text), ref);
       toast("ok", nd?"Задача перенесена на "+fd(nd):"Задача исправлена", (tch||nd)?"Отметки «видел» начнутся заново.":"", nd?{action:{label:"Открыть "+fd(nd), fn:()=>{ const c=CAL(); c.sel=nd; c.ym=nd.slice(0,7); saveLocal(); renderCalendar(); }}}:undefined); return; } }
   renderCalendar(); }
 /* поле задачи: Enter — сохранить, Shift+Enter — новая строка (на телефоне Enter = новая строка, сохраняет кнопка) */
@@ -7330,7 +7336,7 @@ document.addEventListener("toggle",e=>{ const d=e.target; if(!d||!d.classList||!
 new MutationObserver(ms=>{ if(!FOLDO.size) return; ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType!==1) return; (n.matches&&n.matches("details.fmtdt")?[n]:[...n.querySelectorAll("details.fmtdt")]).forEach(d=>{ if(FOLDO.has(foldKey(d))) d.open=true; }); })); }).observe(document.documentElement,{childList:true,subtree:true});
 function dtKeys(t, onEnter, onEsc){ t.addEventListener("input",()=>dtGrow(t));
   t.addEventListener("keydown",k=>{ if(k.key==="Enter" && !k.shiftKey && !k.isComposing && !dtTouch()){ k.preventDefault(); onEnter(); } else if(k.key==="Escape" && onEsc){ k.preventDefault(); onEsc(); } }); }
-function dtSave(x, ev){ dirty("daytasks", x.id); saveLocal(); if(ev) logEv("Задача на день", String(ev).slice(0,400)); renderCalendar(); }
+function dtSave(x, ev, ref){ dirty("daytasks", x.id); saveLocal(); if(ev) logEv("Задача на день", String(ev).slice(0,400), ref); renderCalendar(); }
 /* ---- «Сделать документы»: товар уже отвезли, а накладных ещё нет (11.11.2026, Code.gs ≥ 28: колонки docs/docsAt/docsBy/docsRef листа «Задачи на день»).
    docs: «нужны» → в календаре жёлтая метка дня и счётчик «Без документов: N»; «сделаны» — сайт ставит сам, когда появилась накладная
    того же заказчика на тот же день (и точку), или по кнопке «Сделать документы ›» / «Уже сделаны». Накладную отправили в архив — снова «нужны». ---- */
@@ -8647,10 +8653,52 @@ const evHue = n => { let h=0; for(const c of String(n)) h=(h*31+c.charCodeAt(0))
 function evDay(d){ if(!d) return "Без даты"; const t=new Date(); t.setHours(0,0,0,0); const x=new Date(d); x.setHours(0,0,0,0); const k=Math.round((t-x)/864e5);
   const s=x.toLocaleDateString("ru-RU",{day:"numeric",month:"long"})+(x.getFullYear()!==t.getFullYear()?" "+x.getFullYear():"");
   return k===0?"Сегодня · "+s:k===1?"Вчера · "+s:s[0].toUpperCase()+s.slice(1)+" · "+x.toLocaleDateString("ru-RU",{weekday:"short"}); }
+/* ---------- «Что изменилось в задаче» (10.12.2026, просьба Даниила: в «Событиях» правка задачи видна только началом нового текста) ----------
+   У задачи поле hist (Code.gs ≥ 69, колонка в конце «Задачи на день») = JSON [{t: время, by, o: было, n: стало}], последние 8 правок текста, всего ≤ 30 000 знаков.
+   Событие «Изменена» несёт ссылку docId = "dt:<ID задачи>@<время>" — в «Событиях» под ним «Что изменилось ›» → окно: изменения (добавлено зелёным, убрано красным), «Было» и «Стало» целиком.
+   Отмена (Ctrl+Z) историю не стирает (unPut в undo_seg.js оставляет нынешний hist). */
+const TDH_N=8, TDH_MAX=30000;
+const tdHist = x => { try{ const a=JSON.parse(x&&x.hist||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
+function tdHistAdd(x, was){ const t=Date.now(), L=tdHist(x); L.push({t, by:curUser()||"", o:String(was||""), n:String(x.text||"")});
+  while(L.length>TDH_N) L.shift(); while(L.length>1 && JSON.stringify(L).length>TDH_MAX) L.shift();
+  const last=L[L.length-1]; if(JSON.stringify(L).length>TDH_MAX){ last.o=last.o.slice(0,TDH_MAX/2-200); last.n=last.n.slice(0,TDH_MAX/2-200); last.cut=1; }
+  x.hist=JSON.stringify(L); return "dt:"+x.id+"@"+t.toString(36); }
+/* разбивка на слова с пробелами; разница по словам (LCS), для очень длинных — по строкам */
+function tdTok(s, lines){ return lines ? String(s).split(/(\n)/).filter(x=>x!=="") : String(s).match(/\s+|[^\s]+/g)||[]; }
+function tdDiff(a, b){ let A=tdTok(a), B=tdTok(b); if(A.length*B.length>6e6){ A=tdTok(a,1); B=tdTok(b,1); }
+  let p=0; while(p<A.length&&p<B.length&&A[p]===B[p]) p++; let s=0; while(s<A.length-p&&s<B.length-p&&A[A.length-1-s]===B[B.length-1-s]) s++;
+  const a2=A.slice(p,A.length-s), b2=B.slice(p,B.length-s), n=a2.length, m=b2.length, W=m+1, M=new Uint16Array((n+1)*W);
+  for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) M[i*W+j] = a2[i]===b2[j] ? M[(i+1)*W+j+1]+1 : Math.max(M[(i+1)*W+j], M[i*W+j+1]);
+  const out=[], put=(k,t)=>{ const l=out[out.length-1]; if(l&&l[0]===k) l[1]+=t; else out.push([k,t]); };
+  A.slice(0,p).forEach(t=>put("=",t)); let i=0, j=0;
+  while(i<n&&j<m){ if(a2[i]===b2[j]){ put("=",a2[i]); i++; j++; } else if(M[(i+1)*W+j]>=M[i*W+j+1]){ put("-",a2[i]); i++; } else { put("+",b2[j]); j++; } }
+  while(i<n) put("-",a2[i++]); while(j<m) put("+",b2[j++]); A.slice(A.length-s).forEach(t=>put("=",t));
+  return out; }
+const TDV={v:"d"};
+function tdDiffCard(ref){ const m=String(ref||"").match(/^dt:([^@]+)@([0-9a-z]+)$/); if(!m) return;
+  const x=(D.daytasks||[]).find(y=>y&&y.id===m[1]), t=parseInt(m[2],36), L=tdHist(x);
+  let h=null; L.forEach(e=>{ if(!h || Math.abs(e.t-t)<Math.abs(h.t-t)) h=e; }); if(h && Math.abs(h.t-t)>120000) h=null;
+  const when=new Date(t), whenTxt=when.toLocaleDateString("ru-RU",{day:"numeric",month:"long"})+" в "+String(when.getHours()).padStart(2,"0")+":"+String(when.getMinutes()).padStart(2,"0");
+  if(!x || !h){ toast("info","Старый текст не сохранился", !x ? "Этой задачи уже нет (удалена или старше 120 дней)." : "Сайт запоминает тексты до и после правки с 10.12.2026 — для этой правки их нет. Если скрипт таблицы старый (Code.gs < 69), история хранится только на устройстве, где правили."); return; }
+  const add=[], del=[]; const D2=tdDiff(h.o, h.n); D2.forEach(([k,s])=>{ if(k==="+"&&s.trim()) add.push(s); if(k==="-"&&s.trim()) del.push(s); });
+  const body = TDV.v==="o" ? `<div class="tdtx">${esc(h.o)||"<i>пусто</i>"}</div>` : TDV.v==="n" ? `<div class="tdtx">${esc(h.n)||"<i>пусто</i>"}</div>`
+    : `<div class="tdtx">${D2.map(([k,s])=>k==="="?esc(s):k==="+"?`<ins>${esc(s)}</ins>`:`<del>${esc(s)}</del>`).join("")}</div>`;
+  const nAdd=add.join(" ").trim().split(/\s+/).filter(Boolean).length, nDel=del.join(" ").trim().split(/\s+/).filter(Boolean).length;
+  const c=x.customerId?cus(x.customerId):null;
+  CARD_RE=()=>tdDiffCard(ref);
+  openCard(`<div class="dc-head"><div><div class="dc-kicker">Что изменилось в задаче</div><h3>${esc(h.by||"")} · ${esc(whenTxt)}</h3></div><button class="dc-x" data-dc="close" aria-label="Закрыть">×</button></div>
+    <div class="tdmeta">Задача на ${esc(fd(x.date))}${c?" · "+esc(cusNm(c.id)||c.name||""):""} · <span class="tda">+${nAdd} ${nAdd===1?"слово":nAdd>1&&nAdd<5?"слова":"слов"}</span> <span class="tdd">−${nDel} ${nDel===1?"слово":nDel>1&&nDel<5?"слова":"слов"}</span>${h.cut?" · текст очень длинный — сохранено начало":""}</div>
+    <div class="tdseg" role="tablist"><button type="button" data-tdv="d" class="${TDV.v==="d"?"on":""}">Изменения</button><button type="button" data-tdv="o" class="${TDV.v==="o"?"on":""}">Было</button><button type="button" data-tdv="n" class="${TDV.v==="n"?"on":""}">Стало</button></div>
+    ${TDV.v==="d"?`<div class="tdleg"><ins>добавлено</ins> <del>убрано</del></div>`:""}
+    ${body}
+    <div class="tdf"><button type="button" class="btn ghost" data-dc="tdcal">Открыть задачу в календаре ›</button></div>`, true, a=>{
+      if(a==="tdcal"){ const cc=CAL(); cc.sel=x.date; cc.ym=String(x.date).slice(0,7); saveLocal(); tabBackFrom("События", ()=>goTab("calendar")); } });
+  const d=document.getElementById("fd-dcard"); d && d.addEventListener("click", e=>{ const b=e.target.closest("[data-tdv]"); if(!b) return; TDV.v=b.dataset.tdv; tdDiffCard(ref); });
+}
 function evRow(e){ const d=evParse(e.at), tm=d?String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"):"";
   return `<div class="evr${/^(Вход|Выход)$/.test(e.action)?" dim":""}" style="--h:${evHue(e.user)}" data-evu="${esc(e.user||"")}" data-eva="${esc(e.action||"")}" data-evd="${esc(e.docId||"")}"><span class="eva" aria-hidden="true">${esc(String(e.user||"?")[0])}</span>
     <div class="evm"><div class="evt"><b>${esc(e.user)}</b><span class="act a-${esc(e.action)}">${esc(e.action)}</span><time title="${esc(e.at)}">${tm}</time></div>
-    <button type="button" class="evx">${esc(e.text)}</button></div></div>`; }
+    <button type="button" class="evx">${esc(e.text)}</button>${/^dt:[^@]+@/.test(e.docId||"")?`<button type="button" class="evdf" data-tdref="${esc(e.docId)}">Что изменилось ›</button>`:""}</div></div>`; }
 let evShow=50;   /* сначала последние 50, дальше — по 50 или все сразу */
 /* период «Событий» — общий календарь (rpgBar); «1/7/30» — дней до сегодня, "" — всё, «r:…» — свои даты */
 let EVP="7";
@@ -8679,7 +8727,7 @@ function drawEvents(keepMsg){
 }
 ["#ev-user","#ev-type"].forEach(s=>$(s).onchange=()=>{ evShow=50; drawEvents(); });
 $("#ev-nologin").onchange=e=>{ try{ localStorage.setItem("frudom-evnl", e.target.checked?"1":"0"); }catch(x){} evShow=50; drawEvents(); };
-$("#ev-body").addEventListener("click",e=>{ const x=e.target.closest(".evx"); if(x) x.classList.toggle("full"); }); $("#ev-q").addEventListener("input",()=>{ evShow=50; drawEvents(); });
+$("#ev-body").addEventListener("click",e=>{ const df=e.target.closest("[data-tdref]"); if(df){ TDV.v="d"; tdDiffCard(df.dataset.tdref); return; } const x=e.target.closest(".evx"); if(x) x.classList.toggle("full"); }); $("#ev-q").addEventListener("input",()=>{ evShow=50; drawEvents(); });
 $("#ev-next").onclick=()=>{ evShow+=50; drawEvents(true); };
 $("#ev-all").onclick=()=>{ evShow=1e9; drawEvents(true); };
 $("#ev-refresh").onclick=()=>{ evShow=50; loadEvents(); };
