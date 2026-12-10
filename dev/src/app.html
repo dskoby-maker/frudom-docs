@@ -474,6 +474,17 @@
 #fd-app .aksk.due{border-color:#E6B8A8;background:#FBF1EC}
 #fd-app .aksw{margin-top:12px;border-radius:12px;background:#FFF6DC;padding:9px 12px;font-size:13px;display:grid;gap:4px}
 #fd-app .aksh{font-size:12.5px;align-self:center}
+/* история актов сверки (10.12.2026) */
+#fd-app .aksacts{align-items:center}
+#fd-app .aksh-b{margin-right:auto;display:inline-flex;align-items:center;gap:7px;color:var(--muted)}
+#fd-app .aksh-b:hover,#fd-app .aksh-b.on{color:var(--ink)}#fd-app .aksh-b .spin{width:12px;height:12px}
+#fd-app .aksh-p{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;max-height:300px;overflow:auto;animation:akshIn .22s ease}
+@keyframes akshIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#fd-app .aksh-i{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(28,34,32,.06)}
+#fd-app .aksh-i:last-child{border-bottom:0}
+#fd-app .aksh-n{display:grid;gap:2px;min-width:0}#fd-app .aksh-n b{font-size:13.5px;font-weight:600;overflow-wrap:anywhere}#fd-app .aksh-n small{font-size:12px;color:var(--muted)}
+#fd-app .aksh-a{display:flex;gap:2px}
+@media (max-width:600px){#fd-app .aksh-i{grid-template-columns:1fr}#fd-app .aksh-a{justify-content:flex-start}#fd-app .aksh-b{margin-right:0;width:100%;justify-content:center}}
 #fd-app .aksld{margin:10px 0 0}
 #fd-app .aksbtn{white-space:nowrap}
 @media (max-width:600px){#fd-app .aksf{grid-template-columns:1fr}#fd-app .aksks{grid-template-columns:1fr 1fr}#fd-app .aksh{width:100%;text-align:center}}
