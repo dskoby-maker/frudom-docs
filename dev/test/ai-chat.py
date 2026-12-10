@@ -66,7 +66,7 @@ async def main():
             ok(not any(m['role']=='assistant' and isinstance(m['content'],list) and any(c.get('type')=='thinking' for c in m['content']) for m in lg), f'{W}: прошлые размышления Claude не пересылаются в новом вопросе')
             if W==390:
                 bb=await pg.evaluate("(()=>{const r=document.getElementById('ac-pan').getBoundingClientRect(); return [r.width, r.height, innerWidth, innerHeight, document.documentElement.scrollWidth]})()")
-                ok(bb[0]>=bb[2]-1 and bb[1]>=bb[3]-1 and bb[4]<=bb[2], f'телефон: помощник во весь экран, без прокрутки вбок ({bb})')
+                ok(bb[0]>=bb[2]-40 and bb[1]>=bb[3]-200 and bb[4]<=bb[2], f'телефон: помощник на всю вкладку, без прокрутки вбок ({bb})')
             u=await pg.text_content('#ac-use'); ok('Потрачено' in u and '$' in u, f'{W}: расход в шапке ({u})')
             await pg.fill('#ac-in', 'Запомни: позвонить в Цирк про акт'); await pg.press('#ac-in','Enter')
             await pg.wait_for_function("[...document.querySelectorAll('#ac-list .am.a')].some(e=>/Запомнил/.test(e.textContent))", timeout=15000)
@@ -89,10 +89,10 @@ async def main():
             await pg.wait_for_function("/проверьте/.test(document.getElementById('ac-list').textContent)", timeout=10000)
             ok(True, f'{W}: ответ про накладную виден после возврата в чат')
             if W==390:
-                fb=await pg.evaluate("(()=>{document.querySelector('[data-acx]').click(); const f=document.getElementById('tkf-fab').getBoundingClientRect(), m=document.getElementById('mbar').getBoundingClientRect(); return [f.bottom, m.top, f.width]})()")
+                fb=await pg.evaluate("(()=>{document.querySelector('#fd-app nav.tabs [data-tab=\"doc\"]').click(); const f=document.getElementById('tkf-fab').getBoundingClientRect(), m=document.getElementById('mbar').getBoundingClientRect(); return [f.bottom, m.top, f.width]})()")
                 ok(fb[0]<=fb[1]+0.5 and fb[2]<=44, f'телефон: кнопка «Задачи» маленькая и над нижним меню ({fb})')
                 await pg.evaluate("document.querySelector('#fd-app nav.tabs [data-tab=\"ai\"]').click()"); await pg.wait_for_selector('#ac-pan:not([hidden])')
-            await pg.click('[data-acx]'); ok(await pg.is_visible('#tkf-fab'), f'{W}: закрыли — снова кнопка «Задачи»')
+            await pg.evaluate("document.querySelector('#fd-app nav.tabs [data-tab=doc]').click()"); await pg.wait_for_timeout(1700); ok(await pg.is_visible('#tkf-fab'), f'{W}: ушли с вкладки — снова кнопка «Задачи»')
             ok(not errs, f'{W}: без ошибок {errs[:2]}')
             await ctx.close()
         ctx=await b.new_context(viewport={'width':1300,'height':860}); pg=await ctx.new_page()

@@ -4904,6 +4904,7 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
   </section>
 
   <section class="tab" id="tab-vprice" hidden><div id="vpg"></div></section>
+  <section class="tab" id="tab-ai" hidden></section>
   <section class="tab" id="tab-suppliers" hidden><div class="card" id="sup-editor"></div><div class="card" id="sup-sign"></div><div class="card" id="vp-card" hidden></div></section>
 
   <section class="tab" id="tab-data" hidden>
@@ -5493,7 +5494,7 @@ let curTab="doc";
 /* у кого сайт открывается сразу на календаре (на сегодняшнем дне) */
 const START_TAB={"Гриша":"calendar","Склад":"journal"};   /* с какой вкладки открывается сайт у пользователя */
 /* у каждой вкладки свой адрес (frudom.ru/1c#zhurnal): после обновления страницы и при новом открытии приложения — та же вкладка */
-const TAB_SLUG={doc:"dokument",order:"zayavka",journal:"zhurnal",calendar:"kalendar",customers:"zakazchiki",stock:"sklad",purchase:"zakupka",profit:"pribyl",ozon:"ozon",events:"sobytiya",mail:"pochta",suppliers:"postavshchiki",tasks:"zadachi",products:"tovary",archive:"arkhiv",data:"dannye"};
+const TAB_SLUG={doc:"dokument",order:"zayavka",journal:"zhurnal",calendar:"kalendar",customers:"zakazchiki",stock:"sklad",purchase:"zakupka",profit:"pribyl",ozon:"ozon",events:"sobytiya",mail:"pochta",suppliers:"postavshchiki",tasks:"zadachi",ai:"pomoshnik",products:"tovary",archive:"arkhiv",data:"dannye"};
 const SLUG_TAB=Object.fromEntries(Object.entries(TAB_SLUG).map(([k,v])=>[v,k]));
 const LTKEY = () => "frudom-lasttab:"+(curUser()||"-");
 const tabOk = t => { const b=t&&document.querySelector(`#fd-app nav.tabs button[data-tab="${t}"]`); return !!(b && !b.hidden && TAB_SLUG[t]); };
@@ -5510,7 +5511,7 @@ function startTab(){ if(!pass()) return; if(MAILAPP){ showTab("mail"); return; }
 window.addEventListener("hashchange", ()=>{ const t=tabFromHash(); if(t && t!==curTab && tabOk(t)) showTab(t); });
 const PDF_URL="https://frudom.ru/pdf", CONTRACTS_URL="https://frudom.ru/contracts";
 /* вкладка «Редактор PDF»: по нажатию открываем frudom.ru/pdf в новой вкладке (и показываем страницу с кнопкой — если браузер не дал открыть) */
-function goTab(t){ if(t==="ai"){ if(typeof acOpenTab==="function") acOpenTab(); try{ closeSheet(); }catch(e){} return; }
+function goTab(t){
   if(t==="contracts"){ let w=null; try{ w=window.open(CONTRACTS_URL,"_blank"); if(w) w.opener=null; }catch(e){} logEv("Вход","Открыт калькулятор контрактов"); if(!w) location.href=CONTRACTS_URL; return; }
   if(t==="pdf"){ let w=null; try{ w=window.open(PDF_URL,"_blank","noopener"); }catch(e){} logEv("Вход","Открыт редактор PDF"); if(curTab!=="pdf") showTab("pdf"); return; } showTab(t); }
 document.querySelectorAll("#fd-app nav.tabs button[data-tab]").forEach(b=>b.onclick=()=>{ if($("#fd-app nav.tabs").classList.contains("editing")) return; goTab(b.dataset.tab); });
@@ -5529,7 +5530,9 @@ function showTab(t){
   if(MAILAPP && t!=="mail" && !tbLock && !(TBACK && TBACK.to===t)) t="mail";   /* приложение «Почта ФД»: другие вкладки — только по «Сделать документы» из письма */
   if(MAILAPP) document.documentElement.classList.toggle("mlhere", t==="mail");
   if(t!=="mail" && typeof mlTabOff==="function") mlTabOff();
+  if(t!=="ai" && typeof acTabOff==="function") acTabOff();
   if(TBACK && !tbLock && t!==TBACK.to){ TBACK=null; tbDraw(); }
+  if(t==="ai" && curTab!=="ai" && typeof AC!=="undefined") AC.prev=curTab;
   curTab=t; tabRemember(t);
   { const tb=document.querySelector(`#fd-app nav.tabs button[data-tab="${t}"]`); logEvSoft("Вкладка","Открыта вкладка «"+((tb&&tb.textContent.trim())||t)+"»","tab:"+t); }
   document.querySelectorAll("#fd-app nav.tabs button[data-tab]").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===t));
@@ -5538,7 +5541,7 @@ function showTab(t){
   rerender(); window.scrollTo(0, $("#fd-app").getBoundingClientRect().top + window.scrollY);
   if(typeof renderMobileNav==="function") renderMobileNav();
 }
-function rerender(){ ({doc:renderDoc, order:renderOrder, customers:renderCustomers, products:renderProducts, suppliers:renderSuppliers, journal:renderJournal, archive:renderArchive, calendar:renderCalendar, events:renderEvents, profit:renderProfit, ozon:()=>typeof renderOzon==="function"&&renderOzon(), stock:renderStock, purchase:renderPurchase, tasks:renderTasks, data:renderData, mail:renderMail, vprice:()=>typeof vpPage==="function"&&vpPage()}[curTab]||(()=>{}))(); }
+function rerender(){ ({doc:renderDoc, order:renderOrder, customers:renderCustomers, products:renderProducts, suppliers:renderSuppliers, journal:renderJournal, archive:renderArchive, calendar:renderCalendar, events:renderEvents, profit:renderProfit, ozon:()=>typeof renderOzon==="function"&&renderOzon(), stock:renderStock, purchase:renderPurchase, tasks:renderTasks, data:renderData, mail:renderMail, vprice:()=>typeof vpPage==="function"&&vpPage(), ai:()=>typeof acTabRender==="function"&&acTabRender()}[curTab]||(()=>{}))(); }
 $("#demoNote").hidden = !D.demo;
 $("#hideDemo").onclick=()=>{ D.demo=false; saveLocal(); $("#demoNote").hidden=true; };
 

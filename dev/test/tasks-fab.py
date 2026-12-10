@@ -49,7 +49,7 @@ async def main():
                 ok(await pg.locator('#fd-app nav.tabs [data-tab="ai"]').is_visible(), 'ПК: вкладка «Помощник» в строке вкладок'); await pg.click('#fd-app nav.tabs [data-tab="ai"]')
             await pg.wait_for_selector('#ac-pan:not([hidden])', timeout=4000); ok(True, f'{W}: «Помощник» открывает окно помощника')
             ok(await pg.locator('#tkf-fab').is_hidden(), f'{W}: пока открыт помощник — кнопки «Задачи» не видно')
-            await pg.click('[data-acx]'); await pg.wait_for_timeout(1800); ok(await pg.locator('#tkf-fab').is_visible(), f'{W}: закрыли помощника — кнопка «Задачи» снова видна')
+            await pg.evaluate("document.querySelector('#fd-app nav.tabs [data-tab=doc]').click()"); await pg.wait_for_timeout(1800); ok(await pg.locator('#tkf-fab').is_visible(), f'{W}: закрыли помощника — кнопка «Задачи» снова видна')
             ok(not errs, f'{W}: без ошибок {errs[:2]}')
             await pg.wait_for_timeout(2500); await ctx.close()
         # сервер: утреннее уведомление — задачи календаря + «Мои задачи»
