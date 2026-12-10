@@ -265,7 +265,7 @@ async function ozAutoTick(){ try{ if(!me||!me()||!me().admin||document.hidden||!
     if(!OZ.d){ await ozLoad(); if(!OZ.d) return; }
     if(OZ.keys==null){ await ozKeysLoad(); if(curTab==="ozon") ozDraw(); }
     if(!(OZ.keys||[]).length || Date.now()-OZ.at<OZ_AUTO-5e3) return;
-    const t=todayISO(); await ozSync(false, [ozAdd(t,-3), t], true); }catch(e){} }
+    const t=todayISO(); await ozSync(false, [ozAdd(t,-3), t], true); ozAgTick(); }catch(e){} }   /* ozAgTick — свежая экономика товаров для помощника (маржа 15–20%), с любой вкладки */
 setInterval(ozAutoTick, 60e3);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) setTimeout(ozAutoTick, 3000); });
 async function ozNames(sid){ const DD=OZ.d.days[sid]||{}, need=new Set();
@@ -816,7 +816,18 @@ function ozAgGuard(){ const t=todayISO(), C=ozCalc({a:ozAdd(t,-29), b:t, sch:"al
   C.L.forEach(p=>{ const g=p.g; if(!g||g.p0==null||g.noCom||p.tanya) return; const a=ozBase(p.key); if(!a||/^sku:/.test(a)) return;
     const x={n:p.name, c:p.c, r:Math.round(g.r*1e4)/1e4, fix:Math.round(g.fix*100)/100, p0:g.p0, pt:g.pt, t:ozOwnT(a)?1:0};
     if(!M[a]||x.p0>M[a].p0) M[a]=x; });
-  return {M, rate:C.rate}; }
+  /* маржа 15–20% (10.12.2026, просьба Даниила): по каждому артикулу (и товару Тани — по её себестоимости) за 30 дней —
+     выручка с 1 шт (как засчитал Озон), всё, что Озон забрал за товар, + доля общих расходов магазина; mh — маржа сейчас,
+     R15/R20 — выручка с 1 шт, при которой маржа 15% / 20%. Скрипт сам поднимает цену на Озоне пропорционально (ozPmRun_). */
+  const rate=C.rate, shr={};
+  C.L.forEach(p=>{ const a=ozBase(p.key), c=p.tanya?p.tc:p.c; if(!a||/^sku:/.test(a)||c==null||!(c>0)||!(p.q>=3)||!(p.sales>0)) return;
+    let pct=0; Object.entries(p.types||{}).forEach(([t,v])=>{ if(OZ_PCT.test(t)) pct+=v; });
+    const r=Math.max(0, -pct/p.sales), rv=p.sales/p.q, fix=-(p.net-p.sales-pct)/p.q+(p.share?-p.share/p.q:0);
+    const prof=(rv*(1-r)-fix)*(1-rate)-c, mh=prof/rv, den=m=>(1-r)*(1-rate)-m, Rm=m=>den(m)>0.05?Math.ceil((c+fix*(1-rate))/den(m)):null;
+    const y={mh:Math.round(mh*1e4)/1e4, rv:Math.round(rv*100)/100, R15:Rm(0.15), R20:Rm(0.2), q:p.q, cm:c, t:p.tanya||ozOwnT(a)?1:0};
+    if(shr[a]&&shr[a].mh<=y.mh) return; shr[a]=y;
+    const x=M[a]||(M[a]={n:p.name, c, r:Math.round(r*1e4)/1e4, fix:0, p0:null, pt:null, t:y.t}); Object.assign(x, {mh:y.mh, rv:y.rv, R15:y.R15, R20:y.R20, q:y.q, cm:y.cm}); });
+  return {M, rate}; }
 async function ozAgGuardPush(){ if(!ozAgOk()||!OZ.d||!online()||!(OZ.keys||[]).length) return; const G=ozAgGuard(); if(!Object.keys(G.M).length) return;
   const sig=JSON.stringify([G.M, G.rate, ozTarget()]); if(sig===OZAG.gSig && Date.now()-OZAG.gAt<6*3600e3) return; if(Date.now()-OZAG.gAt<60e3) return;
   OZAG.gAt=Date.now(); try{ await api({action:"ozon", op:"agGuard", items:JSON.stringify(G.M), rate:G.rate, target:ozTarget()}); OZAG.gSig=sig; }catch(e){} }
