@@ -110,7 +110,7 @@ async function zkpOpen(key){ const it=ZKP.list.find(x=>x.key===key); if(!it) ret
       : `<div class="dc-zk open" id="bz-zk" data-ids="${esc(it.g.map(x=>x.id).join(","))}"><div class="dc-zki" id="bz-zki"><p class="muted">Загружаю…</p></div></div>`)
     + `<div class="zkp-lnk"><button type="button" class="btn ghost sm" data-zkpcard="${esc(key)}">${one?"Открыть накладную ›":it.parts?"Все накладные ›":"Открыть комплект ›"}</button>${it.parts?`<button type="button" class="btn ghost sm" data-zkpsplit="${esc(it.mk)}">Разделить обратно (${it.parts})</button>`:""}${one?"":`<small class="muted">Цена товара пишется сразу во все ${it.g.length} ${docsWord(it.g.length)}</small>`}</div>`;
   if(!pfLoaded) await loadProfit(true);
-  if(SK_READY && skCan() && skSrv!==false && (!SK || !SK.at || Date.now()-new Date(SK.at).getTime()>120000)){ const b=$(one?"#dc-zki":"#bz-zki"); if(b) b.innerHTML=`<p class="muted">Сверяю склад…</p>`; await skLoad(true); }
+  if(skOld() && zkSkNeed(it.g)){ const b=$(one?"#dc-zki":"#bz-zki"); if(b) b.innerHTML=`<p class="muted">Сверяю склад…</p>`; await skLoad(true); }
   if(ZKP.open!==key) return;
   if(one) dcZkDraw(D.journal.find(x=>x.id===j.id)||j); else { BZ={ids:it.g.map(x=>x.id), touched:{}, expT:false, rows:[], s:null, ship:null, mg:it.parts||0}; bzDraw(); }
   setTimeout(()=>{ if(ZKP.open!==key) return; const r=el.getBoundingClientRect(); if(r.top<70 || r.top>innerHeight*0.6) el.scrollIntoView({behavior:"smooth", block:"start"});

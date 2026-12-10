@@ -115,8 +115,8 @@ function skDocLines(j){ if(!j||!j.snap||!j.snap.dr) return []; const P=j.snap.pr
   return (j.snap.dr.lines||[]).filter(l=>l.productId && +l.qty>0).map(l=>Object.assign({l}, skLineInfo(j.id, l, (P[l.productId]||prod(l.productId)||{}).unit||"", j.snap.dr.customerId||""))); }
 const skDocHas = j => { const X=skIdx(); return skDocLines(j).some(x=>x.req>0 || x.shipped>0 || x.res>0) || X.S.res.some(r=>r.docId===j.id); };
 /* ---------- загрузка и отправка ---------- */
-let skRaw="";
-function skApply(S, quiet){ if(!S) return; let raw=""; try{ raw=JSON.stringify(Object.assign({}, S, {at:""})); }catch(e){}   /* at — время ответа, меняется всегда */
+let skRaw="", SKLT=0;   /* SKLT — когда склад сверили с таблицей (часы устройства) */
+function skApply(S, quiet){ if(!S) return; SKLT=Date.now(); let raw=""; try{ raw=JSON.stringify(Object.assign({}, S, {at:""})); }catch(e){}   /* at — время ответа, меняется всегда */
   if(quiet && raw && raw===skRaw && SK){ SK.at=S.at; try{ lsSet(SKKEY(), JSON.stringify(SK)); }catch(e){} return; } skRaw=raw; SK=S; SKC=null; skSrv=true; try{ lsSet(SKKEY(), JSON.stringify(S)); }catch(e){}
   if(curTab==="stock") renderStock(); if(curTab==="doc") skDocHints(); if(curTab==="calendar") renderCalendar(); if(curTab==="journal" && !document.querySelector("#jr-body details[open]")) renderJournal(); skModalRefresh(); if(quiet) fdCalm(); }
 async function skLoad(quiet){
@@ -1256,11 +1256,16 @@ document.addEventListener("click", async e=>{ const b=e.target.closest && e.targ
    Сохранение: связь с товаром склада → источник в накладной (commitDoc, только количество/источник) → резерв → отгрузка. */
 let DZ=null;
 const dzKey = l => l.lid || ("p:"+l.pid);
-const dzOn = () => SK_READY && skSrv!==false && skCan() && !!SK;
+const dzOn = () => SK_READY && skSrv!==false && skCan();
 function dzInit(j){ const k=calc(j.snap.dr, j.snap); DZ={doc:j.id, s:{}, ship:true, v:null};
   if(!dzOn()) return; const cid=j.snap.dr.customerId||""; k.lines.forEach(l=>{ const it=skItemOf(l.pid, cid), st=l.stk||{}, q=st.m==="x"?String(st.q||"").replace(".",","):"";
     const f=st.m==="s"&&st.f?String(st.f).replace(".",","):""; DZ.s[dzKey(l)]={m:st.m||"", q, f, f0:f, itemId:it?it.id:"", m0:st.m||"", q0:q, it0:it?it.id:"", pd0:st.pd!=null&&st.pd!==""?String(st.pd):""}; }); }
 function dzSt(j, l){ return DZ && DZ.doc===j.id ? DZ.s[dzKey(l)] : null; }
+/* закупка: склад сверяется только когда он нужен (10.12.2026, просьба Даниила — со склада отгружает редко):
+   при открытии — только если в накладной уже есть строки «Со склада / Часть»; иначе — после нажатия «Со склада» / «Часть со склада» */
+function skOld(){ return typeof SK_READY!=="undefined" && SK_READY && skCan() && skSrv!==false && (!SK || !SK.at || Date.now()-(SKLT||new Date(SK.at).getTime())>120000); }
+function zkSkNeed(docs){ return (docs||[]).some(j=>{ try{ return calc(j.snap.dr, j.snap).lines.some(l=>l.stk && l.stk.m); }catch(e){ return false; } }); }
+function skNoItems(){ const X=skIdx(); return !X.S.items.length && !!(SK && SK.at); }
 /* сохранённое состояние строки на складе: сколько уже уехало со склада */
 function dzDone(j, l){ const si=skLineInfo(j.id, {productId:l.pid, qty:l.qty, lid:l.lid, stk:l.stk}, l.unit, j.snap.dr.customerId||""); return si; }
 const dzLocked = (j, l) => { const si=dzDone(j,l); return r3(si.shipped-si.ret)>0 ? si : null; };
@@ -1341,7 +1346,7 @@ document.addEventListener("click", async e=>{ const b=e.target.closest&&e.target
   if(b.closest("#dc-zki")){ const wrap=$("#dc-zk"), d=wrap&&D.journal.find(x=>x.id===wrap.dataset.doc); if(d) dcZkKeep(d); }
   else if(b.closest("#bz-zki") && typeof bzKeep==="function") bzKeep(); });
 /* строка источника под товаром в блоке закупки */
-function dzSrcHtml(j, l){ if(!dzOn() || !DZ || DZ.doc!==j.id) return ""; const s=dzSt(j,l); if(!s) return ""; const X=skIdx(); if(!X.S.items.length && !s.m0) return "";
+function dzSrcHtml(j, l){ if(!dzOn() || !DZ || DZ.doc!==j.id) return ""; const s=dzSt(j,l); if(!s) return ""; const X=skIdx(); if(skNoItems() && !s.m0) return "";
   const k=esc(dzKey(l)), u=esc(l.unit||""), lk=dzLocked(j,l);
   if(lk){ const sk=skLineCost(j,l)||{}, sq=lk.req||0;
     return `<div class="dzsk lock" data-k="${k}">${skIcon}<span>Со склада отгружено <b>${skQf(r3(lk.shipped-lk.ret),l.unit)}</b>${sq>lk.shipped-lk.ret+0.0005?` из ${skQf(sq,l.unit)}`:""}${sk.stockCost!=null?` · себестоимость <b>${fm(sk.stockCost)} ₽</b>`:""}${s.m0==="x"?` · остальное (${skQf(r3((+l.qty||0)-sq),l.unit)}) — по цене справа`:""}${skFactSrv()?"":`<small>Изменить — через «Возврат» в блоке «Склад» выше.</small>`}</span>${skFactSrv()?dzFactHtml(j,l,s,lk):""}</div>`; }
@@ -1538,7 +1543,7 @@ function skItemHistHtml(){ const X=skIdx(), it=X.item[SKH.id]; if(!it) return sk
     + (old?`<p class="muted skh-note">Движения старше ${keep} дней по складу показаны в остатках итогом, здесь — только за последние ${keep} дней.</p>`:"")
     + `<div class="dc-acts"><button class="btn" data-skitem="${it.id}">Карточка товара</button><button class="btn pri" data-sk="close">Закрыть</button></div>`; }
 document.addEventListener("keydown", e=>{ const r=e.target; if(!(r.classList&&r.classList.contains("skrow")) || r.tagName==="BUTTON") return; if(e.key==="Enter"||e.key===" "){ e.preventDefault(); skItemCard(r.dataset.skitem); } });
-window.__sk = { send:(op,d,l)=>skSend(op,d,l||op), linkTo:(id,p,c,s)=>skLinkTo(id,p,c,s), item:(p,c)=>skItemOf(p,c), idx:()=>skIdx(), logN:()=>skQ().length+skD().log.length, state:()=>skD(), fact:id=>skFact(id), canCancel:id=>skCanCancel(skIdx().batch[id]), batch:id=>skBatchCard(id), item2:id=>skItemCard(id), free:id=>skFree(id), lineCost:jid=>{ const j=D.journal.find(x=>x.id===jid); return j?skLineCost(j, calc(j.snap.dr,j.snap).lines[0]):null; } };
+window.__sk = { age:ms=>{ SKLT=Date.now()-ms; }, send:(op,d,l)=>skSend(op,d,l||op), linkTo:(id,p,c,s)=>skLinkTo(id,p,c,s), item:(p,c)=>skItemOf(p,c), idx:()=>skIdx(), logN:()=>skQ().length+skD().log.length, state:()=>skD(), fact:id=>skFact(id), canCancel:id=>skCanCancel(skIdx().batch[id]), batch:id=>skBatchCard(id), item2:id=>skItemCard(id), free:id=>skFree(id), lineCost:jid=>{ const j=D.journal.find(x=>x.id===jid); return j?skLineCost(j, calc(j.snap.dr,j.snap).lines[0]):null; } };
 window.__mi = { open: skMultiIn, st: () => SKMI };
 SK_READY=true;
 

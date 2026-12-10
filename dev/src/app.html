@@ -9761,7 +9761,7 @@ function zkPageOpen(j, fromDoc){ if(!j) return;
   dcZkBoot(j); }
 async function dcZkBoot(j){ const box=()=>$("#dc-zki"); await morphWait();
   if(!pfLoaded){ if(box()) box().innerHTML=`<p class="muted">Загружаю данные о прибыли…</p>`; await loadProfit(true); }
-  if(SK_READY && skCan() && skSrv!==false && (!SK || !SK.at || Date.now()-new Date(SK.at).getTime()>120000)){ if(box()) box().innerHTML=`<p class="muted">Сверяю склад…</p>`; await skLoad(true); }
+  if(skOld() && zkSkNeed([j])){ if(box()) box().innerHTML=`<p class="muted">Сверяю склад…</p>`; await skLoad(true); }
   const w=$("#dc-zk"); if(!w || w.dataset.doc!==j.id) return; const x=D.journal.find(y=>y.id===j.id)||j; dcZkDraw(x);
   setTimeout(()=>{ const f=w.querySelector(".dzs"); if(f && matchMedia("(hover:hover)").matches) f.focus({preventScroll:true}); }, 260); }
 document.addEventListener("click", async e=>{ const b=e.target.closest("#fd-dcard [data-zkc], #zkp [data-zkc]"); if(!b) return;
@@ -9815,8 +9815,12 @@ document.addEventListener("click", async e=>{ const b=e.target.closest("#fd-dcar
     const tb=$('#fd-dcard [data-zkc="toggle"]'); if(tb) tb.textContent=dcZkHas(j)?"Закупка ✓":"Добавить закупку"; if(curTab==="profit") drawProfit(); if(curTab==="journal") renderJournal(); zkpAfter(); }
 });
 /* выбор «Закупка / Со склада / Часть со склада» у строки */
-document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest("#dc-zki [data-dzm]"); if(!b) return; const wrap=$("#dc-zk"), j=wrap&&D.journal.find(x=>x.id===wrap.dataset.doc); if(!j||!DZ) return;
-  const s=DZ.s[b.dataset.k]; if(!s) return; s.m=b.dataset.dzm; if(s.m==="x" && !s.q){ const l=calc(j.snap.dr, j.snap).lines.find(x=>dzKey(x)===b.dataset.k); if(l && s.itemId){ const fr=dzEst(j,l,s.itemId,+l.qty||0).avail; if(fr>0 && fr<(+l.qty||0)) s.q=String(fr).replace(".",","); } }
+document.addEventListener("click", async e=>{ const b=e.target.closest&&e.target.closest("#dc-zki [data-dzm]"); if(!b) return; const wrap=$("#dc-zk"), j=wrap&&D.journal.find(x=>x.id===wrap.dataset.doc); if(!j||!DZ) return;
+  const s=DZ.s[b.dataset.k]; if(!s) return;
+  if(b.dataset.dzm && skOld()){ if(b.closest(".dzsw")) b.closest(".dzsw").classList.add("skwait"); const mg=$("#dc-zkmsg"); if(mg) mg.textContent="Сверяю склад…"; b.disabled=true;
+    await skLoad(true); if(!DZ || DZ.doc!==j.id || !$("#dc-zk")) return; const cid=j.snap.dr.customerId||"";
+    calc(j.snap.dr, j.snap).lines.forEach(l=>{ const x=DZ.s[dzKey(l)]; if(x && !x.itemId){ const it=skItemOf(l.pid, cid); if(it){ x.itemId=it.id; if(!x.it0) x.it0=it.id; } } }); if(mg) mg.textContent=""; }
+  s.m=b.dataset.dzm; if(s.m==="x" && !s.q){ const l=calc(j.snap.dr, j.snap).lines.find(x=>dzKey(x)===b.dataset.k); if(l && s.itemId){ const fr=dzEst(j,l,s.itemId,+l.qty||0).avail; if(fr>0 && fr<(+l.qty||0)) s.q=String(fr).replace(".",","); } }
   dcZkKeep(j); $("#dc-zkmsg").textContent=""; const f=$(`#dc-zki ${s.m==="x"&&s.itemId?".dzq":".skpq"}[data-k="${CSS.escape(b.dataset.k)}"]`); if(f && s.m) f.focus(); });
 document.addEventListener("change", e=>{ const el=e.target; if(!el.closest || !el.closest("#dc-zki")) return; const wrap=$("#dc-zk"), j=wrap&&D.journal.find(x=>x.id===wrap.dataset.doc); if(!j||!DZ) return;
   if(el.classList.contains("dzshipc")){ DZ.ship=el.checked; return; } });
@@ -9901,7 +9905,7 @@ function bzCost(o, price){ const s=bzSt(o), ch=bzChanged(s);
   for(let i=0;i<o.lines.length;i++){ const x=o.lines[i], dq=r3((+x.l.qty||0)-A[i]); if(dq<=0) continue;
     const p = price!=null && price!=="mixed" ? price : (x.own!=null ? x.own : x.e); if(p==null) return null; t+=p*dq; }
   return r2(t); }
-function bzSrcHtml(o){ const s=bzSt(o); if(!s || !dzOn()) return ""; const X=skIdx(); if(!X.S.items.length && !s.m0) return ""; const k=esc(o.k), u=esc(o.unit||"");
+function bzSrcHtml(o){ const s=bzSt(o); if(!s || !dzOn()) return ""; const X=skIdx(); if(skNoItems() && !s.m0) return ""; const k=esc(o.k), u=esc(o.unit||"");
   if(s.lock) return `<div class="dzsk lock">${skIcon}<span>Со склада отгружено <b>${skQf(s.lock,o.unit)}</b> · себестоимость <b>${fm(o.stockCost)} ₽</b>${o.dq>0?` · остальное (${skQf(o.dq,o.unit)}) — по цене справа`:""}<small>Изменить — через «Возврат» в окне отдельной накладной.</small></span></div>`;
   const b=(m,t)=>`<button type="button" class="${s.m===m?"on":""}" data-bzm="${m}" data-k="${k}" aria-pressed="${s.m===m}">${t}</button>`;
   let det="";
@@ -9986,7 +9990,7 @@ function bzPageOpen(g, fromBundle){ if(!g||!g.length) return; const ids=g.map(x=
   bzBoot(ids); }
 async function bzBoot(ids){ BZ={ids, touched:{}, expT:false, rows:[], s:null, ship:null}; const box=()=>$("#bz-zki"); await morphWait();
   if(!pfLoaded){ if(box()) box().innerHTML=`<p class="muted">Загружаю данные о прибыли…</p>`; await loadProfit(true); }
-  if(SK_READY && skCan() && skSrv!==false && (!SK || !SK.at || Date.now()-new Date(SK.at).getTime()>120000)){ if(box()) box().innerHTML=`<p class="muted">Сверяю склад…</p>`; await skLoad(true); }
+  if(skOld() && zkSkNeed(bzGrp(ids))){ if(box()) box().innerHTML=`<p class="muted">Сверяю склад…</p>`; await skLoad(true); }
   const w=$("#bz-zk"); if(!w || w.dataset.ids!==ids.join(",")) return; bzDraw();
   setTimeout(()=>{ const f=w.querySelector(".bzs"); if(f && matchMedia("(hover:hover)").matches) f.focus({preventScroll:true}); }, 260); }
 document.addEventListener("click", async e=>{ const b=e.target.closest&&e.target.closest("#fd-dcard [data-bzk], #zkp [data-bzk]"); if(!b) return;
@@ -10054,7 +10058,11 @@ document.addEventListener("click", async e=>{ const b=e.target.closest&&e.target
     const tb=$('#fd-dcard [data-bzk="toggle"]'); if(tb) tb.textContent=bzHas(G); if(curTab==="profit") drawProfit(); if(curTab==="journal") renderJournal(); zkpAfter(); }
 });
 /* «Закупка / Со склада / Часть со склада» у товара комплекта */
-document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest("#bz-zki [data-bzm]"); if(!b||!BZ||!BZ.s) return; const s=BZ.s[b.dataset.k]; if(!s) return; s.m=b.dataset.bzm;
+document.addEventListener("click", async e=>{ const b=e.target.closest&&e.target.closest("#bz-zki [data-bzm]"); if(!b||!BZ||!BZ.s) return; const s=BZ.s[b.dataset.k]; if(!s) return;
+  if(b.dataset.bzm && skOld()){ const bz0=BZ, mg=$("#bz-msg"); if(mg) mg.textContent="Сверяю склад…"; b.disabled=true;
+    await skLoad(true); if(BZ!==bz0 || !$("#bz-zk")) return; const cid=bzCid();
+    BZ.rows.forEach(o=>{ const x=BZ.s[o.k]; if(x && !x.itemId){ const it=skItemOf(o.pid, cid); if(it){ x.itemId=it.id; if(!x.it0) x.it0=it.id; } } }); if(mg) mg.textContent=""; }
+  s.m=b.dataset.bzm;
   if(s.m==="x" && !s.q && s.itemId){ const o=BZ.rows.find(x=>x.k===b.dataset.k), fr=o?bzEst(o,s.itemId,o.qty).avail:0; if(o && fr>0 && fr<o.qty) s.q=String(fr).replace(".",","); }
   bzKeep(); $("#bz-msg").textContent=""; const f=$(`#bz-zki ${s.m==="x"&&s.itemId?".bzq":".skpq"}[data-k="${CSS.escape(b.dataset.k)}"]`); if(f && s.m) f.focus(); });
 document.addEventListener("change", e=>{ const el=e.target; if(el.classList && el.classList.contains("bzshipc") && BZ) BZ.ship=el.checked; });
