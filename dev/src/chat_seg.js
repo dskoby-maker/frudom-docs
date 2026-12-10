@@ -6,7 +6,7 @@ const AC_KEY = () => "frudom-ac:"+(curUser()||"");
 function acLoad(){ try{ const x=JSON.parse(localStorage.getItem(AC_KEY())||"null"); if(x&&Array.isArray(x.view)){ AC.view=x.view.slice(-60); AC.msgs=Array.isArray(x.msgs)?x.msgs:[]; } }catch(e){} }
 const acIsQ = m => m && m.role==="user" && (typeof m.content==="string" || (Array.isArray(m.content) && !m.content.some(c=>c.type==="tool_result")));
 const acNoFile = c => (c.type==="document"||c.type==="image") ? {type:"text", text:"(здесь был приложен файл"+(c._n?" «"+c._n+"»":"")+" — если он снова нужен, попроси приложить)"} : c;
-const acClean = m => Array.isArray(m.content) ? Object.assign({}, m, {content:m.content.map(c=>{ const x=acNoFile(c); if(x!==c) return x; const y=Object.assign({},c); delete y._n; return y; })}) : m;
+const acClean = m => Array.isArray(m.content) ? Object.assign({}, m, {content:(m.role==="assistant"?acNoWeb(m.content):m.content).map(c=>{ if(c.type==="tool_result" && Array.isArray(c.content)) return Object.assign({},c,{content:"(вложение из письма — при необходимости прочитай заново)"}); const x=acNoFile(c); if(x!==c) return x; const y=Object.assign({},c); delete y._n; return y; })}) : m;
 function acSave(){ try{ localStorage.setItem(AC_KEY(), JSON.stringify({view:AC.view.slice(-60), msgs:AC.msgs.slice(-40).map(acClean)})); }catch(e){} }
 const acOk = () => { try{ return typeof MAILAPP!=="undefined" && MAILAPP ? false : !!(me() && me().admin && pass()); }catch(e){ return false; } };
 
@@ -113,7 +113,34 @@ async function acBizReview(a){ if(!await acProfitReady()) return {error:"не у
     customers_quiet_14d:quiet.slice(0,12), unpaid_total:acN(debt), unpaid_older_30d:acN(old),
     note:R0.miss?"у "+R0.miss+" накладных нет закупки — прибыль и наценка завышены":undefined}; }
 
+/* ---------- «как ты»: руководство по сайту, файлы, режим ---------- */
+/* руководство = AGENTS.md (публичный, выкладывается в корень как ai-manual.txt) → куски по жирным заголовкам */
+const AC_MAN_URL="https://dskoby-maker.github.io/frudom-docs/ai-manual.txt";
+let AC_MAN=null;
+const acStems = q => [...new Set(String(q||"").toLowerCase().replace(/ё/g,"е").split(/[^a-zа-я0-9]+/i).filter(w=>w.length>=3&&!/^(как|что|где|для|это|при|или|без|над|под|про|если|когда|почему|какой|какая|какие|сайт)$/.test(w)).map(w=>w.length>5?w.slice(0,w.length>7?6:5):w))];
+async function acManual(){ if(AC_MAN) return AC_MAN; let t=window.__acManual||"";
+  if(!t){ try{ const r=await fetch(AC_MAN_URL+"?v="+Math.floor(Date.now()/36e5), {cache:"no-store"}); if(r.ok) t=await r.text(); }catch(e){} }
+  if(!t) return null; const out=[]; let top="";
+  t.split(/\n(?=#{1,3} |- |  - )/).forEach(blk=>{ const h=(blk.match(/^(?:#{1,3} |\s*- )\*{0,2}([^*\n]{2,90})/)||[])[1]||top; if(/^#/.test(blk)) top=h;
+    const parts=blk.split(/(?=\*\*[А-ЯA-Z«"][^*]{2,90}\*\*)/); let cur="";
+    parts.forEach(pt=>{ if((cur+pt).length>3500 && cur){ out.push(cur); cur=""; } cur+=pt; }); if(cur.trim()) out.push(cur);
+  });
+  AC_MAN=out.filter(x=>x.trim().length>40).map(x=>{ const hd=(x.match(/\*\*([^*]{2,90})\*\*/)||[])[1]||(x.match(/^\s*(?:#{1,3} |- )([^\n]{2,90})/)||[])[1]||""; return {head:hd.trim(), text:x.trim(), low:x.toLowerCase().replace(/ё/g,"е")}; });
+  return AC_MAN; }
+/* файл → блок для Claude (PDF/фото как есть, остальное — текстом) */
+async function acFileBlock(f, full){ const d=await aiInput(f, full);
+  if(d.text) return {type:"text", text:"Файл «"+f.name+"»"+(d.cut?" (начало)":"")+":\n"+d.text, _n:f.name};
+  if(d.mime==="application/pdf"){ if(d.data.length>27e6) throw new Error("PDF больше 20 МБ"); return {type:"document", source:{type:"base64", media_type:"application/pdf", data:d.data}, _n:f.name}; }
+  if(/^image\/(jpeg|png|webp|gif)$/.test(d.mime)){ if(d.data.length>6.9e6) throw new Error("фото больше 5 МБ — уменьшите"); return {type:"image", source:{type:"base64", media_type:d.mime, data:d.data}, _n:f.name}; }
+  throw new Error(/heic|heif/.test(d.mime)?"фото HEIC Claude не читает — сохраните как JPG":"такой файл помощник не читает"); }
+/* режим: «Умный» — Opus 5.5 с размышлениями, «Быстрый» — Sonnet 5.5 */
+const AC_MODES={smart:{model:"claude-opus-5-5", think:8000, n:"Умный", t:"Opus 5.5: думает перед ответом, перепроверяет — дольше и дороже"}, fast:{model:"claude-sonnet-5-5", think:0, n:"Быстрый", t:"Sonnet 5.5: отвечает быстро и дёшево"}};
+const acMode = () => { try{ const m=localStorage.getItem("frudom-acmode"); return AC_MODES[m]?m:"smart"; }catch(e){ return "smart"; } };
+/* служебные блоки поиска в интернете и цитаты в старых ответах — убираем (большие и привязаны к своему ответу) */
+const acNoWeb = c => Array.isArray(c) ? c.filter(x=>x.type!=="server_tool_use" && x.type!=="web_search_tool_result").map(x=>x.type==="text"&&x.citations?{type:"text", text:x.text}:x) : c;
+
 const AC_TOOLS=[
+  {type:"web_search_20250305", name:"web_search", max_uses:5, user_location:{type:"approximate", country:"RU", city:"Moscow", timezone:"Europe/Moscow"}},
   {name:"search_docs", description:"Найти накладные (документы) в журнале сайта: по датам, заказчику, товару, поставщику (ИП), номеру. Возвращает накладные со строками (товар, количество, единица, цена, сумма), точку/адрес, договор, оплату и итоги по найденным товарам. Товар и заказчик ищутся по началу слов (картошка = «карт…», помидоры могут называться «томаты» — тогда ищи ещё раз). Даты — ГГГГ-ММ-ДД.",
    input_schema:{type:"object", properties:{date_from:{type:"string"}, date_to:{type:"string"}, customer:{type:"string", description:"название, короткое название или ИНН заказчика"}, product:{type:"string"}, supplier:{type:"string", description:"ИП: Скобёлкин / Суховерхова / Байдаров"}, number:{type:"string"}, include_archived:{type:"boolean"}, limit:{type:"integer", description:"сколько накладных вернуть, по умолчанию 40"}}}},
   {name:"debts", description:"Кто сколько должен по накладным (неоплаченные остатки) — по заказчикам, с возрастом долга и списком накладных. Плюс личная книжка долгов «Мне должны / Я должен».", input_schema:{type:"object", properties:{customer:{type:"string"}}}},
@@ -133,6 +160,8 @@ const AC_TOOLS=[
   {name:"screen", description:"Что сейчас на экране у Даниила: открытая вкладка, её текст, открытое окно (например, накладная), заполняемый «Новый документ». Используй, когда спрашивают «что здесь», «проверь это», «что не так на экране», «объясни эту страницу».", input_schema:{type:"object", properties:{}}},
   {name:"site_help", description:"Справка: как устроен сайт и как в нём что-то сделать (вкладки, кнопки, порядок действий). Без topic — список тем.", input_schema:{type:"object", properties:{topic:{type:"string"}}}},
   {name:"business_review", description:"Разбор бизнеса за месяц для советов: выручка, закупка, прибыль против того же числа прошлого месяца, по заказчикам, топ товаров, товары с низкой наценкой, заказчики, которые давно не заказывали, неоплаченные долги. month — ГГГГ-ММ (по умолчанию текущий).", input_schema:{type:"object", properties:{month:{type:"string"}}}},
+  {name:"site_manual", description:"Полное руководство по сайту «Фруктовый Дом · документы» — от корки до корки: каждая вкладка, кнопка, функция, как она считает, где хранится, зачем сделана, какие правила у бизнеса и заказчиков (договоры, ЕИС, Портал поставщиков, сроки, особенности). Ищи по словам (например: «умная проверка количества», «оплата из банка», «перевзвешивание», «XML для ЕИС», «Астория»). Используй ВСЕГДА, когда спрашивают, как работает сайт, почему он что-то сделал, где что находится, что означает надпись, или про правила работы с конкретным заказчиком.", input_schema:{type:"object", properties:{query:{type:"string", description:"слова для поиска"}, more:{type:"number", description:"показать следующие найденные куски (1, 2…), если первых мало"}}, required:["query"]}},
+  {name:"mail_read", description:"Прочитать письмо целиком (полный текст) и, если нужно, его вложение (Word, Excel, PDF, фото — заявки, договоры, акты). Сначала найди письмо через site_data collection=mail (там id), потом mail_read с id. attachment — номер вложения с 0.", input_schema:{type:"object", properties:{id:{type:"string"}, attachment:{type:"number"}}, required:["id"]}},
   {name:"site_checks", description:"Что сайт сам нашёл: забытое и возможные ошибки (долги старше 30 дней, накладные без закупки или в минус, без договора, поставки без документов, остаток по договорам, склад, реквизиты, товары без единицы). Используй, когда спрашивают «что я забыл», «где ошибки», «что важно сегодня».", input_schema:{type:"object", properties:{}}}
 ];
 /* память помощника — в личных настройках (prefs.acMem: [{id, t, d, at}]) */
@@ -144,6 +173,22 @@ const acDue = () => acMem().filter(x=>x.d && x.d<=todayISO());
 function acHist(j){ const h=((j.snap||{}).meta||{}).hist; if(!Array.isArray(h)||!h.length) return undefined;
   return h.slice(-8).map(x=>({at:x.at, who:x.by||"", what:(x.w||[]).join("; ").slice(0,200)})); }
 const AC_RUN={
+  async site_manual(a){ const M=await acManual(); if(!M) return {error:"руководство не загрузилось — нет связи с GitHub"};
+    const W=acStems(a.query); if(!W.length) return {error:"пустой запрос"};
+    const sc=M.map((c,i)=>{ const t=c.low; let n=0, hit=0; W.forEach(w=>{ const k=t.split(w).length-1; if(k){ hit++; n+=Math.min(k,6); } }); return {i, s: hit*10+n+(acStems(c.head).some(h=>W.includes(h))?5:0), hit}; })
+      .filter(x=>x.hit>=Math.max(1,Math.ceil(W.length*0.5))).sort((a,b)=>b.s-a.s);
+    const from=(+a.more||0)*6, pick=sc.slice(from, from+6); let left=14000;
+    return {found:sc.length, shown:pick.length, parts:pick.map(x=>{ const c=M[x.i], t=c.text.slice(0, Math.max(800, Math.min(left, 5000))); left-=t.length; return {section:c.head, text:t}; }), hint: sc.length>from+6 ? "есть ещё — вызови с more:"+((+a.more||0)+1) : undefined}; },
+  async mail_read(a){ if(typeof mlBodyFetch!=="function") return {error:"почта недоступна"};
+    const r=((typeof ML!=="undefined"&&ML.rows)||[]).find(x=>x.id===a.id); let j=null;
+    try{ j=(typeof mlBodyGet==="function" && await mlBodyGet(a.id)) || await mlBodyFetch(a.id); }catch(e){ return {error:String(e.message||e)}; }
+    const atts=r&&typeof mlAtts==="function"?mlAtts(r):[];
+    const out={id:a.id, from:r&&((r.fromName||"")+" <"+(r.from||"")+">"), subject:r&&r.subject, date:r&&r.date, text:String((j&&(j.text||String(j.html||"").replace(/<style[\s\S]*?<\/style>/gi,"").replace(/<[^>]+>/g," ").replace(/\s{3,}/g,"\n")))||"").slice(0,30000), attachments:atts.map((x,i)=>({n:i, name:x.n, size:x.s}))};
+    if(a.attachment==null) return out;
+    const x=atts[+a.attachment]; if(!x||!r) return Object.assign(out,{error:"нет такого вложения"});
+    try{ const f=await mlAttLoad(r, +a.attachment), b=await acFileBlock(f, true); delete out.text;
+      if(b.type==="text") return Object.assign(out,{attachment_text:b.text.slice(0,60000)});
+      return {_blocks:[b, {type:"text", text:JSON.stringify(out)}]}; }catch(e){ return Object.assign(out,{error:"вложение не прочиталось: "+(e.message||e)}); } },
   async search_docs(a){ const L=acDocs(a), lim=Math.min(+a.limit||40, 120), tot={}; let sum=0, n=0; const out=[];
     for(const j of L){ const k=calc(j.snap.dr, j.snap); let lines=k.lines;
       if(a.product){ lines=lines.filter(l=>acHit(a.product, l.name)); if(!lines.length) continue; }
@@ -227,6 +272,7 @@ const AC_RUN={
 function acSystem(){ const d=new Date(), dn=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"][d.getDay()];
   return `Ты — встроенный помощник сайта «Фруктовый Дом · документы» (замена 1С) у Даниила, владельца бизнеса «Фруктовый Дом» (сухофрукты, овощи, фрукты, поставки госзаказчикам и компаниям в Москве). Сегодня ${todayISO()} (${dn}).
 Бизнес: три ИП на АУСН без НДС (налог 8% с выручки): Скобёлкин Даниил, Суховерхова Анастасия, Байдаров Ростислав. Закупщик — Саид, водитель — Гриша. Госконтракты всегда без НДС.
+Ты — самый знающий сотрудник этого бизнеса и этого сайта: знаешь сайт от корки до корки (каждую вкладку, кнопку, расчёт и правило), всю историю накладных, оплат, закупок, склада, почты и действий сотрудников. Общайся как живой умный коллега: понимай вопрос по смыслу, держи в голове весь разговор, сам предлагай следующий шаг. Думай внимательно и перепроверяй цифры перед ответом (сложи суммы, сверь даты, проверь заказчика и ИП).
 Как отвечать:
 - Любые цифры (количество, цены, суммы, долги, даты) бери ТОЛЬКО из инструментов. Ничего не выдумывай и не округляй «на глаз». Если данных нет — так и скажи.
 - Перед ответом сам вызывай нужные инструменты, можно несколько раз (например, сначала уточнить заказчика, потом искать накладные). Если по названию ничего не нашлось — попробуй другое написание (картошка/картофель, помидоры/томаты, Кинодом/КиноДом).
@@ -237,6 +283,9 @@ function acSystem(){ const d=new Date(), dn=["воскресенье","поне�
 - Ты видишь весь сайт: site_data — любой раздел (заказчики, товары, цены, договоры, задачи на день, мои задачи, счета, черновики, расходы, долги, закупки Саида, закупочные цены, банк, почта, склад); screen — что сейчас открыто у Даниила на экране; site_help — как пользоваться сайтом (объясняй по шагам: какая вкладка, какая кнопка); business_review — разбор месяца.
 - Ты советник по бизнесу: когда уместно (вопрос «как дела», «что улучшить», разбор месяца, прибыль, цены), давай 2–4 конкретных совета по цифрам: где низкая наценка, кто давно не заказывал, какие долги висят, где не заполнена закупка, что растёт или падает по сравнению с прошлым месяцем. Советы — коротко, с цифрами и ссылками на накладные/заказчиков. Без воды.
 - Если вопрос неоднозначный (несколько заказчиков с похожим названием) — коротко уточни.
+- Как устроен сайт, почему он что-то посчитал или показал, где кнопка, что значит надпись, правила работы с конкретным заказчиком (договор, ЕИС/Портал, сроки, приёмка) — сначала ищи в site_manual (полное руководство по сайту), можно несколько раз разными словами, потом отвечай по шагам: вкладка → кнопка → что будет.
+- Письма читай целиком через mail_read (найди id в site_data collection=mail), вложения-заявки — тоже через mail_read с attachment. «Что в почте за сегодня» — пройди письма за день и дай сводку: заявки (заказчик, на какую дату, что заказано, сделаны ли уже документы — проверь search_docs), важное, что можно пропустить.
+- Законы, ставки, правила площадок, цены на рынке, новости, реквизиты организаций — то, чего нет на сайте и что меняется, — ищи в интернете (web_search) и называй источник. По госконтрактам (44-ФЗ, 223-ФЗ) всегда расписывай подводные камни: сроки поставки и приёмки, документ о приёмке в ЕИС, штрафы и пени, обеспечение, сроки оплаты, требования к товару и водителю.
 - Ты только читаешь данные: изменить, удалить или создать документ не можешь — подскажи, где это сделать на сайте.
 - Данные — те, что загружены на этом устройстве (журнал — последние 2000 накладных).
 - Если Даниил прислал файл (заявку, накладную, фото) и просит сделать документ — прочитай файл, уточни заказчика (при сомнении — инструментом customers) и вызови make_document с товарами как в заявке (названия как в заявке, количество, единица; цену — только если она есть в заявке). Потом коротко скажи, что открыл «Новый документ», что не нашлось или вызвало сомнения — и что нужно проверить и нажать «Сохранить».
@@ -247,26 +296,28 @@ function acMemTxt(){ const L=acMem(); if(!L.length) return ""; return "\nТво�
 /* ---------- разговор ---------- */
 /* перед новым вопросом: прошлые «размышления» Claude (thinking) убираем целиком — они привязаны к неизменной истории,
    а сайт историю сжимает (старые данные, файлы); внутри одного вопроса (цепочка инструментов) они идут без изменений */
-function acNoThink(){ AC.msgs.forEach(m=>{ if(m.role==="assistant" && Array.isArray(m.content)){ const c=m.content.filter(x=>x.type!=="thinking" && x.type!=="redacted_thinking"); m.content=c.length?c:[{type:"text", text:"…"}]; } }); }
+function acNoThink(){ AC.msgs.forEach(m=>{ if(m.role==="assistant" && Array.isArray(m.content)){ const c=acNoWeb(m.content.filter(x=>x.type!=="thinking" && x.type!=="redacted_thinking")); m.content=c.length?c:[{type:"text", text:"…"}]; } }); }
 function acSquash(){ acNoThink(); let q=0; for(let i=AC.msgs.length-1;i>=0;i--){ const m=AC.msgs[i]; if(acIsQ(m)) q++;
-    if(m.role==="user" && Array.isArray(m.content)) m.content=m.content.map(c=>{ if(c.type==="tool_result" && String(c.content||"").length>200) return Object.assign({},c,{content:"(старые данные — при необходимости запроси заново)"}); return q>2?acNoFile(c):c; }); } }
+    if(m.role==="user" && Array.isArray(m.content)) m.content=m.content.map(c=>{ if(c.type==="tool_result" && (Array.isArray(c.content) || String(c.content||"").length>200)) return Object.assign({},c,{content:"(старые данные — при необходимости запроси заново)"}); return q>2?acNoFile(c):c; }); } }
 function acTrim(){ let n=0; for(let i=AC.msgs.length-1;i>=0;i--){ if(acIsQ(AC.msgs[i])){ n++; if(n>12){ AC.msgs=AC.msgs.slice(i+1); while(AC.msgs.length && !acIsQ(AC.msgs[0])) AC.msgs.shift(); break; } } } }
-const AC_STEP={site_data:"Смотрю данные сайта…", screen:"Смотрю экран…", site_help:"Смотрю справку…", business_review:"Разбираю месяц…", events:"Смотрю журнал событий…", search_docs:"Ищу в накладных…", debts:"Считаю долги…", prices:"Смотрю цены…", profit:"Считаю прибыль…", expenses:"Смотрю расходы…", customers:"Смотрю заказчиков…", stock:"Смотрю склад…"};
+const AC_STEP={site_manual:"Читаю руководство по сайту…", mail_read:"Читаю письмо…", site_data:"Смотрю данные сайта…", screen:"Смотрю экран…", site_help:"Смотрю справку…", business_review:"Разбираю месяц…", events:"Смотрю журнал событий…", search_docs:"Ищу в накладных…", debts:"Считаю долги…", prices:"Смотрю цены…", profit:"Считаю прибыль…", expenses:"Смотрю расходы…", customers:"Смотрю заказчиков…", stock:"Смотрю склад…"};
 async function acAsk(text){ text=String(text||"").trim(); const F=AC.files.filter(f=>f.block); if((!text&&!F.length)||AC.busy) return; if(AC.files.some(f=>f.busy)){ toast("info","Подождите","Файл ещё готовится."); return; } if(!online()){ toast("warn","Нет связи","Помощнику нужен интернет."); return; }
   if(!text) text="Посмотри файл.";
   AC.busy=true; acSquash(); AC.view.push({r:"u", t:text, f:F.map(f=>f.name)}); AC.msgs.push({role:"user", content: F.length ? F.map(f=>f.block).concat([{type:"text", text}]) : text}); AC.files=[]; acTrim(); AC.step=F.length?"Читаю файл…":"Думаю…"; acDraw(true);
   try{
-    for(let round=0; round<10; round++){
-      const send=()=>apiFetch(API_URL,{method:"POST", tmo:120000, body:JSON.stringify({key:pass(), user:curUser(), action:"aiChat", system:acSystem(), tools:JSON.stringify(AC_TOOLS), msgs:JSON.stringify(AC.msgs, (k,v)=>k==="_n"?undefined:v)})});
+    const MD=AC_MODES[acMode()], LIM=24;
+    for(let round=0; round<LIM; round++){
+      const send=()=>apiFetch(API_URL,{method:"POST", tmo:300000, body:JSON.stringify({key:pass(), user:curUser(), action:"aiChat", model:MD.model, think:MD.think, system:acSystem(), tools:JSON.stringify(AC_TOOLS), msgs:JSON.stringify(AC.msgs, (k,v)=>k==="_n"?undefined:v)})});
       let j; try{ j=await send(); }
       catch(e){ if(!/signature|thinking/i.test(e.message||"")) throw e; acNoThink(); j=await send(); }   /* страховка: Claude не принял свои прошлые «размышления» — убираем все и повторяем */
       const content=j.content||[]; AC.msgs.push({role:"assistant", content}); if(j.use){ AC.use=j.use; acUseDraw(); }
+      if(j.stop==="pause_turn"){ AC.step="Ищу в интернете…"; acDraw(); continue; }   /* долгий поиск в интернете — Claude просит продолжить */
       const uses=content.filter(c=>c.type==="tool_use");
-      if(j.stop!=="tool_use" || !uses.length){ const t=content.filter(c=>c.type==="text").map(c=>c.text).join("\n").trim(); AC.view.push({r:"a", t:t||"(пустой ответ)"}); break; }
+      if(j.stop!=="tool_use" || !uses.length){ const t=content.filter(c=>c.type==="text").map(c=>c.text).join("").trim(); AC.view.push({r:"a", t:t||"(пустой ответ)", w:content.some(c=>c.type==="server_tool_use")?1:0}); break; }
       const res=[]; for(const u of uses){ AC.step=AC_STEP[u.name]||"Ищу…"; acDraw(); let out; try{ const f=AC_RUN[u.name]; out=f ? await f(u.input||{}) : {error:"нет такого инструмента"}; }catch(e){ out={error:String(e.message||e)}; }
-        res.push({type:"tool_result", tool_use_id:u.id, content:JSON.stringify(out).slice(0,60000)}); }
+        res.push({type:"tool_result", tool_use_id:u.id, content: out&&out._blocks ? out._blocks : JSON.stringify(out).slice(0,60000)}); }
       AC.msgs.push({role:"user", content:res});
-      if(round===9) AC.view.push({r:"a", t:"Не успел разобраться — уточните вопрос, пожалуйста."});
+      if(round===LIM-1) AC.view.push({r:"a", t:"Не успел разобраться — уточните вопрос, пожалуйста."});
     }
   }catch(e){ const m=e.message||String(e);
     AC.msgs=AC.msgs.map(acClean);
@@ -289,7 +340,7 @@ function acMd(t){ let h=esc(t);
   flush(); return out.join("").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>"); }
 
 const AC_IC=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>`;
-const AC_SUG=["Кто сколько мне должен?","Куда уходила картошка 12 числа?","Сколько заработали в этом месяце?","По какой цене продавали помидоры Цирку в октябре?","Что Гриша везёт завтра?","Сколько осталось по договорам МОК?"];
+const AC_SUG=["Что пришло на почту сегодня?","Как сайт решает, что количество «Много?»","Кто сколько мне должен?","Куда уходила картошка 12 числа?","Сколько заработали в этом месяце?","По какой цене продавали помидоры Цирку в октябре?","Что Гриша везёт завтра?","Сколько осталось по договорам МОК?"];
 function acEl(){ let b=document.getElementById("ac-pan"); if(b) return;
   const st=document.createElement("style"); st.textContent=`
 #ac-pan .acrm{margin:0 0 4px;padding:10px 12px;border-radius:12px;background:#fff8e6;border:1px solid #f0dfb0;font-size:14px}#ac-pan .acrm b{display:block;margin-bottom:4px}
@@ -303,6 +354,7 @@ function acEl(){ let b=document.getElementById("ac-pan"); if(b) return;
 #ac-pan .ach0{display:flex;align-items:center;gap:10px;padding:14px 14px 12px 16px;border-bottom:1px solid #ece6ea;background:#fff}
 #ac-pan .ach0 b{font-size:16px;flex:1}#ac-pan .ach0 small{display:block;font-weight:400;color:#8a7f87;font-size:12px;margin-top:2px}
 #ac-pan .acx{border:0;background:none;width:34px;height:34px;border-radius:10px;font-size:22px;color:#6c6068;cursor:pointer}#ac-pan .acx:hover{background:#f3eef1}
+#ac-pan .acmode{border:1px solid #e3dbe0;background:#f3e9ef;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600;color:#5b2a4e;cursor:pointer;white-space:nowrap}#ac-pan .acmode.fast{background:#fff;color:#6c6068;font-weight:400}#ac-pan .acmode::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px;opacity:.8}
 #ac-pan .acnew{border:1px solid #e3dbe0;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;color:#5b2a4e;cursor:pointer}
 #ac-list{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 #ac-list .am{max-width:88%;padding:10px 13px;border-radius:14px;line-height:1.45;overflow-wrap:anywhere}
@@ -324,7 +376,7 @@ function acEl(){ let b=document.getElementById("ac-pan"); if(b) return;
 @media print{#ac-pan{display:none!important}}`;
   document.head.appendChild(st);
   const p=document.createElement("section"); p.id="ac-pan"; p.hidden=true; p.setAttribute("aria-label","Помощник");
-  p.innerHTML=`<div class="ach0"><b>Помощник<small id="ac-use">Claude · отвечает по данным сайта</small></b><button type="button" class="acnew" data-acnew>Новый разговор</button><button type="button" class="acx" data-acx aria-label="Закрыть">×</button></div>
+  p.innerHTML=`<div class="ach0"><b>Помощник<small id="ac-use">Claude · отвечает по данным сайта</small></b><button type="button" class="acmode" data-acmode title="">Умный</button><button type="button" class="acnew" data-acnew>Новый разговор</button><button type="button" class="acx" data-acx aria-label="Закрыть">×</button></div>
     <div id="ac-list"></div><div class="acfs" id="ac-fs"></div><form id="ac-f"><button type="button" id="ac-att" aria-label="Приложить файл" title="Приложить файл: заявку, накладную, фото, Excel, Word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg></button><input type="file" id="ac-fin" multiple hidden><textarea id="ac-in" rows="1" placeholder="Спросите: куда уходила картошка 12 числа?" autocomplete="off"></textarea><button id="ac-go" type="submit" aria-label="Отправить">➤</button></form>`;
   document.body.appendChild(p);
   const inp=p.querySelector("#ac-in"), grow=()=>{ inp.style.height="auto"; inp.style.height=Math.min(140,inp.scrollHeight)+"px"; };
@@ -336,11 +388,12 @@ function acEl(){ let b=document.getElementById("ac-pan"); if(b) return;
   p.addEventListener("dragover",e=>{ if(e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
   p.addEventListener("drop",e=>{ if(!e.dataTransfer||!e.dataTransfer.files.length) return; e.preventDefault(); [...e.dataTransfer.files].forEach(acAddFile); });
   p.addEventListener("paste",e=>{ const F=[...((e.clipboardData||{}).files||[])]; if(F.length){ e.preventDefault(); F.forEach(acAddFile); } });
-  p.addEventListener("click",e=>{ const t=e.target.closest("[data-acx],[data-acnew],[data-acdoc],[data-accus],[data-acsug],[data-acfx],[data-acrm],[data-acchk]"); if(!t) return;
+  p.addEventListener("click",e=>{ const t=e.target.closest("[data-acx],[data-acmode],[data-acnew],[data-acdoc],[data-accus],[data-acsug],[data-acfx],[data-acrm],[data-acchk]"); if(!t) return;
     if(t.dataset.acfx!==undefined){ AC.files.splice(+t.dataset.acfx,1); acFilesDraw(); return; }
     if(t.dataset.acrm){ acMemSet(acMem().filter(x=>x.id!==t.dataset.acrm)); acDraw(false); tkfSync(); return; }
     if(t.dataset.acchk!==undefined){ acAsk("Что я забыл и где могут быть ошибки? Кратко, по важности."); return; }
     if(t.dataset.acx!==undefined) acShow(false);
+    else if(t.dataset.acmode!==undefined){ try{ localStorage.setItem("frudom-acmode", acMode()==="smart"?"fast":"smart"); }catch(x){} acModeDraw(); toast("info","Помощник: "+AC_MODES[acMode()].n, AC_MODES[acMode()].t); }
     else if(t.dataset.acnew!==undefined){ if(AC.busy) return; AC.view=[]; AC.msgs=[]; AC.files=[]; acFilesDraw(); acSave(); acDraw(true); inp.focus(); }
     else if(t.dataset.acsug!==undefined) acAsk(t.textContent);
     else if(t.dataset.acdoc){ const j=D.journal.find(x=>x.id===t.dataset.acdoc); if(j) docCard(j, isArch(j)); else toast("warn","Накладной нет на этом устройстве",""); }
@@ -351,21 +404,18 @@ function acShow(on){ acEl(); AC.open=!!on; const p=document.getElementById("ac-p
 function acDraw(down){ const box=document.getElementById("ac-list"); if(!box) return;
   const due=acDue(); let h = due.length ? `<div class="acrm"><b>Напоминания</b>${due.map(x=>`<div><span>${esc(x.t)}${x.d<todayISO()?` <small>(${esc(fd(x.d))})</small>`:""}</span><button type="button" data-acrm="${esc(x.id)}">Готово</button></div>`).join("")}</div>` : "";
   if(!AC.view.length) h += `<button type="button" class="acchk" data-acchk>Что я забыл и где могут быть ошибки? — проверить</button>`;
-  h += AC.view.length ? "" : `<div class="achello">Здравствуйте! Я знаю ваши накладные, цены, оплаты, закупку, расходы и склад. Спросите своими словами — например:<div class="acsug">${AC_SUG.map(s=>`<button type="button" data-acsug>${esc(s)}</button>`).join("")}</div></div>`;
+  h += AC.view.length ? "" : `<div class="achello">Здравствуйте! Я знаю весь сайт от корки до корки: накладные, цены, оплаты, закупку, расходы, склад, почту и кто что делал. Могу прочитать письмо с вложением, поискать в интернете и объяснить, как работает любая кнопка. Спросите своими словами — например:<div class="acsug">${AC_SUG.map(s=>`<button type="button" data-acsug>${esc(s)}</button>`).join("")}</div></div>`;
   h += AC.view.map(m=>m.r==="u" ? `<div class="am u">${(m.f||[]).map(n=>`<span class="acfn">📎 ${esc(n)}</span>`).join("")}${esc(m.t)}</div>` : `<div class="am a${m.err?" err":""}">${acMd(m.t)}</div>`).join("");
   if(AC.busy) h += `<div class="acstep"><i></i>${esc(AC.step||"Думаю…")}</div>`;
   box.innerHTML=h; const go=document.getElementById("ac-go"); if(go) go.disabled=AC.busy; if(down!==false) box.scrollTop=box.scrollHeight; }
 /* расход на Claude — в шапке окна */
-function acUseDraw(){ const el=document.getElementById("ac-use"); if(!el) return; const u=AC.use; if(!u){ el.textContent="Claude · отвечает по данным сайта"; return; }
+function acModeDraw(){ const b=document.querySelector("#ac-pan [data-acmode]"); if(!b) return; const m=acMode(), M=AC_MODES[m]; b.textContent=M.n; b.classList.toggle("fast", m==='fast'); b.title=M.t+" — нажмите, чтобы переключить"; }
+function acUseDraw(){ acModeDraw(); const el=document.getElementById("ac-use"); if(!el) return; const u=AC.use; if(!u){ el.textContent="Claude · отвечает по данным сайта"; return; }
   const $$ = v => "$"+(+v||0).toFixed(v>=1?2:3).replace(".",","); const mon=["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"][(+String(u.m||"").slice(5,7)||1)-1];
-  el.textContent="Потрачено: сегодня "+$$(u.dusd)+" · "+mon+" "+$$(u.usd)+" ("+(u.n||0)+" "+plural(u.n||0,["вопрос","вопроса","вопросов"])+")"; el.title="Цены Anthropic: Sonnet 5.5 — $2 за 1 млн токенов вопроса, $10 — ответа. Всего с начала: $"+(u.all||0); }
+  el.textContent="Потрачено: сегодня "+$$(u.dusd)+" · "+mon+" "+$$(u.usd)+" ("+(u.n||0)+" "+plural(u.n||0,["вопрос","вопроса","вопросов"])+")"; el.title="Цены Anthropic за 1 млн токенов (вопрос / ответ): Opus 5.5 — $4 / $20 (режим «Умный»), Sonnet 5.5 — $2 / $10 («Быстрый»); поиск в интернете — 1 цент. Всего с начала: $"+(u.all||0); }
 /* файлы к вопросу: PDF и фото — как есть, Excel/Word/текст — сайт переводит в текст (как «Распознать с ИИ») */
 async function acAddFile(f){ if(AC.files.length>=5){ toast("warn","Не больше 5 файлов",""); return; } const x={name:f.name, busy:1}; AC.files.push(x); acFilesDraw();
-  try{ const d=await aiInput(f);
-    if(d.text) x.block={type:"text", text:"Файл «"+f.name+"»"+(d.cut?" (начало)":"")+":\n"+d.text, _n:f.name};
-    else if(d.mime==="application/pdf"){ if(d.data.length>27e6) throw new Error("PDF больше 20 МБ"); x.block={type:"document", source:{type:"base64", media_type:"application/pdf", data:d.data}, _n:f.name}; }
-    else if(/^image\/(jpeg|png|webp|gif)$/.test(d.mime)){ if(d.data.length>6.9e6) throw new Error("фото больше 5 МБ — уменьшите"); x.block={type:"image", source:{type:"base64", media_type:d.mime, data:d.data}, _n:f.name}; }
-    else throw new Error(/heic|heif/.test(d.mime)?"фото HEIC Claude не читает — сохраните как JPG":"такой файл помощник не читает");
+  try{ x.block=await acFileBlock(f);
   }catch(e){ x.err=String(e.message||e); }
   x.busy=0; acFilesDraw(); if(x.err){ toast("warn","Файл «"+f.name+"» не приложен", x.err); AC.files.splice(AC.files.indexOf(x),1); setTimeout(acFilesDraw,2500); } }
 function acFilesDraw(){ const b=document.getElementById("ac-fs"); if(!b) return; b.innerHTML=AC.files.map((f,i)=>`<span class="${f.err?"err":""}">📎 <i>${esc(f.name)}</i>${f.busy?" …":""}<button type="button" data-acfx="${i}" aria-label="Убрать">×</button></span>`).join(""); }

@@ -12,7 +12,7 @@ def srv(js):
         x=json.loads(r); return x if isinstance(x,str) else r
     except Exception: return r
 FAKE = r"""__chatLog=[]; __chat=function(bd){ const last=bd.messages[bd.messages.length-1];
-  if(Array.isArray(last.content) && last.content[0].type==='text' && /Файл «/.test(last.content[0].text)){ const cn=(bd.system.match(/__CN=([^\n]+)/)||[])[1];
+  if(Array.isArray(last.content) && last.content[0].type==='text' && /Файл «/.test(last.content[0].text)){ const cn=(JSON.stringify(bd.system).match(/__CN=([^\n]+)/)||[])[1];
     return {content:[{type:'tool_use',id:'t3',name:'make_document',input:{customer:'Цирк', date:'2026-11-20', items:[{name:'Картофель',qty:10,unit:'кг'}]}}],stop_reason:'tool_use'}; }
   if(Array.isArray(last.content) && last.content[0].type==='tool_result' && /opened/.test(last.content[0].content)) return {content:[{type:'text',text:'Открыл «Новый документ», проверьте и сохраните.'}],stop_reason:'end_turn'};
   if(typeof last.content==='string' && /запомни/i.test(last.content)) return {content:[{type:'tool_use',id:'t4',name:'remember',input:{text:'Позвонить в Цирк про акт', date:'2026-11-01'}}],stop_reason:'tool_use'};
@@ -50,7 +50,7 @@ async def main():
             ok('85' in t and 'кг' in t and '№ 501' in t, f'{W}: ответ по данным сайта: 85 кг, № 501 ({t[:120]})')
             log=json.loads(srv("JSON.stringify(__chatLog)"))
             ok(len(log)>=2 and any(m['role']=='user' and isinstance(m['content'],list) and m['content'][0]['type']=='tool_result' for m in log[-1]['messages']), f'{W}: сайт сам ответил Claude данными (tool_result)')
-            ok(log[-1]['system'].find('Сегодня')>=0 and len(log[-1]['tools'])>=6, f'{W}: инструкция и инструменты ушли в Claude')
+            ok(json.dumps(log[-1]['system'],ensure_ascii=False).find('Сегодня')>=0 and len(log[-1]['tools'])>=6, f'{W}: инструкция и инструменты ушли в Claude')
             tr=json.loads([m for m in log[-1]['messages'] if m['role']=='user' and isinstance(m['content'],list)][-1]['content'][0]['content'])
             ok(tr['found_docs']>=1 and tr['product_totals'][0]['qty']>=85 and 'Картоф' in tr['docs'][0]['lines'][0]['name'], f'{W}: найдено по «картошка» → «Картофель» ({tr["product_totals"]})')
             await pg.click('#ac-list .acl[data-acdoc="chat1"]'); await pg.wait_for_timeout(700)
@@ -71,7 +71,7 @@ async def main():
             await pg.fill('#ac-in', 'Запомни: позвонить в Цирк про акт'); await pg.press('#ac-in','Enter')
             await pg.wait_for_function("[...document.querySelectorAll('#ac-list .am.a')].some(e=>/Запомнил/.test(e.textContent))", timeout=15000)
             ok(await pg.locator('#ac-list .acrm').count()==1 and 'Цирк' in await pg.text_content('#ac-list .acrm'), f'{W}: напоминание в памяти и показано сверху')
-            ok('Позвонить в Цирк' in json.loads(srv("JSON.stringify(__chatLog)"))[-1]['system'], f'{W}: память уходит в инструкцию')
+            ok('Позвонить в Цирк' in json.dumps(json.loads(srv("JSON.stringify(__chatLog)"))[-1]['system'],ensure_ascii=False), f'{W}: память уходит в инструкцию')
             await pg.click('[data-acnew]'); ok(await pg.locator('#ac-list .am').count()==0, f'{W}: «Новый разговор» очищает')
             ok(await pg.locator('#ac-list .acrm').count()==1, f'{W}: напоминание остаётся после нового разговора')
             await pg.click('#ac-list [data-acrm]'); await pg.wait_for_timeout(200); ok(await pg.locator('#ac-list .acrm').count()==0, f'{W}: «Готово» убирает напоминание')

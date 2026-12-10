@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 65;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 66;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -305,7 +305,8 @@ const AI_PRICE_ = { 'claude-sonnet-5-5': [2, 10], 'claude-sonnet-5': [2, 10], 'c
 function aiChatUse_(model, u, q) {
   const pr = PropertiesService.getScriptProperties(); let s = {}; try { s = JSON.parse(pr.getProperty('AI_CHAT_USE') || '{}') || {}; } catch (e) { s = {}; }
   const d = aiDay_(), m = d.slice(0, 7); if (s.m !== m) { s.m = m; s.usd = 0; s.n = 0; s.tin = 0; s.tout = 0; } if (s.d !== d) { s.d = d; s.dusd = 0; s.dn = 0; }
-  if (model && u) { const P = AI_PRICE_[model] || [2, 10], inp = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) * 1.25 + (u.cache_read_input_tokens || 0) * 0.1, usd = (inp * P[0] + (u.output_tokens || 0) * P[1]) / 1e6;
+  if (model && u) { const P = AI_PRICE_[model] || [2, 10], inp = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) * 1.25 + (u.cache_read_input_tokens || 0) * 0.1; let usd = (inp * P[0] + (u.output_tokens || 0) * P[1]) / 1e6;
+    usd += (((u.server_tool_use || {}).web_search_requests) || 0) * 0.01;   // поиск в интернете — $10 за 1000 запросов
     s.usd = (+s.usd || 0) + usd; s.dusd = (+s.dusd || 0) + usd; s.tin = (s.tin || 0) + (u.input_tokens || 0); s.tout = (s.tout || 0) + (u.output_tokens || 0); if (q) { s.n = (s.n || 0) + 1; s.dn = (s.dn || 0) + 1; }
     s.all = (+s.all || 0) + usd; pr.setProperty('AI_CHAT_USE', JSON.stringify(s)); }
   return { m: s.m, usd: Math.round((+s.usd || 0) * 10000) / 10000, n: s.n || 0, dusd: Math.round((+s.dusd || 0) * 10000) / 10000, dn: s.dn || 0, all: Math.round((+s.all || 0) * 100) / 100 };
@@ -318,13 +319,18 @@ function aiChat_(p, me) {
   let msgs, tools; try { msgs = JSON.parse(p.msgs || '[]'); tools = JSON.parse(p.tools || '[]'); } catch (e) { return { ok: false, error: 'bad request' }; }
   if (!Array.isArray(msgs) || !msgs.length) return { ok: false, error: 'bad request' };
   const model = /^claude-[\w.\-]+$/.test(String(p.model || '')) ? String(p.model) : AI_CLAUDE_DEF_[0], t0 = Date.now();
-  const body = { model: model, max_tokens: 4000, system: String(p.system || '').slice(0, 60000), messages: msgs };
-  if (Array.isArray(tools) && tools.length) body.tools = tools;
-  const r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify(body), muteHttpExceptions: true });
+  // «Умный» режим (Code.gs ≥ 66): размышления (think — сколько токенов на обдумывание), кэш инструкции и инструментов — повторные шаги в 10 раз дешевле
+  const think = Math.max(0, Math.min(24000, Math.floor(+p.think || 0)));
+  const body = { model: model, max_tokens: think ? think + 8000 : 8000, system: [{ type: 'text', text: String(p.system || '').slice(0, 150000), cache_control: { type: 'ephemeral' } }], messages: msgs };
+  if (Array.isArray(tools) && tools.length) { body.tools = tools; const lt = tools[tools.length - 1]; if (lt && typeof lt === 'object' && !lt.type) lt.cache_control = { type: 'ephemeral' }; }
+  if (think >= 1024) body.thinking = { type: 'enabled', budget_tokens: think };
+  const call = b => UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify(b), muteHttpExceptions: true });
+  let r = call(body);
+  if (r.getResponseCode() === 400 && body.thinking && /thinking|budget/i.test(r.getContentText()) && !/signature/i.test(r.getContentText())) { delete body.thinking; body.max_tokens = 8000; r = call(body); }   // модель без размышлений — спрашиваем без них
   const code = r.getResponseCode(), t = r.getContentText();
   if (code === 200) { let j; try { j = JSON.parse(t); } catch (x) { return { ok: false, error: 'Claude вернул непонятный ответ' }; }
-    const u = j.usage || {}, tok = (u.input_tokens || 0) + (u.output_tokens || 0), use = aiChatUse_(model, u, j.stop_reason !== 'tool_use');
-    if (j.stop_reason !== 'tool_use') aiStatAdd_({ at: new Date().toISOString(), u: me.name, k: 'chat', m: model, ok: true, e: '', t: tok, ms: Date.now() - t0 });
+    const u = j.usage || {}, tok = (u.input_tokens || 0) + (u.output_tokens || 0), fin = j.stop_reason !== 'tool_use' && j.stop_reason !== 'pause_turn', use = aiChatUse_(model, u, fin);
+    if (fin) aiStatAdd_({ at: new Date().toISOString(), u: me.name, k: 'chat', m: model, ok: true, e: '', t: tok, ms: Date.now() - t0 });
     return { ok: true, content: j.content || [], stop: j.stop_reason || '', model: model, tokens: tok, use: use }; }
   let e = 'Claude не ответил (' + code + ' ' + t.slice(0, 150) + ')';
   if (code === 404) e = 'модель «' + model + '» не найдена';
