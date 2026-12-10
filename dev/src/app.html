@@ -6215,6 +6215,22 @@ function pvEdUi(){ const b=$("#pv-edit"), n=$("#pv-edn"); if(!b) return;
   n.innerHTML=PVED.on
     ? '<b>Правка вручную.</b> Нажмите на текст в листе и исправьте. Изменения — только для этой печати и PDF, в журнале документ останется прежним.'+(PVED.dirty?' <button type="button" class="pvedr" data-pvedr>Вернуть как было</button>':'')
     : '<b>Лист изменён вручную</b> — только для этой печати и PDF, в журнале документ прежний. <button type="button" class="pvedr" data-pvedr>Вернуть как было</button>'; }
+/* печать и подпись при ручных правках: правленый текст остаётся, картинки печати/подписи ставятся или снимаются на тех же местах */
+function pvEdResign(){ const sh=pvEdSheets(); if(PVED.on) pvEdSync(false);
+  const isSig=n=>n.nodeType===1 && n.tagName==="IMG" && (n.classList.contains("sgi")||n.classList.contains("sti"));
+  sh.forEach(x=>x.querySelectorAll("img.sgi, img.sti").forEach(i=>i.remove()));
+  let miss=0;
+  if(D.signOn){ let fresh=[];
+    try{ fresh = cur.set ? cur.set.flatMap(({kind,k})=>pagesFor(kind,k)) : pagesFor(cur.kind, cur.k); }catch(err){ fresh=[]; }
+    fresh.forEach((h,pi)=>{ const dst=sh[pi]; if(!dst) return; const src=document.createElement("div"); src.innerHTML=h;
+      src.querySelectorAll("img.sgi, img.sti").forEach(img=>{ const path=[]; let n=img.parentElement; 
+        const after=[...img.parentElement.childNodes].filter(c=>c.nodeType===1&&!isSig(c)).indexOf([...img.parentElement.childNodes].slice([...img.parentElement.childNodes].indexOf(img)).find(c=>c.nodeType===1&&!isSig(c)&&c!==img));
+        while(n && n!==src){ const p=n.parentElement; path.unshift([...p.children].filter(c=>!isSig(c)).indexOf(n)); n=p; }
+        let t=dst; for(const i of path){ const kids=[...t.children].filter(c=>!isSig(c)); t=kids[i]; if(!t) break; }
+        if(!t){ miss++; return; }
+        const kids=[...t.children].filter(c=>!isSig(c)), ref=after>=0?kids[after]:null; t.insertBefore(img.cloneNode(true), ref||null); }); }); }
+  sh.forEach((x,i)=>{ if(i<cur.pages.length){ const ce=x.getAttribute("contenteditable"); x.removeAttribute("contenteditable"); x.removeAttribute("spellcheck"); cur.pages[i]=x.innerHTML; if(ce){ x.setAttribute("contenteditable",ce); x.setAttribute("spellcheck","false"); } } });
+  toast(miss?"warn":"ok", D.signOn?"Печать и подпись поставлены":"Печать и подпись убраны", miss?"Ваши правки на месте, но "+miss+" картинк. не нашли своё место — проверьте лист.":"Ваши правки на листе сохранились."); }
 function pvEdRedraw(){ if(!cur) return; const c=cur; PVED.dirty=false; PVED.on=false;
   if(c.set) showPreviewSet(c.set, c.title); else showPreview(c.kind, c.k); toast("info","Вернул как было","Лист снова как в журнале."); }
 $("#pv-edit").onclick=()=>{ if(!cur || cur.decl) return;
@@ -6246,7 +6262,7 @@ function showPreviewSet(items, title){
   $("#pv").hidden=false; document.body.style.overflow="hidden"; fitSheets(); syncSignUI();
 }
 const setDocs = set => { const m=new Map(); set.forEach(({kind,k})=>{ const id=k.dr.id; if(!m.has(id)) m.set(id,[]); m.get(id).push(kind); }); return m; };
-$("#pv-sign").onchange=e=>{ if(PVED.dirty && !PVED.signOk){ e.target.checked=!e.target.checked; PVED.signOk=1; toast("warn","Ручные правки пропадут","Печать и подпись ставятся заново — правки в листе сбросятся. Нажмите галочку ещё раз, если согласны, или поставьте печать до правок."); setTimeout(()=>PVED.signOk=0, 6000); return; }
+$("#pv-sign").onchange=e=>{ if(PVED.dirty && cur && !cur.aks){ D.signOn=e.target.checked; saveLocal(); pvEdResign(); syncSignUI(); return; }
   D.signOn=e.target.checked; saveLocal(); if(cur) { if(cur.aks) cur.aks.redraw(); else if(cur.set) showPreviewSet(cur.set, cur.title); else showPreview(cur.kind, cur.k); } syncSignUI(); };
 $("#d-sign").onchange=e=>{ D.signOn=e.target.checked; saveLocal(); syncSignUI(); toast("info", D.signOn?"С печатью и подписью":"Без печати и подписи", D.signOn?"Так будут и скачивание, и печать — здесь и в журнале. Снять галочку можно в любой момент.":""); };
 document.querySelectorAll("#fd-app [data-make]").forEach(b=>b.onclick=async()=>{
