@@ -2280,7 +2280,7 @@ body.invdrag,body.invdrag *{cursor:grabbing!important;user-select:none!important
 #fd-app .sgprev{height:150px;border:1px dashed var(--line);border-radius:10px;display:grid;place-items:center;margin-bottom:8px;background:repeating-conic-gradient(#f4f1ec 0 25%,#fff 0 50%) 0 0/16px 16px}
 #fd-app .sgprev img{max-width:90%;max-height:130px}
 #fd-app .bar .pvsign{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;padding:0 8px;cursor:pointer;white-space:nowrap}#fd-app .modal .bar>*{flex:none}
-#pv-edit{gap:6px}#pv-edit[hidden]{display:none}#pv-edit svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pv-edit[hidden]{display:none}.modal .bar #pv-edit{width:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;align-self:stretch}#pv-edit span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#pv-edit svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;shape-rendering:geometricPrecision}#pv-edit .pve-ok{display:none;stroke-width:2}#pv-edit[aria-pressed=true] .pve-pen{display:none}#pv-edit[aria-pressed=true] .pve-ok{display:block}
 .pvedn{margin:10px auto 0;max-width:1100px;width:calc(100% - 24px);padding:9px 14px;border-radius:10px;background:#FFF6DD;color:#5B4A1E;font-size:13px;line-height:1.4;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;box-sizing:border-box}
 .pvedn[hidden]{display:none}.pvedn b{font-weight:600}
 .pvedr{all:unset;cursor:pointer;color:#6B3E5C;font-weight:600;text-decoration:underline;text-underline-offset:3px}
@@ -4983,7 +4983,7 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
 </main>
 
 <div class="modal" id="pv" hidden>
-  <div class="bar"><b id="pv-title"></b><button class="btn" id="pv-xml" hidden>Скачать XML для ЕИС</button><button class="btn" id="pv-eis-setup" hidden>Настроить ЕИС</button><label class="pvsign" id="pv-signw" hidden><input type="checkbox" id="pv-sign"> С печатью и подписью</label><label class="pvsign" id="pv-scanw" hidden title="Только в скачанном PDF: лёгкий наклон, серый фон и шум, как у скана"><input type="checkbox" id="pv-scan"> Вид скана (PDF)</label><button class="btn" id="pv-edit" title="Поправить текст вручную перед печатью или скачиванием — в журнал не сохраняется"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span>Изменить</span></button><button class="btn pri" id="pv-pdf">Скачать PDF</button><button class="btn" id="pv-print">Печать</button><button class="btn" id="pv-close">Закрыть</button></div>
+  <div class="bar"><b id="pv-title"></b><button class="btn" id="pv-xml" hidden>Скачать XML для ЕИС</button><button class="btn" id="pv-eis-setup" hidden>Настроить ЕИС</button><label class="pvsign" id="pv-signw" hidden><input type="checkbox" id="pv-sign"> С печатью и подписью</label><label class="pvsign" id="pv-scanw" hidden title="Только в скачанном PDF: лёгкий наклон, серый фон и шум, как у скана"><input type="checkbox" id="pv-scan"> Вид скана (PDF)</label><button class="btn" id="pv-edit" title="Изменить текст на листе — только для печати и PDF, в журнал не сохраняется" aria-label="Изменить текст на листе"><svg class="pve-pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.86 3.49a2.1 2.1 0 0 1 2.97 0l.68.68a2.1 2.1 0 0 1 0 2.97L8.9 18.75 4 20l1.25-4.9z"/><path d="M14.5 5.85l3.65 3.65"/></svg><svg class="pve-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Изменить</span></button><button class="btn pri" id="pv-pdf">Скачать PDF</button><button class="btn" id="pv-print">Печать</button><button class="btn" id="pv-close">Закрыть</button></div>
   <div class="warns" id="pv-warn" hidden></div>
   <div class="pvedn" id="pv-edn" hidden></div>
   <div class="paper" id="pv-pages"></div>
@@ -6207,6 +6207,7 @@ function pvEdUi(){ const b=$("#pv-edit"), n=$("#pv-edn"); if(!b) return;
   const hide=!cur || !!cur.decl || !!cur.aks; b.hidden=hide;
   b.classList.toggle("pri", PVED.on); b.setAttribute("aria-pressed", PVED.on?"true":"false");
   b.querySelector("span").textContent=PVED.on?"Готово":"Изменить";
+  const lb=PVED.on?"Готово — закончить правку":"Изменить текст на листе — только для печати и PDF, в журнал не сохраняется"; b.title=lb; b.setAttribute("aria-label", PVED.on?"Готово":"Изменить текст на листе");
   $("#pv-pages").classList.toggle("pvedit", PVED.on);
   if(hide || (!PVED.on && !PVED.dirty)){ n.hidden=true; n.innerHTML=""; return; }
   n.hidden=false;
