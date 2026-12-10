@@ -6,6 +6,18 @@
 .tools-nav{display:grid;gap:3px}.tool-link{border:0;background:transparent;display:flex;align-items:center;gap:11px;text-align:left;width:100%;padding:9px 10px;border-radius:9px;color:#646977;font-size:12px;font-weight:500;transition:background .15s,color .15s}.tool-link svg{width:17px;height:17px;color:#928acb}.tool-link:hover{background:#f7f6fc}.tool-link[aria-pressed=true]{background:#efedff;color:var(--accent)}.tool-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:18px 20px;margin-bottom:18px;max-width:100%}.tool-card-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}.tool-card h2{font-size:15px;letter-spacing:-.3px;font-weight:600;margin:0}.tool-card p{font-size:12px;color:#8a8e99;margin:7px 0 0;line-height:1.5}.tool-card select,.text-input{max-width:440px}.text-input{width:100%;border:1px solid #e5e6ed;border-radius:8px;padding:10px 12px;background:white;font-size:13px;color:#484d59;min-width:0}.tool-action{margin-top:14px;display:flex}.tool-note{display:block;font-size:11px;color:#969aa5;margin-top:9px;line-height:1.5}.tool-feedback{font-size:12px;color:#696386;line-height:1.5;margin-top:10px}.tool-feedback:empty{display:none}.tool-feedback.error{color:#c23e50}.order-row{display:flex;align-items:center;gap:8px}.image-import-actions{display:flex;gap:8px}.tool-card .file{width:auto}.tool-card-head .icon-btn{font-size:23px}.tool-card input[aria-invalid=true]{border-color:#d87985}@media(max-width:760px){.tools-panel{flex-basis:100%}.tools-nav{grid-template-columns:1fr 1fr}.tool-card{padding:16px}.order-row{flex-wrap:wrap}.tool-link{font-size:11px}}
 @media(max-width:760px){.header-actions .new-document{font-size:11px;gap:5px}}
 .seo-content{max-width:1080px;margin:0 auto;padding:58px 28px 30px;border-top:1px solid var(--line);color:#656b78}.seo-heading{max-width:660px}.seo-eyebrow{font-size:10px;letter-spacing:.14em;color:#9b95b4}.seo-heading h1{font-size:25px;letter-spacing:-.7px;color:#353943;font-weight:600;margin:11px 0 13px}.seo-content p{font-size:13px;line-height:1.8;margin:0;color:#858a96}.seo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:35px}.seo-content h2{font-size:14px;font-weight:550;color:#555b68;margin:0 0 10px;line-height:1.6}.seo-grid article{scroll-margin-top:20px}.seo-faq{margin-top:40px;max-width:780px}.seo-faq>h2{margin-bottom:13px}.seo-faq details{border-bottom:1px solid var(--line);padding:13px 0}.seo-faq summary{font-size:12px;color:#676d7a;cursor:pointer}.seo-faq details p{margin-top:10px;font-size:12px}.seo-footer{border-top:1px solid var(--line);margin-top:35px;padding-top:20px;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:11px}.seo-footer nav{display:flex;gap:18px;flex-wrap:wrap}.seo-footer a{color:#9992b5;text-decoration:none}.seo-footer a:hover{text-decoration:underline}@media(max-width:760px){.seo-content{padding:35px 18px 25px}.seo-grid{grid-template-columns:1fr;gap:22px}.seo-heading h1{font-size:22px}}.image-rotation{display:flex;align-items:center;gap:8px}.image-rotation .icon-btn{font-size:23px}.image-clipboard{display:flex;gap:7px;margin-top:12px}.image-clipboard .btn{font-size:11px;min-height:33px;padding:7px 9px}.radio-row{gap:12px;flex-wrap:wrap}.stamp{transform-origin:center center}#undoBtn,#redoBtn{height:30px;padding:0 10px;font-size:13px}.stamp.msel{outline:2px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 6px rgba(106,92,255,.15)}
+.txt-layer{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:hidden}.page.text-mode .txt-layer{pointer-events:auto;cursor:text}
+.txt-layer>div{position:absolute;left:0;top:0;transform-origin:0 0}.tline{border-radius:1px}.page.text-mode .tline:hover{background:rgba(102,88,232,.10);box-shadow:0 0 0 1px rgba(102,88,232,.55)}
+.tcover{pointer-events:none}.page.text-mode .tcover[data-ed]{pointer-events:auto}.tedit{white-space:pre;outline:none;pointer-events:none;font-synthesis:none;font-kerning:normal;-webkit-font-smoothing:antialiased}.page.text-mode .tedit{pointer-events:auto}.page.text-mode .tedit:not(.on):hover,.page.text-mode .tcover[data-ed]:hover{box-shadow:0 0 0 1px rgba(102,88,232,.55)}
+.tedit.on{pointer-events:auto;cursor:text;min-width:4px;box-shadow:0 0 0 1px #6658e8,0 0 0 4px rgba(102,88,232,.18);caret-color:#6658e8}
+.text-mode-btn{gap:6px}.text-mode-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.text-mode-btn[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tbar{position:fixed;z-index:9999;display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:5px;background:#fff;border:1px solid #e3e4ea;border-radius:12px;box-shadow:0 10px 30px rgba(30,32,50,.16);font:12px Inter,-apple-system,"Segoe UI",sans-serif;color:#353943;max-width:calc(100vw - 16px)}.tbar[hidden]{display:none}
+.tbar button,.tbar select,.tbar input{font:inherit;color:inherit;height:30px;border:1px solid transparent;background:transparent;border-radius:8px;cursor:pointer}.tbar button{min-width:30px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center}.tbar button:hover{background:#f2f2f7}.tbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tbar select{border-color:#e9eaee;padding:0 6px;max-width:150px}.tb-size{display:inline-flex;align-items:center;border:1px solid #e9eaee;border-radius:8px}.tb-size button{min-width:24px;height:28px}.tb-size input{width:44px;height:28px;text-align:center;-moz-appearance:textfield;cursor:text}.tb-size input::-webkit-inner-spin-button{display:none}
+.tbar .tb-b{font-weight:800}.tbar .tb-i{font-style:italic;font-family:Georgia,serif}.tbar button[aria-pressed=true]{background:#ecebfd;color:#4b3fd0}.tbar button:disabled{opacity:.35;cursor:default}
+.tb-color{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer}.tb-color input{width:20px;height:20px;padding:0;border:1px solid #d9dbe4;border-radius:50%;overflow:hidden}.tb-color input::-webkit-color-swatch-wrapper{padding:0}.tb-color input::-webkit-color-swatch{border:0;border-radius:50%}
+.tbar .tb-grip{cursor:move;color:#8a8ea0}.tbar .tb-ok{background:var(--accent,#6658e8);color:#fff;font-weight:600;padding:0 12px}.tbar .tb-ok:hover{background:#5547d6}.tb-src{flex-basis:100%;font-size:10.5px;color:#9a9eac;padding:0 4px 1px}.tb-src:empty{display:none}
+@media(max-width:760px){.tbar{left:8px!important;right:8px;justify-content:center}}
 </style>
 <noscript><p style="padding:16px;font:14px system-ui">Для работы PDF редактора включите JavaScript в браузере. Описание возможностей доступно ниже.</p></noscript>
 <header class="top"><div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>PDF редактор</div><div class="header-actions"><button class="btn minor new-document" id="clearAll" type="button" disabled hidden title="Убрать текущий PDF и изображения, начать новый документ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 11v7M8.5 14.5h7"/></svg>Новый документ</button><label class="check scan-option" title="Эффект сканера при скачивании"><input type="checkbox" id="scanMode">Как скан</label><button class="btn minor" id="downloadPlain" disabled hidden title="Скачать без изображений">Без изображений</button><button class="btn" id="download" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Скачать PDF</button></div></header>
@@ -24,10 +36,10 @@
 <div id="selectionTool" hidden><label class="field" for="pageSelection" id="selectionLabel">Страницы</label><input class="text-input" id="pageSelection" placeholder="1-3, 5, 8" autocomplete="off"><div class="tool-note" id="selectionHint"></div><button class="btn tool-action" id="selectionApply" disabled></button></div>
 <div id="organizeTool" hidden><label class="field" for="pageOrder">Новый порядок страниц</label><div class="order-row"><input class="text-input" id="pageOrder" placeholder="3, 1, 2" autocomplete="off"><button class="btn minor" id="reverseOrder" disabled>Обратить</button></div><div class="tool-note">Или перетаскивайте миниатюры ниже.</div><button class="btn tool-action" id="orderApply" disabled>Применить порядок</button></div>
 <div id="imagesTool" hidden><div class="image-import-actions"><label class="btn minor file">Добавить фото<input id="scanFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple></label><label class="btn minor file">Камера<input id="cameraFile" type="file" accept="image/*" capture="environment"></label></div><div class="tool-note">Каждое фото — отдельная страница. Можно добавить несколько сразу.</div></div>
-<div id="toolFeedback" class="tool-feedback" role="status" aria-live="polite"></div></section><div class="toolbar" id="documentTools" hidden><div class="tool-group"><button class="icon-btn" id="prev" title="Предыдущая страница" aria-label="Предыдущая страница" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><span class="page-no" id="pageNo">— / —</span><button class="icon-btn" id="next" title="Следующая страница" aria-label="Следующая страница" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><span class="separator"></span><button class="icon-btn" id="moveLeft" title="Переместить страницу назад" aria-label="Переместить страницу назад" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button class="icon-btn" id="moveRight" title="Переместить страницу вперёд" aria-label="Переместить страницу вперёд" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><button class="icon-btn" id="deletePage" title="Удалить страницу" aria-label="Удалить страницу" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div><div class="tool-group"><button class="btn minor" id="undoBtn" title="Отменить последнее действие (Ctrl+Z)" disabled>Отменить</button><button class="btn minor" id="redoBtn" title="Вернуть отменённое (Ctrl+Shift+Z)" disabled>Вернуть</button></div><div class="tool-group"><button class="icon-btn" id="rotateLeft" title="Повернуть влево на 90°" aria-label="Повернуть влево на 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button><button class="icon-btn" id="rotateRight" title="Повернуть вправо на 90°" aria-label="Повернуть вправо на 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10a9 9 0 1 0-2 8M21 4v6h-6"/></svg></button><label class="check rotate-scope"><input type="checkbox" id="rotateAll">Все страницы</label><span class="separator"></span><button class="icon-btn" id="fit" title="Вписать страницу" aria-label="Вписать страницу" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div></div>
+<div id="toolFeedback" class="tool-feedback" role="status" aria-live="polite"></div></section><div class="toolbar" id="documentTools" hidden><div class="tool-group"><button class="icon-btn" id="prev" title="Предыдущая страница" aria-label="Предыдущая страница" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><span class="page-no" id="pageNo">— / —</span><button class="icon-btn" id="next" title="Следующая страница" aria-label="Следующая страница" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><span class="separator"></span><button class="icon-btn" id="moveLeft" title="Переместить страницу назад" aria-label="Переместить страницу назад" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button class="icon-btn" id="moveRight" title="Переместить страницу вперёд" aria-label="Переместить страницу вперёд" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><button class="icon-btn" id="deletePage" title="Удалить страницу" aria-label="Удалить страницу" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div><div class="tool-group"><button class="btn minor text-mode-btn" id="textMode" type="button" aria-pressed="false" title="Изменить текст в PDF: нажмите на строку или на пустое место"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6V4h12v2M10 4v14M7 18h6M15 20l5-5 2 2-5 5h-2z"/></svg>Текст</button></div><div class="tool-group"><button class="btn minor" id="undoBtn" title="Отменить последнее действие (Ctrl+Z)" disabled>Отменить</button><button class="btn minor" id="redoBtn" title="Вернуть отменённое (Ctrl+Shift+Z)" disabled>Вернуть</button></div><div class="tool-group"><button class="icon-btn" id="rotateLeft" title="Повернуть влево на 90°" aria-label="Повернуть влево на 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button><button class="icon-btn" id="rotateRight" title="Повернуть вправо на 90°" aria-label="Повернуть вправо на 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10a9 9 0 1 0-2 8M21 4v6h-6"/></svg></button><label class="check rotate-scope"><input type="checkbox" id="rotateAll">Все страницы</label><span class="separator"></span><button class="icon-btn" id="fit" title="Вписать страницу" aria-label="Вписать страницу" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div></div>
 <div class="pages-list" id="pagesList" aria-label="Страницы документа"></div>
 <div class="viewer is-empty" id="viewer"><div class="empty-state" id="emptyState"><div class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div><h2>Ваш документ здесь</h2><p>Объединяйте, поворачивайте и добавляйте подписи</p><label class="btn" for="pdfInput"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Выбрать файл</label><span class="drop-text">или перетащите файлы сюда</span></div><div class="page" id="page"><canvas id="canvas"></canvas><canvas id="scanPreview" hidden aria-label="Предпросмотр скана"></canvas><div class="stamp" id="stamp" tabindex="0" title="Перетащите для перемещения, потяните угол для изменения размера"><img id="stampImg" alt="Изображение"></div></div></div>
-<div class="status" id="status" role="status" aria-live="polite"></div><div class="footer-note"><span class="privacy-dot"></span>Файлы остаются на вашем устройстве</div></main></div><section class="seo-content" aria-labelledby="seoTitle"><div class="seo-heading"><span class="seo-eyebrow">FRUDOM · PDF</span><h1 id="seoTitle">PDF редактор онлайн</h1><p>Объединяйте документы, редактируйте страницы, добавляйте подпись и скачивайте PDF в виде скана. Бесплатно, без регистрации.</p></div><div class="seo-grid"><article id="pdf-merge"><h2>Объединить PDF</h2><p>Добавьте несколько PDF в один документ. Порядок страниц можно менять перетаскиванием или списком.</p></article><article id="pdf-split"><h2>Разделить PDF и извлечь страницы</h2><p>Разделите документ на отдельные страницы или диапазоны и скачайте ZIP с PDF. Выбранные страницы можно сохранить отдельным файлом.</p></article><article id="pdf-pages"><h2>Удалить, повернуть и переставить страницы</h2><p>Уберите ненужные листы, поверните выбранную страницу или весь документ на 90° и задайте новый порядок.</p></article><article id="pdf-signature"><h2>Добавить подпись и печать в PDF</h2><p>Загрузите изображение подписи или печати, выберите размер, положение, прозрачность и страницы для размещения.</p></article><article id="pdf-scan"><h2>Сделать PDF как скан</h2><p>Включите «Как скан»: настройте цвет, рамку, поворот, яркость, контраст, размытие, шум, оттенок бумаги и разрешение. Результат виден в предпросмотре.</p></article><article id="word-photo-pdf"><h2>Word, Excel и фотографии в PDF</h2><p>Загрузите DOCX для преобразования в PDF с эффектом сканирования или создайте страницы из фотографий. Таблицу XLSX можно преобразовать в страницы PDF, добавить штамп и скачать для печати. Диаграммы и сложная вёрстка Office могут отличаться — проверьте предпросмотр.</p></article></div><div class="seo-faq"><h2>Вопросы о редакторе</h2>
+<div class="status" id="status" role="status" aria-live="polite"></div><div class="footer-note"><span class="privacy-dot"></span>Файлы остаются на вашем устройстве</div></main></div><section class="seo-content" aria-labelledby="seoTitle"><div class="seo-heading"><span class="seo-eyebrow">FRUDOM · PDF</span><h1 id="seoTitle">PDF редактор онлайн</h1><p>Объединяйте документы, редактируйте страницы, добавляйте подпись и скачивайте PDF в виде скана. Бесплатно, без регистрации.</p></div><div class="seo-grid"><article id="pdf-merge"><h2>Объединить PDF</h2><p>Добавьте несколько PDF в один документ. Порядок страниц можно менять перетаскиванием или списком.</p></article><article id="pdf-split"><h2>Разделить PDF и извлечь страницы</h2><p>Разделите документ на отдельные страницы или диапазоны и скачайте ZIP с PDF. Выбранные страницы можно сохранить отдельным файлом.</p></article><article id="pdf-pages"><h2>Удалить, повернуть и переставить страницы</h2><p>Уберите ненужные листы, поверните выбранную страницу или весь документ на 90° и задайте новый порядок.</p></article><article id="pdf-signature"><h2>Добавить подпись и печать в PDF</h2><p>Загрузите изображение подписи или печати, выберите размер, положение, прозрачность и страницы для размещения.</p></article><article id="pdf-scan"><h2>Сделать PDF как скан</h2><p>Включите «Как скан»: настройте цвет, рамку, поворот, яркость, контраст, размытие, шум, оттенок бумаги и разрешение. Результат виден в предпросмотре.</p></article><article id="pdf-text"><h2>Изменить текст в PDF</h2><p>Нажмите «Текст», затем на нужную строку — и исправьте её. Шрифт, размер и цвет подбираются как в документе. Можно добавить новый текст в любое место листа.</p></article><article id="word-photo-pdf"><h2>Word, Excel и фотографии в PDF</h2><p>Загрузите DOCX для преобразования в PDF с эффектом сканирования или создайте страницы из фотографий. Таблицу XLSX можно преобразовать в страницы PDF, добавить штамп и скачать для печати. Диаграммы и сложная вёрстка Office могут отличаться — проверьте предпросмотр.</p></article></div><div class="seo-faq"><h2>Вопросы о редакторе</h2>
 <details><summary>Как сделать скан из PDF или Word?</summary><p>Загрузите PDF или DOCX, включите «Как скан», настройте эффект и нажмите «Скачать PDF». Для DOCX режим скана включается автоматически. Старый формат DOC предварительно сохраните как DOCX в Word.</p></details>
 <details><summary>Можно ли объединить PDF и убрать лишние страницы?</summary><p>Да. Загруженные PDF добавляются в общий документ. Выберите «Удалить страницы» и укажите номера, например 1–3, 5. Можно также извлечь выбранные страницы или разделить PDF на несколько файлов.</p></details>
 <details><summary>Как подписать PDF?</summary><p>В разделе «Подписи и печати» загрузите изображение подписи или печати, например PNG с прозрачным фоном. Это размещение изображения в документе; квалифицированную электронную подпись редактор не создаёт.</p></details>
@@ -36,9 +48,9 @@
 </div><footer class="seo-footer"><a href="https://frudom.ru/">Frudom</a><nav aria-label="Возможности редактора"><a href="#pdf-merge">Объединение PDF</a><a href="#pdf-split">Разделение PDF</a><a href="#pdf-scan">PDF как скан</a><a href="#word-photo-pdf">Word в PDF</a></nav></footer></section>
 <script type="module">
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
-import { PDFDocument, degrees } from 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
+import { PDFDocument, degrees, rgb, pushGraphicsState, popGraphicsState, concatTransformationMatrix, PDFContentStream, decodePDFRawStream, PDFName, PDFArray, PDFDict, PDFNumber, PDFRawStream } from 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
-const el=id=>document.getElementById(id),state={pdfBytes:null,doc:null,imgBytes:null,imgType:null,imgURL:null,imgRatio:1,pageNum:1,count:0,coord:{x:15,y:15,w:50},renderScale:1,pxPerMm:1,renderJob:null,pageLabels:[],pageIds:[],thumbnailGeneration:0,images:[],activeImage:null,rotating:false,originalName:'',activeTool:null};
+const el=id=>document.getElementById(id),state={pdfBytes:null,doc:null,imgBytes:null,imgType:null,imgURL:null,imgRatio:1,pageNum:1,count:0,coord:{x:15,y:15,w:50},renderScale:1,pxPerMm:1,renderJob:null,pageLabels:[],pageIds:[],thumbnailGeneration:0,images:[],activeImage:null,rotating:false,originalName:'',activeTool:null,textEdits:[]};
 const status=t=>{el('status').textContent=t;el('status').classList.toggle('error',/Ошибка|Не удалось/.test(t))};
 const controls=['margin','width','opacity'];controls.forEach(id=>el(id).addEventListener('input',()=>{el(id+'Val').textContent=el(id).value;if(id==='width')state.coord.w=+el('width').value; if(id==='margin'&&el('position').value!=='custom')alignPreset();updateStamp();}));
 el('position').addEventListener('change',()=>{if(el('position').value!=='custom')alignPreset();updateStamp()});
@@ -320,7 +332,7 @@ async function startNewDocument(){
   for(const job of [render,scanRender])if(job){try{job.cancel();await job.promise}catch{}}
   if(old){try{await old.destroy()}catch{}}
   for(const item of state.images)URL.revokeObjectURL(item.url);
-  Object.assign(state,{pdfBytes:null,doc:null,imgBytes:null,imgType:null,imgURL:null,imgRatio:1,pageNum:1,count:0,renderScale:1,pxPerMm:1,pageLabels:[],pageIds:[],images:[],activeImage:null,originalName:'',activeTool:null});
+  Object.assign(state,{pdfBytes:null,doc:null,imgBytes:null,imgType:null,imgURL:null,imgRatio:1,pageNum:1,count:0,renderScale:1,pxPerMm:1,pageLabels:[],pageIds:[],images:[],activeImage:null,originalName:'',activeTool:null,textEdits:[]});
   delete state.pageW;delete state.pageH;drag=null;
   for(const id of ['pdfInput','imgInput','scanFiles','cameraFile','pageSelection','splitRanges','pageOrder'])el(id).value='';
   el('pagesList').replaceChildren();
@@ -1067,10 +1079,10 @@ window.addEventListener('pagehide',savePreferences);
   const jc = v => v == null ? v : JSON.parse(JSON.stringify(v));
   const itemSig = i => ({ id: i.id, scope: i.scope, d: i.defaultPlacement ||
     { coord: i.coord, opacity: i.opacity, position: i.position, margin: i.margin, angle: i.angle || 0 }, pp: i.pagePlacements || {} });
-  const sigNow = () => JSON.stringify({ p: pdfId(state.pdfBytes), ids: state.pageIds, im: state.images.map(itemSig) });
+  const sigNow = () => JSON.stringify({ p: pdfId(state.pdfBytes), ids: state.pageIds, im: state.images.map(itemSig), tx: state.textEdits });
   const snap = () => ({
     sig: sigNow(), pdfBytes: state.pdfBytes, labels: state.pageLabels.slice(), pageIds: state.pageIds.slice(),
-    pageNum: state.pageNum, active: state.activeImage,
+    pageNum: state.pageNum, active: state.activeImage, tx: jc(state.textEdits || []),
     images: state.images.map(i => ({ ...i, coord: { ...i.coord }, scope: jc(i.scope), defaultPlacement: jc(i.defaultPlacement), pagePlacements: jc(i.pagePlacements) }))
   });
   let past = [], future = [], cur = null, busy = false, lastInput = 0, pressed = false;
@@ -1092,7 +1104,7 @@ window.addEventListener('pagehide',savePreferences);
         return it;
       });
       const keep = state.images.some(i => i.id === state.activeImage) && images.some(i => i.id === state.activeImage) ? state.activeImage : s.active;
-      view = null; state.images = images; state.activeImage = null; msel.clear();
+      view = null; state.images = images; state.activeImage = null; msel.clear(); state.textEdits = jc(s.tx || []);
       if (s.pdfBytes !== state.pdfBytes) {
         state.rotating = true; ready();
         try { await setDocument(s.pdfBytes, s.labels.slice(), Math.min(state.pageNum, s.pageIds.length), s.pageIds.slice()); }
@@ -1121,6 +1133,501 @@ window.addEventListener('pagehide',savePreferences);
   window.__pdfHist = { check: () => { lastInput = 0; pressed = false; check(); }, n: () => [past.length, future.length], undo, redo };
   syncHist();
   loadControls();
+}
+
+// ===== Правка текста в PDF =====
+// Строка из PDF закрывается прямоугольником цвета фона, поверх пишется новый текст
+// тем же шрифтом (метрически совместимые замены: Times New Roman → Tinos, Arial → Arimo,
+// Calibri → Carlito, Courier → Cousine), того же размера, цвета и с той же шириной букв.
+{
+  const TX_BASE = window.FDPDF_FONTS || 'https://dskoby-maker.github.io/frudom-docs/pdf/fonts/';
+  const TX_FAM = { tinos: 'Times New Roman', arimo: 'Arial', carlito: 'Calibri', cousine: 'Courier New' };
+  const TX = { on: false, cur: null, gen: 0, lines: [], vp: null, cache: new WeakMap(), fonts: {}, last: null };
+  state.textEdits ||= [];
+  const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3],
+    m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+  const cssM = m => 'matrix(' + m.map(v => +v.toFixed(5)).join(',') + ')';
+  const pid = () => state.pageIds[state.pageNum - 1];
+  const fam = (name, fb) => {
+    const n = String(name || '').replace(/^[A-Z]{6}\+/, '').toLowerCase().replace(/[\s_,-]/g, '');
+    if (/calibri|carlito/.test(n)) return 'carlito';
+    if (/courier|consol|mono|cousine|lucidaconsole/.test(n)) return 'cousine';
+    if (/arial|helvet|sans|arimo|verdana|tahoma|segoe|roboto|ptsans|frutiger|myriad|trebuchet|franklin/.test(n)) return 'arimo';
+    if (/times|tnr|serif|tinos|georgia|cambria|garamond|bookman|roman|minion|palatino|century|bodoni|baskerville/.test(n)) return 'tinos';
+    return fb === 'serif' ? 'tinos' : fb === 'monospace' ? 'cousine' : 'arimo';
+  };
+  const fkey = (f, b, i) => f + '-' + (f === 'cousine' ? (b ? 'b' : 'r') : b && i ? 'bi' : b ? 'b' : i ? 'i' : 'r');
+  async function txFont(key) {
+    if (!TX.fonts[key]) TX.fonts[key] = (async () => {
+      const r = await fetch(TX_BASE + key + '.ttf');
+      if (!r.ok) throw new Error('шрифт ' + key + ': код ' + r.status);
+      const bytes = new Uint8Array(await r.arrayBuffer()), css = 'fdtx-' + key;
+      const face = new FontFace(css, bytes.slice().buffer); await face.load(); document.fonts.add(face);
+      const c = document.createElement('canvas').getContext('2d'); c.font = '100px "' + css + '"';
+      const m = c.measureText('Hgй');
+      return { key, bytes, css, A: m.fontBoundingBoxAscent / 100, D: m.fontBoundingBoxDescent / 100 };
+    })().catch(e => { delete TX.fonts[key]; throw e; });
+    return TX.fonts[key];
+  }
+  const measure = (f, text, size) => { const c = measure.c ||= document.createElement('canvas').getContext('2d'); c.font = size + 'px "' + f.css + '"'; return c.measureText(text).width; };
+  // Строки текста страницы (по данным pdf.js).
+  async function txLines(page) {
+    let per = TX.cache.get(state.doc); if (!per) TX.cache.set(state.doc, per = new Map());
+    if (per.has(state.pageNum)) return per.get(state.pageNum);
+    const tc = await page.getTextContent(), items = [];
+    for (const it of tc.items) {
+      if (!it.transform || !it.str || !it.str.trim()) continue;
+      const [a, b, c, d, e, f] = it.transform;
+      if (a <= 0 || d <= 0 || Math.abs(b) > a * .02 || Math.abs(c) > d * .02) continue;
+      const st = tc.styles[it.fontName] || {};
+      let asc = +st.ascent, desc = Math.abs(+st.descent);
+      if (!(asc > .5 && asc < 1.3)) asc = .86; if (!(desc > .05 && desc < .5)) desc = .22;
+      items.push({ str: it.str, x: e, y: f, size: d, hs: a / d, w: it.width, font: it.fontName, ff: st.fontFamily, asc, desc });
+    }
+    items.sort((p, q) => p.x - q.x);
+    // Есть ли между словами вертикальная линия (граница ячейки таблицы).
+    const cv = el('canvas'), k = cv.width / (parseFloat(cv.style.width) || cv.width); let px = null;
+    const vline = (x0, x1, y, s, at) => {
+      if (TX.vp.rotation % 360) return false;
+      const [ax, ay] = TX.vp.convertToViewportPoint(x0, y + s * 1.05), [bx, by] = TX.vp.convertToViewportPoint(x1, y - s * .35);
+      const X = Math.floor(ax * k), Y = Math.floor(ay * k), W = Math.ceil(bx * k) - X, H = Math.ceil(by * k) - Y;
+      if (W < 1 || H < 3) return false;
+      if (!px) { try { px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; } catch { return false; } }
+      if (X < 0 || Y < 0 || X + W > cv.width || Y + H > cv.height) return false;
+      for (let i = 0; i < W; i++) { let c = 0; for (let j = 0; j < H; j++) { const o = ((Y + j) * cv.width + X + i) * 4; if (px[o] + px[o + 1] + px[o + 2] < 600) c++; } if (c >= H * .9) return at ? x0 + (i + .5) / (TX.vp.scale * k) : true; }
+      return false;
+    };
+    // pdf.js склеивает соседние ячейки таблицы в один кусок — делим по линии между ними.
+    const mc = document.createElement('canvas').getContext('2d'); mc.font = '100px Arial,sans-serif';
+    for (let n = 0; n < items.length; n++) {
+      const it = items[n]; if (!/\S\s+\S/.test(it.str)) continue;
+      const full = mc.measureText(it.str).width || 1;
+      for (let m = it.str.length - 1; m > 0; m--) {
+        if (!/\s/.test(it.str[m]) || /\s/.test(it.str[m - 1])) continue;
+        let e = m; while (/\s/.test(it.str[e])) e++;
+        const xa = it.x + it.w * mc.measureText(it.str.slice(0, m)).width / full, xb = it.x + it.w * mc.measureText(it.str.slice(0, e)).width / full;
+        const lx = vline(xa - it.size * .15, xb + it.size * .15, it.y, it.size, true);
+        if (lx === false) continue;
+        const right = { ...it, str: it.str.slice(e), x: xb, w: it.x + it.w - xb };
+        it.str = it.str.slice(0, m); it.w = xa - it.x; items.splice(n + 1, 0, right); m = it.str.length;
+      }
+    }
+    const lines = [];
+    for (const it of items) {
+      const ln = lines.find(l => Math.abs(l.y - it.y) < it.size * .25 && Math.abs(l.size - it.size) < it.size * .2 &&
+        it.x - l.x1 < it.size * .55 && it.x - l.x1 > -it.size * .3 && !(it.x - l.x1 > it.size * .05 && vline(l.x1, it.x, it.y, it.size)));
+      if (!ln) { lines.push({ items: [it], x0: it.x, x1: it.x + it.w, y: it.y, size: it.size, text: it.str }); continue; }
+      const gap = it.x - ln.x1;
+      if (gap > it.size * .12 && !/\s$/.test(ln.text) && !/^\s/.test(it.str)) ln.text += ' ';
+      ln.text += it.str; ln.items.push(it); ln.x1 = Math.max(ln.x1, it.x + it.w);
+    }
+    for (const l of lines) {
+      const cnt = new Map(); for (const it of l.items) cnt.set(it, it.str.length);
+      const main = [...cnt.entries()].sort((p, q) => q[1] - p[1])[0][0];
+      l.text = l.text.replace(/\s+$/, ''); l.font = main.font; l.ff = main.ff; l.hs = main.hs;
+      l.asc = Math.max(...l.items.map(i => i.asc)); l.desc = Math.max(...l.items.map(i => i.desc));
+      l.rect = [l.x0 - .4, l.y - l.desc * l.size - .3, l.x1 + .4, l.y + l.asc * l.size + .3];
+    }
+    per.set(state.pageNum, lines);
+    return lines;
+  }
+  // Цвет фона и текста — по картинке страницы.
+  // Картинка страницы для определения цветов: не меньше 2,5 точки на пункт.
+  async function txSrc(page) {
+    const cv = el('canvas'), k = cv.width / (parseFloat(cv.style.width) || cv.width);
+    if (TX.vp.scale * k >= 2.4) return { cv, k, vp: TX.vp };
+    const key = state.doc; TX.hi ||= new WeakMap(); let per = TX.hi.get(key); if (!per) TX.hi.set(key, per = new Map());
+    if (!per.has(state.pageNum) && per.size > 2) per.delete(per.keys().next().value);
+    if (!per.has(state.pageNum)) per.set(state.pageNum, (async () => {
+      const vp = page.getViewport({ scale: 2.5 }), c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+      await page.render({ canvasContext: c.getContext('2d', { willReadFrequently: true }), viewport: vp, background: '#ffffff' }).promise;
+      return { cv: c, k: 1, vp };
+    })());
+    return per.get(state.pageNum);
+  }
+  function txColors(rect, S) {
+    const { cv, k, vp } = S;
+    const pts = [[rect[0], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]], [rect[2], rect[1]]].map(p => vp.convertToViewportPoint(p[0], p[1]));
+    const xs = pts.map(p => p[0] * k), ys = pts.map(p => p[1] * k);
+    const x = Math.max(0, Math.floor(Math.min(...xs))), y = Math.max(0, Math.floor(Math.min(...ys)));
+    const w = Math.min(cv.width - x, Math.ceil(Math.max(...xs)) - x), h = Math.min(cv.height - y, Math.ceil(Math.max(...ys)) - y);
+    const res = { bg: [255, 255, 255], fg: [0, 0, 0] };
+    if (w < 2 || h < 2) return res;
+    let data; try { data = cv.getContext('2d').getImageData(x, y, w, h).data; } catch { return res; }
+    const at = (i, j) => { const o = (j * w + i) * 4; return [data[o], data[o + 1], data[o + 2]]; };
+    const votes = new Map();
+    for (let i = 0; i < w; i++) for (const j of [0, 1, h - 2, h - 1]) { const c = at(i, j), q = c.map(v => v >> 3 << 3).join(','); votes.set(q, (votes.get(q) || 0) + 1); }
+    for (let j = 0; j < h; j++) for (const i of [0, w - 1]) { const c = at(i, j), q = c.map(v => v >> 3 << 3).join(','); votes.set(q, (votes.get(q) || 0) + 1); }
+    const win = [...votes.entries()].sort((p, q) => q[1] - p[1])[0][0], sum = [0, 0, 0]; let cnt = 0;
+    const edge = (i, j) => { const c = at(i, j); if (c.map(v => v >> 3 << 3).join(',') === win) { sum[0] += c[0]; sum[1] += c[1]; sum[2] += c[2]; cnt++; } };
+    for (let i = 0; i < w; i++) for (const j of [0, 1, h - 2, h - 1]) edge(i, j);
+    for (let j = 0; j < h; j++) for (const i of [0, w - 1]) edge(i, j);
+    const bg = sum.map(v => Math.round(v / cnt)); res.bg = bg;
+    const far = [];
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const c = at(i, j), d = Math.abs(c[0] - bg[0]) + Math.abs(c[1] - bg[1]) + Math.abs(c[2] - bg[2]); if (d > 60) far.push([d, c]); }
+    if (far.length) { far.sort((p, q) => q[0] - p[0]); const top = far.slice(0, Math.max(1, Math.ceil(far.length * .06))); res.fg = [0, 1, 2].map(n => Math.round(top.reduce((s, t) => s + t[1][n], 0) / top.length)); }
+    return res;
+  }
+  // Не закрашивать линии таблицы: края, где почти вся строка/столбец — не фон.
+  function txTrim(rect, bg, S) {
+    const { cv, k, vp } = S; if (vp.rotation % 360) return rect;
+    const [ax, ay] = vp.convertToViewportPoint(rect[0], rect[3]), [bx, by] = vp.convertToViewportPoint(rect[2], rect[1]);
+    const x = Math.max(0, Math.floor(ax * k)), y = Math.max(0, Math.floor(ay * k)), w = Math.min(cv.width - x, Math.ceil(bx * k) - x), h = Math.min(cv.height - y, Math.ceil(by * k) - y);
+    if (w < 3 || h < 3) return rect;
+    let d; try { d = cv.getContext('2d').getImageData(x, y, w, h).data; } catch { return rect; }
+    const ink = (i, j) => { const o = (j * w + i) * 4; return Math.abs(d[o] - bg[0]) + Math.abs(d[o + 1] - bg[1]) + Math.abs(d[o + 2] - bg[2]) > 90; };
+    const row = j => { let n = 0; for (let i = 0; i < w; i++) n += ink(i, j); return n / w; };
+    const colm = i => { let n = 0; for (let j = 0; j < h; j++) n += ink(i, j); return n / h; };
+    let t = 0, bt = h - 1, l = 0, r = w - 1;
+    for (let j = 0; j < h / 3; j++) if (row(j) > .8) t = j + 1;
+    for (let j = h - 1; j > h * 2 / 3; j--) if (row(j) > .8) bt = j - 1;
+    for (let k = 0; k < w / 4; k++) if (colm(k) > .8) l = k + 1;
+    for (let k = w - 1; k > w * 3 / 4; k--) if (colm(k) > .8) r = k - 1;
+    if (!t && bt === h - 1 && !l && r === w - 1) return rect;
+    const u = vp.scale * k, f = v => +v.toFixed(2);
+    return [f(rect[0] + l / u), f(rect[1] + (h - 1 - bt) / u), f(rect[2] - (w - 1 - r) / u), f(rect[3] - t / u)];
+  }
+  const hex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  const unhex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
+  const box = (node, rect) => { node.style.width = (rect[2] - rect[0]) + 'px'; node.style.height = (rect[3] - rect[1]) + 'px'; node.style.transform = cssM(mul(TX.vp.transform, [1, 0, 0, -1, rect[0], rect[3]])); };
+  function txLayer() {
+    let L = el('txtLayer');
+    if (!L) { L = document.createElement('div'); L.id = 'txtLayer'; L.className = 'txt-layer'; el('page').insertBefore(L, el('stamp')); L.addEventListener('pointerdown', txDown); }
+    return L;
+  }
+  // Новый текст: где «верх строки».
+  function place(node, ed, f) {
+    const s = ed.size, top = ed.y + f.A * s;
+    node.style.fontFamily = '"' + f.css + '"'; node.style.fontSize = s + 'px'; node.style.lineHeight = (f.A + f.D) * s + 'px';
+    node.style.color = ed.color; node.style.transform = cssM(mul(TX.vp.transform, [ed.hs || 1, 0, 0, -1, ed.x, top]));
+  }
+  async function txRender() {
+    const gen = ++TX.gen, L = txLayer();
+    if (!state.doc) { L.replaceChildren(); return; }
+    const page = await state.doc.getPage(state.pageNum); if (gen !== TX.gen) return;
+    TX.vp = page.getViewport({ scale: state.renderScale });
+    const id = pid(), eds = state.textEdits.filter(e => e.pageId === id && (!TX.cur || e.id !== TX.cur.ed.id));
+    const fonts = {}; for (const e of eds) if (e.text) { try { fonts[e.font] = await txFont(e.font); } catch (err) { status('Не удалось загрузить шрифт: ' + err.message); } }
+    const lines = TX.on ? await txLines(page) : []; if (gen !== TX.gen) return;
+    TX.lines = lines;
+    const out = [];
+    for (const e of eds) if (e.cover) { const c = document.createElement('div'); c.className = 'tcover'; c.dataset.ed = e.id; c.title = 'Изменить текст'; c.style.background = e.bg; box(c, e.cover); out.push(c); }
+    const all = TX.cur ? state.textEdits.concat([TX.cur.ed]) : state.textEdits;
+    const covered = r => all.some(e => e.pageId === id && e.cover && (r[0] + r[2]) / 2 > e.cover[0] && (r[0] + r[2]) / 2 < e.cover[2] && (r[1] + r[3]) / 2 > e.cover[1] && (r[1] + r[3]) / 2 < e.cover[3]);
+    lines.forEach((l, i) => { if (covered(l.rect)) return; const n = document.createElement('div'); n.className = 'tline'; n.dataset.line = i; n.title = 'Изменить текст'; box(n, l.rect); out.push(n); });
+    for (const e of eds) {
+      if (!e.text || !fonts[e.font]) continue;
+      const n = document.createElement('div'); n.className = 'tedit'; n.dataset.ed = e.id; n.textContent = e.text; place(n, e, fonts[e.font]); out.push(n);
+    }
+    if (TX.cur) { const c = TX.cur; if (c.cover) box(c.cover, c.ed.cover); place(c.node, c.ed, c.font); out.push(...c.nodes); }
+    L.replaceChildren(...out);
+    if (TX.cur) txBarPos();
+  }
+  // Нажатие в режиме текста.
+  async function txDown(e) {
+    if (!TX.on || e.button > 0) return;
+    if (e.target.closest('.tedit.on')) return;
+    e.preventDefault(); e.stopPropagation();
+    if (TX.cur) txCommit();
+    const t = e.target.closest('.tline,.tedit,.tcover[data-ed]'), at = [e.clientX, e.clientY];
+    try {
+      if (t?.dataset.ed) { const ed = state.textEdits.find(x => x.id === t.dataset.ed); if (ed) await txStart({ ...ed }, false, at); return; }
+      if (t?.classList.contains('tline')) { await txStartLine(TX.lines[+t.dataset.line], at); return; }
+      const r = el('page').getBoundingClientRect(), [ux, uy] = TX.vp.convertToPdfPoint(e.clientX - r.left, e.clientY - r.top);
+      const st = TX.last || { font: 'arimo-r', size: 12, color: '#000000', hs: 1 };
+      await txStart({ id: crypto.randomUUID(), pageId: pid(), kind: 'new', text: '', x: ux, y: uy - st.size * .35, size: st.size, font: st.font, color: st.color, hs: 1, orig: '' }, true);
+    } catch (err) { status('Не удалось открыть текст: ' + err.message); }
+  }
+  async function txStartLine(l, at) {
+    const pf = state.doc && (await state.doc.getPage(state.pageNum)).commonObjs;
+    let fo = null; try { if (pf?.has(l.font)) fo = pf.get(l.font); } catch {}
+    const raw = fo?.name || l.font, f = fam(raw, fo?.fallbackName || l.ff);
+    const b = /bold|black|heavy|semibold|demi|,b$|-b$/i.test(raw) || !!fo?.bold || !!fo?.black;
+    const it = /italic|oblique|,i$|-it$|-i$|,bi$/i.test(raw) || !!fo?.italic;
+    const key = fkey(f, b, it), font = await txFont(key);
+    const mc = measure.c || (measure(font, '', 10), measure.c); mc.font = l.size + 'px "' + font.css + '"';
+    const ink = mc.measureText(l.text), ia = Math.min(l.asc * l.size, ink.actualBoundingBoxAscent || l.asc * l.size), id = Math.min(l.desc * l.size, Math.max(0, ink.actualBoundingBoxDescent || 0));
+    let rect = [l.rect[0], l.y - id - .8, l.rect[2], l.y + ia + .8];
+    const S = await txSrc(await state.doc.getPage(state.pageNum)), col = txColors(rect, S); rect = txTrim(rect, col.bg, S); l.rect = rect;
+    const mw = measure(font, l.text, l.size); let hs = mw > 0 && l.text.length >= 3 ? (l.x1 - l.x0) / mw : l.hs;
+    if (!(hs > .78 && hs < 1.28)) hs = l.hs > .5 && l.hs < 2 ? l.hs : 1;
+    if (Math.abs(hs - l.hs) < .015) hs = l.hs > .5 && l.hs < 2 ? l.hs : 1;
+    await txStart({ id: crypto.randomUUID(), pageId: pid(), kind: 'edit', text: l.text, orig: l.text, x: l.x0, y: l.y, size: +l.size.toFixed(2),
+      font: key, color: hex(col.fg), bg: hex(col.bg), hs: +hs.toFixed(4), cover: rect.map(v => +v.toFixed(2)), src: String(raw).replace(/^[A-Z]{6}\+/, '') }, true, at);
+  }
+  async function txStart(ed, fresh, at) {
+    const font = await txFont(ed.font), nodes = [];
+    let cover = null;
+    if (ed.cover) { cover = document.createElement('div'); cover.className = 'tcover'; cover.style.background = ed.bg; box(cover, ed.cover); nodes.push(cover); }
+    const n = document.createElement('div'); n.className = 'tedit on'; n.contentEditable = 'true'; n.spellcheck = false; n.textContent = ed.text;
+    place(n, ed, font); nodes.push(n);
+    TX.cur = { ed, nodes, node: n, cover, fresh, before: JSON.stringify(ed), font };
+    await txRender();
+    txBar(); n.focus();
+    const sel = getSelection(); let rg = null;
+    if (at && document.caretRangeFromPoint) { rg = document.caretRangeFromPoint(at[0], at[1]); if (rg && !n.contains(rg.startContainer)) rg = null; }
+    else if (at && document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(at[0], at[1]); if (p && n.contains(p.offsetNode)) { rg = document.createRange(); rg.setStart(p.offsetNode, p.offset); } }
+    if (!rg) { rg = document.createRange(); rg.selectNodeContents(n); rg.collapse(false); }
+    rg.collapse(true); sel.removeAllRanges(); sel.addRange(rg);
+    status(ed.kind === 'edit' ? 'Измените текст. Enter — готово, Esc — отмена.' : 'Напишите текст. Enter — готово, Esc — отмена.');
+  }
+  function txCommit(cancel) {
+    const c = TX.cur; if (!c) return; TX.cur = null; txBarHide();
+    const ed = c.ed; ed.text = c.node.textContent.replace(/[\r\n\t]+/g, ' ').replace(/\s+$/, '');
+    if (!cancel) {
+      const i = state.textEdits.findIndex(x => x.id === ed.id), same = JSON.stringify(ed) === c.before;
+      if (ed.kind === 'new' && !ed.text) { if (i >= 0) state.textEdits = state.textEdits.filter(x => x.id !== ed.id); }
+      else if (ed.kind === 'edit' && ed.text === ed.orig && c.fresh && same) { /* ничего не поменяли */ }
+      else if (!(same && i >= 0)) { const list = state.textEdits.filter(x => x.id !== ed.id); list.splice(i >= 0 ? i : list.length, 0, ed); state.textEdits = list; status(ed.text ? 'Текст изменён. Скачайте PDF — правка будет в файле.' : 'Строка удалена.'); }
+      TX.last = { font: ed.font, size: ed.size, color: ed.color };
+    } else status('Правка отменена.');
+    txRender();
+  }
+  // Панель над текстом.
+  function txBar() {
+    let b = el('txBar');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'txBar'; b.className = 'tbar';
+      b.innerHTML = '<button class="tb-grip" data-tb="move" title="Перетащите, чтобы сдвинуть текст" aria-label="Сдвинуть"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3"/></svg></button>'
+        + '<select data-tb="font" title="Шрифт">' + Object.entries(TX_FAM).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select>'
+        + '<span class="tb-size"><button data-tb="smaller" title="Меньше">−</button><input data-tb="size" type="number" min="3" max="200" step="0.5" title="Размер, пт"><button data-tb="bigger" title="Больше">+</button></span>'
+        + '<button data-tb="b" class="tb-b" title="Жирный">Ж</button><button data-tb="i" class="tb-i" title="Наклонный">К</button>'
+        + '<label class="tb-color" title="Цвет текста"><input data-tb="color" type="color"></label>'
+        + '<button data-tb="del" title="Удалить текст" aria-label="Удалить"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15"/></svg></button>'
+        + '<button data-tb="ok" class="tb-ok">Готово</button><div class="tb-src"></div>';
+      document.body.append(b);
+      b.addEventListener('pointerdown', e => { if (!e.target.closest('select,input')) e.preventDefault(); });
+      b.addEventListener('click', txBarClick); b.addEventListener('change', txBarChange);
+      b.querySelector('[data-tb=size]').addEventListener('input', txBarChange);
+      b.querySelector('[data-tb=move]').addEventListener('pointerdown', txMove);
+      addEventListener('scroll', () => TX.cur && txBarPos(), true); addEventListener('resize', () => TX.cur && txBarPos());
+      window.visualViewport?.addEventListener('resize', () => TX.cur && txBarPos()); window.visualViewport?.addEventListener('scroll', () => TX.cur && txBarPos());
+    }
+    txBarSync(); b.hidden = false; txBarPos();
+  }
+  function txBarSync() {
+    const b = el('txBar'), ed = TX.cur?.ed; if (!b || !ed) return;
+    const [f, v] = ed.font.split('-');
+    b.querySelector('[data-tb=font]').value = f; b.querySelector('[data-tb=size]').value = +(+ed.size).toFixed(1);
+    b.querySelector('[data-tb=b]').setAttribute('aria-pressed', String(v.includes('b')));
+    b.querySelector('[data-tb=i]').setAttribute('aria-pressed', String(v.includes('i')));
+    b.querySelector('[data-tb=i]').disabled = f === 'cousine';
+    b.querySelector('[data-tb=color]').value = ed.color;
+    b.querySelector('.tb-src').textContent = ed.src ? 'В документе: ' + ed.src : '';
+  }
+  function txBarPos() {
+    const b = el('txBar'), n = TX.cur?.node; if (!b || !n) return;
+    if (matchMedia('(max-width:760px)').matches) { const vv = window.visualViewport; b.style.left = ''; b.style.top = Math.max(8, (vv ? vv.offsetTop + vv.height : innerHeight) - b.offsetHeight - 8) + 'px'; return; }
+    const r = n.getBoundingClientRect(), bw = b.offsetWidth, bh = b.offsetHeight;
+    let top = r.top - bh - 10; if (top < 8) top = r.bottom + 10;
+    b.style.left = Math.max(8, Math.min(innerWidth - bw - 8, r.left)) + 'px'; b.style.top = top + 'px';
+  }
+  const txBarHide = () => { const b = el('txBar'); if (b) b.hidden = true; };
+  async function txRestyle(patch) {
+    const c = TX.cur; if (!c) return; Object.assign(c.ed, patch);
+    try { c.font = await txFont(c.ed.font); } catch (err) { status('Не удалось загрузить шрифт: ' + err.message); return; }
+    if (TX.cur !== c) return;
+    place(c.node, c.ed, c.font); txBarSync(); txBarPos(); c.node.focus();
+  }
+  function txBarClick(e) {
+    const t = e.target.closest('[data-tb]')?.dataset.tb, c = TX.cur; if (!t || !c) return;
+    const [f, v] = c.ed.font.split('-');
+    if (t === 'ok') txCommit();
+    else if (t === 'del') { c.node.textContent = ''; txCommit(); }
+    else if (t === 'b' || t === 'i') { const b = v.includes('b') !== (t === 'b'), i = v.includes('i') !== (t === 'i'); txRestyle({ font: fkey(f, b, i) }); }
+    else if (t === 'smaller' || t === 'bigger') txRestyle({ size: Math.max(3, Math.min(200, Math.round((c.ed.size + (t === 'bigger' ? .5 : -.5)) * 2) / 2)) });
+  }
+  function txBarChange(e) {
+    const t = e.target.dataset.tb, c = TX.cur; if (!c) return;
+    const [, v] = c.ed.font.split('-');
+    if (t === 'font') txRestyle({ font: fkey(e.target.value, v.includes('b'), v.includes('i')) });
+    else if (t === 'size') { const s = +e.target.value; if (s >= 3 && s <= 200) txRestyle({ size: s }); }
+    else if (t === 'color') txRestyle({ color: e.target.value });
+  }
+  function txMove(e) {
+    const c = TX.cur; if (!c) return; e.preventDefault();
+    const sx = e.clientX, sy = e.clientY, x0 = c.ed.x, y0 = c.ed.y, [a, b, cc, d] = TX.vp.transform, det = a * d - b * cc;
+    const mv = ev => { const dx = ev.clientX - sx, dy = ev.clientY - sy; c.ed.x = x0 + (d * dx - cc * dy) / det; c.ed.y = y0 + (-b * dx + a * dy) / det; place(c.node, c.ed, c.font); txBarPos(); };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); c.node.focus(); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+  }
+  document.addEventListener('keydown', e => {
+    if (!TX.cur || e.target !== TX.cur.node) return;
+    if (e.key === 'Enter') { e.preventDefault(); txCommit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); txCommit(true); }
+  });
+  document.addEventListener('paste', e => {
+    if (!TX.cur || e.target.closest?.('.tedit.on') !== TX.cur.node) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/[\r\n\t]+/g, ' '));
+  }, true);
+  document.addEventListener('input', e => { if (TX.cur && e.target === TX.cur.node) { if (TX.cur.node.children.length) TX.cur.node.textContent = TX.cur.node.textContent; txBarPos(); } });
+  document.addEventListener('pointerdown', e => {
+    if (TX.cur && !e.target.closest('#txBar,.tedit.on,#txtLayer')) txCommit();
+  }, true);
+  // Включение режима.
+  function txMode(on) {
+    TX.on = on; el('page').classList.toggle('text-mode', on); el('textMode').setAttribute('aria-pressed', String(on));
+    if (!on && TX.cur) txCommit(); else txRender();
+    status(on ? 'Правка текста: нажмите на строку, чтобы изменить её, или на пустое место — чтобы добавить новый текст.' : 'Правка текста выключена.');
+    if (on) for (const k of ['tinos-r', 'arimo-r']) txFont(k).catch(() => {});
+  }
+  el('textMode').addEventListener('click', () => txMode(!TX.on));
+  // Отрисовка вместе со страницей.
+  const prevShow = showPage;
+  showPage = async function () { await prevShow(); if (TX.cur && TX.cur.ed.pageId !== pid()) txCommit(); await txRender(); };
+
+  // Убрать из страницы сами буквы старого текста (а не только закрасить): разбираем поток
+  // содержимого, считаем положение каждой буквы, и буквы внутри прямоугольников правок
+  // заменяем на равный по ширине пробел (TJ), чтобы остальной текст не сдвинулся.
+  function txStrip(pdf, page, rects) {
+    const ctx = pdf.context, L = o => o && ctx.lookup(o), N = (d, k) => d && d.get(PDFName.of(k));
+    const nm = o => { o = L(o); return o instanceof PDFName ? o.asString().slice(1) : ''; };
+    const nu = o => { o = L(o); return o instanceof PDFNumber ? o.asNumber() : undefined; };
+    page.node.normalize();
+    let contents = L(page.node.get(PDFName.of('Contents'))); if (!contents) return new Map();
+    const parts = contents instanceof PDFArray ? contents.asArray().map(L) : [contents];
+    let src = '';
+    for (const p of parts) {
+      const b = p instanceof PDFRawStream ? decodePDFRawStream(p).decode() : p?.getUnencodedContents ? p.getUnencodedContents() : null; let s = '';
+      if (!b) return new Map();
+      for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+      src += s + '\n';
+    }
+    const res = L(page.node.Resources()), fdict = L(N(res, 'Font')), fonts = new Map();
+    const font = name => {
+      if (fonts.has(name)) return fonts.get(name);
+      let f = null; const d = L(N(fdict, name));
+      if (d instanceof PDFDict) {
+        const st = nm(N(d, 'Subtype'));
+        if (st === 'Type0') {
+          const enc = nm(N(d, 'Encoding')), dd = L(L(N(d, 'DescendantFonts'))?.get?.(0));
+          if (enc === 'Identity-H' && dd instanceof PDFDict) {
+            const dw = nu(N(dd, 'DW')) ?? 1000, W = new Map(), w = L(N(dd, 'W'));
+            if (w instanceof PDFArray) { const a = w.asArray().map(L); for (let i = 0; i < a.length;) { const c = nu(a[i]); if (a[i + 1] instanceof PDFArray) { a[i + 1].asArray().forEach((x, j) => W.set(c + j, nu(x))); i += 2; } else { const c2 = nu(a[i + 1]), v = nu(a[i + 2]); for (let k = c; k <= c2 && k - c < 70000; k++) W.set(k, v); i += 3; } } }
+            f = { two: true, w: c => W.get(c) ?? dw };
+          }
+        } else if (st === 'TrueType' || st === 'Type1' || st === 'MMType1') {
+          const ws = L(N(d, 'Widths')), fc = nu(N(d, 'FirstChar')) ?? 0, mw = nu(N(L(N(d, 'FontDescriptor')), 'MissingWidth')) ?? 0;
+          if (ws instanceof PDFArray) { const a = ws.asArray().map(nu); f = { two: false, w: c => a[c - fc] ?? mw }; }
+        }
+      }
+      fonts.set(name, f); return f;
+    };
+    // Разбор потока.
+    let i = 0; const n = src.length, ws = c => c === 32 || c === 10 || c === 13 || c === 9 || c === 12 || c === 0;
+    const delim = c => '()<>[]{}/%'.includes(String.fromCharCode(c));
+    const lit = () => { let s = '', depth = 1; i++; while (i < n) { const ch = src[i++]; if (ch === '\\') { const e = src[i++]; const m = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', '(': '(', ')': ')', '\\': '\\' }[e]; if (m !== undefined) s += m; else if (e >= '0' && e <= '7') { let o = e; while (o.length < 3 && src[i] >= '0' && src[i] <= '7') o += src[i++]; s += String.fromCharCode(parseInt(o, 8) & 255); } else if (e === '\r') { if (src[i] === '\n') i++; } else if (e !== '\n') s += e; } else if (ch === '(') { depth++; s += ch; } else if (ch === ')') { if (!--depth) break; s += ch; } else s += ch; } return s; };
+    const hexs = () => { i++; let h = ''; while (i < n && src[i] !== '>') { if (/[0-9a-fA-F]/.test(src[i])) h += src[i]; i++; } i++; if (h.length % 2) h += '0'; let s = ''; for (let k = 0; k < h.length; k += 2) s += String.fromCharCode(parseInt(h.substr(k, 2), 16)); return s; };
+    const token = () => {
+      while (i < n) { const c = src.charCodeAt(i); if (ws(c)) i++; else if (c === 37) { while (i < n && src[i] !== '\n' && src[i] !== '\r') i++; } else break; }
+      if (i >= n) return null;
+      const ch = src[i], at = i;
+      if (ch === '(') return { t: 's', v: lit(), at };
+      if (ch === '<') { if (src[i + 1] === '<') { i += 2; return { t: '<<', at }; } return { t: 's', v: hexs(), at }; }
+      if (ch === '>' && src[i + 1] === '>') { i += 2; return { t: '>>', at }; }
+      if (ch === '[' || ch === ']' || ch === '{' || ch === '}') { i++; return { t: ch, at }; }
+      if (ch === '/') { i++; let s = ''; while (i < n && !ws(src.charCodeAt(i)) && !delim(src.charCodeAt(i))) s += src[i++]; return { t: 'n', v: s.replace(/#([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))), at }; }
+      let s = ''; while (i < n && !ws(src.charCodeAt(i)) && !delim(src.charCodeAt(i))) s += src[i++];
+      if (!s) { i++; return { t: '?', at }; }
+      if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) return { t: '#', v: +s, at };
+      return { t: 'o', v: s, at };
+    };
+    const mul = (m, k) => [m[0] * k[0] + m[1] * k[2], m[0] * k[1] + m[1] * k[3], m[2] * k[0] + m[3] * k[2], m[2] * k[1] + m[3] * k[3], m[4] * k[0] + m[5] * k[2] + k[4], m[4] * k[1] + m[5] * k[3] + k[5]];
+    const pt = (x, y, m) => [x * m[0] + y * m[2] + m[4], x * m[1] + y * m[3] + m[5]];
+    const hit = new Map(), inR = p => { const k = rects.findIndex(r => p[0] > r[0] && p[0] < r[2] && p[1] > r[1] && p[1] < r[3]); if (k >= 0) hit.set(k, (hit.get(k) || 0) + 1); return k >= 0; };
+    let g = { ctm: [1, 0, 0, 1, 0, 0], Tc: 0, Tw: 0, Th: 1, TL: 0, Ts: 0, fn: null, fs: 0 }, stack = [], Tm = [1, 0, 0, 1, 0, 0], Tlm = Tm, ok = true;
+    const reps = []; let ops = [], removed = 0;
+    const hexOf = s => '<' + [...s].map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join('') + '>';
+    // Показ строки: возвращает элементы TJ (оставленные коды и пробелы вместо убранных).
+    const show = (s, out) => {
+      const f = font(g.fn); if (!f || !ok || !g.fs || !g.Th) { ok = false; out.push({ keep: s }); return; }
+      const step = f.two ? 2 : 1; let run = '', gap = 0;
+      const flush = () => { if (gap) { out.push({ num: -gap / (g.fs * g.Th) * 1000 }); gap = 0; } if (run) { out.push({ keep: run }); run = ''; } };
+      for (let k = 0; k + step <= s.length; k += step) {
+        const code = f.two ? s.charCodeAt(k) * 256 + s.charCodeAt(k + 1) : s.charCodeAt(k);
+        const tx = ((f.w(code) || 0) / 1000 * g.fs + g.Tc + (!f.two && code === 32 ? g.Tw : 0)) * g.Th;
+        const m = mul(Tm, g.ctm), c = pt(tx / 2, g.Ts + .35 * g.fs, m);
+        if (inR(c)) { if (run) { out.push({ keep: run }); run = ''; } gap += tx; removed++; }
+        else { if (gap) { out.push({ num: -gap / (g.fs * g.Th) * 1000 }); gap = 0; } run += s.substr(k, step); }
+        Tm = mul([1, 0, 0, 1, tx, 0], Tm);
+      }
+      flush();
+    };
+    const nextLine = () => { Tlm = mul([1, 0, 0, 1, 0, -g.TL], Tlm); Tm = Tlm; ok = true; };
+    let t, opStart = null;
+    while ((t = token())) {
+      if (t.t === 'o') {
+        const o = t.v, a = ops, end = i, start = opStart ?? t.at; ops = []; opStart = null;
+        const A = k => a[k]?.v;
+        if (o === 'BI') { const m = src.indexOf('ID', i); if (m < 0) break; let e = m + 3; while (e < n) { const q = src.indexOf('EI', e); if (q < 0) { e = n; break; } if (ws(src.charCodeAt(q - 1)) && (q + 2 >= n || ws(src.charCodeAt(q + 2)) || delim(src.charCodeAt(q + 2)))) { e = q + 2; break; } e = q + 2; } i = e; continue; }
+        switch (o) {
+          case 'q': stack.push({ ...g, ctm: g.ctm.slice() }); break;
+          case 'Q': if (stack.length) g = stack.pop(); break;
+          case 'cm': if (a.length === 6) g.ctm = mul(a.map(x => x.v), g.ctm); break;
+          case 'BT': Tm = Tlm = [1, 0, 0, 1, 0, 0]; ok = true; break;
+          case 'Tc': g.Tc = A(0) || 0; break; case 'Tw': g.Tw = A(0) || 0; break; case 'Tz': g.Th = (A(0) ?? 100) / 100; break;
+          case 'TL': g.TL = A(0) || 0; break; case 'Ts': g.Ts = A(0) || 0; break; case 'Tf': g.fn = A(0); g.fs = A(1) || 0; break;
+          case 'Td': Tlm = mul([1, 0, 0, 1, A(0) || 0, A(1) || 0], Tlm); Tm = Tlm; ok = true; break;
+          case 'TD': g.TL = -(A(1) || 0); Tlm = mul([1, 0, 0, 1, A(0) || 0, A(1) || 0], Tlm); Tm = Tlm; ok = true; break;
+          case 'Tm': if (a.length === 6) { Tm = Tlm = a.map(x => x.v); ok = true; } break;
+          case 'T*': nextLine(); break;
+          case 'Tj': case "'": case '"': case 'TJ': {
+            let pre = '';
+            if (o === '"') { g.Tw = A(0) || 0; g.Tc = A(1) || 0; pre = g.Tw + ' Tw ' + g.Tc + ' Tc T* '; nextLine(); }
+            if (o === "'") { pre = 'T* '; nextLine(); }
+            const out = [], before = removed;
+            if (o === 'TJ') { const arr = a[0]?.t === 'arr' ? a[0].v : []; for (const x of arr) { if (x.t === 's') show(x.v, out); else if (x.t === '#') { out.push({ num: x.v }); Tm = mul([1, 0, 0, 1, -x.v / 1000 * g.fs * g.Th, 0], Tm); } } }
+            else { const s = a[a.length - 1]; if (s?.t === 's') show(s.v, out); }
+            if (removed > before) {
+              const body = out.map(x => x.keep !== undefined ? hexOf(x.keep) : +x.num.toFixed(3)).join(' ');
+              reps.push([start, end, pre + '[' + body + '] TJ']);
+            }
+            break;
+          }
+        }
+        continue;
+      }
+      if (opStart === null) opStart = t.at;
+      if (t.t === '[') { const arr = []; let x; while ((x = token()) && x.t !== ']') { if (x.t === 's' || x.t === '#') arr.push(x); } ops.push({ t: 'arr', v: arr }); continue; }
+      if (t.t === '<<') { let d = 1, x; while (d && (x = token())) { if (x.t === '<<') d++; else if (x.t === '>>') d--; } ops.push({ t: 'dict' }); continue; }
+      ops.push(t);
+    }
+    if (!reps.length) return hit;
+    let out = src; reps.sort((p, q) => q[0] - p[0]); for (const [s, e, r] of reps) out = out.slice(0, s) + r + out.slice(e);
+    const bytes = new Uint8Array(out.length); for (let k = 0; k < out.length; k++) bytes[k] = out.charCodeAt(k) & 255;
+    page.node.set(PDFName.of('Contents'), ctx.obj([ctx.register(ctx.flateStream(bytes))]));
+    return hit;
+  }
+  // Скачивание: убрать старую строку, закрасить её место и написать новую.
+  let fontkit = null;
+  const prevEdited = editedPdf;
+  editedPdf = async function (includeImages = true) {
+    if (TX.cur) txCommit();
+    const bytes = await prevEdited(includeImages);
+    const eds = state.textEdits.filter(e => state.pageIds.includes(e.pageId) && (e.cover || e.text));
+    if (!eds.length) return bytes;
+    status('Сохраняю правки текста…');
+    fontkit ||= await import('https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/+esm').then(m => m.default || m);
+    const pdf = await PDFDocument.load(bytes); pdf.registerFontkit(fontkit);
+    const emb = new Map(), wrapped = new Set(), gone = new Set(), mk = ops => pdf.context.register(PDFContentStream.of(pdf.context.obj({}), ops));
+    for (const e of eds) {
+      const page = pdf.getPage(state.pageIds.indexOf(e.pageId));
+      if (!wrapped.has(page)) {
+        const pe = eds.filter(x => x.cover && x.pageId === e.pageId);
+        try { const hit = txStrip(pdf, page, pe.map(x => x.cover)); pe.forEach((x, k) => { if ((hit.get(k) || 0) >= (x.orig || '').length) gone.add(x); }); } catch (err) { console.warn('Правка текста: старый текст только закрашен', err); }
+        page.node.normalize(); page.node.wrapContentStreams(mk([pushGraphicsState()]), mk([popGraphicsState()])); wrapped.add(page); }
+      if (e.cover && !gone.has(e)) { const [r, g, b] = unhex(e.bg); page.drawRectangle({ x: e.cover[0], y: e.cover[1], width: e.cover[2] - e.cover[0], height: e.cover[3] - e.cover[1], color: rgb(r / 255, g / 255, b / 255), borderWidth: 0 }); }
+      if (!e.text) continue;
+      if (!emb.has(e.font)) { const f = await txFont(e.font); emb.set(e.font, await pdf.embedFont(f.bytes, { subset: true })); }
+      const [r, g, b] = unhex(e.color);
+      page.pushOperators(pushGraphicsState(), concatTransformationMatrix(e.hs || 1, 0, 0, 1, e.x, e.y));
+      page.drawText(e.text, { x: 0, y: 0, size: e.size, font: emb.get(e.font), color: rgb(r / 255, g / 255, b / 255) });
+      page.pushOperators(popGraphicsState());
+    }
+    return new Uint8Array(await pdf.save());
+  };
+  window.__pdfText = { mode: txMode, edits: () => state.textEdits, lines: () => TX.lines, cur: () => TX.cur, commit: c => txCommit(c), render: txRender };
 }
 
 restorePreferences();
