@@ -2665,6 +2665,7 @@ body.invdrag,body.invdrag *{cursor:grabbing!important;user-select:none!important
 #fd-app .dtdoc.ok{background:rgba(47,107,69,.08);color:var(--ok);padding:5px 10px}#fd-app .dtdoc.ok small{color:var(--muted)}
 #fd-app .dtdoc-a{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
 #fd-app .dtdoc-j{all:unset;cursor:pointer;font-weight:600;color:var(--ok);padding:1px 6px;border-radius:6px}#fd-app .dtdoc-j:hover{background:rgba(47,107,69,.12)}
+#fd-app .dtdoc-no{all:unset;cursor:pointer;margin-left:auto;font-size:12px;color:var(--muted);padding:2px 8px;border-radius:7px;text-decoration:underline dotted;text-underline-offset:3px}#fd-app .dtdoc-no:hover{color:var(--ink);background:rgba(0,0,0,.05)}
 #fd-app .dt-docs{display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:5px 10px;border-radius:999px;font-size:13px;color:#5d574f;background:rgba(28,34,32,.04);box-shadow:inset 0 0 0 1px var(--line);user-select:none;transition:background .15s,color .15s}
 #fd-app .drvb{display:inline-flex;align-items:center;gap:6px;flex:none;max-width:100%;height:28px;padding:0 9px 0 8px;border:0;border-radius:999px;font:500 13px var(--ui);color:#77716a;background:transparent;box-shadow:inset 0 0 0 1px rgba(28,34,32,.14);cursor:pointer;white-space:nowrap;transition:background .15s,box-shadow .15s,color .15s,transform .12s}
 #fd-app .drvb svg{width:15px;height:15px;flex:none;opacity:.8}
@@ -7359,13 +7360,16 @@ const IDOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 const dtDocSrv = () => (D.srvVer||0)>=28 || DTS().some(x=>"docs" in x);
 const dtNeed = x => !!x && !x._del && x.docs===DTD_NEED;
 const dtDocsOk = x => !!x && x.docs===DTD_OK;
-const dtRefs = x => String((x&&x.docsRef)||"").split(",").map(t=>t.trim()).filter(Boolean);
+const dtRefsAll = x => String((x&&x.docsRef)||"").split(",").map(t=>t.trim()).filter(Boolean);
+const dtRefs = x => dtRefsAll(x).filter(t=>t[0]!=="-");
+/* «Не те документы»: отвергнутые накладные хранятся в том же поле с минусом («-ID») — сайт больше не привязывает их к задаче сам */
+const dtNoRefs = x => dtRefsAll(x).filter(t=>t[0]==="-").map(t=>t.slice(1));
 const dtDocChk = (on, attr) => { const off=!dtDocSrv(); return `<label class="dt-docs${off?" off":""}" title="${off?"Чтобы отметка сохранялась, обновите скрипт таблицы (Code.gs, версия 28)":"Товар отвезём (отвезли) раньше, чем сделаем документы — сайт напомнит в календаре и отметит сам, когда накладная появится"}"><input type="checkbox" ${attr}${on&&!off?" checked":""}${off?" disabled":""}>${IDOC}<span>Сделать документы</span></label>`; };
 const dtNoDocs = cid => DTS().filter(x=>dtNeed(x) && (!cid || x.customerId===cid)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
 /* накладные к задаче: тот же заказчик и день; у задачи есть точка — та же или похожая точка */
-function dtDocsFor(x){ if(!x || !x.customerId) return []; return D.journal.filter(j=>j.snap && !isArch(j) && j.customerId===x.customerId && j.date===x.date
+function dtDocsFor(x){ if(!x || !x.customerId) return []; const no=dtNoRefs(x); return D.journal.filter(j=>j.snap && !isArch(j) && j.customerId===x.customerId && j.date===x.date && !no.includes(j.id)
   && (!x.addr || !(j.snap.dr||{}).ship || j.snap.dr.ship===x.addr || shipSim(j.snap.dr.ship, x.addr)>=0.6)); }
-function dtDocsSet(x, st, refs, auto){ x.docs=st; x.docsAt=st?new Date().toISOString():""; x.docsBy=st?(auto?"сайт":curUser()||""):""; x.docsRef=(refs||[]).join(","); dirty("daytasks", x.id); }
+function dtDocsSet(x, st, refs, auto, no){ const N=(no||dtNoRefs(x)).filter(id=>!(refs||[]).includes(id)); x.docs=st; x.docsAt=st?new Date().toISOString():""; x.docsBy=st?(auto?"сайт":curUser()||""):""; x.docsRef=(refs||[]).concat(N.map(id=>"-"+id)).join(","); dirty("daytasks", x.id); }
 /* сайт сам сверяет задачи с журналом (не у водителя — он смотрит, а отмечают офис и склад) */
 function dtDocsSync(){ if(!dtDocSrv() || docLimited()) return 0; let n=0;
   DTS().forEach(x=>{ if(isAuto(x)) return;
@@ -7393,7 +7397,7 @@ function dtDocsHtml(x){ if(isAuto(x) || !x.docs) return "";
   if(dtNeed(x)){ const late=x.date<todayISO();
     return `<div class="dtdoc need${late?" late":""}">${IDOC}<b>${late?"Документы не сделаны":"Нужно сделать документы"}</b><span class="dtdoc-a"><button type="button" class="btn sm pri" data-dtdmk>Сделать документы ›</button><button type="button" class="btn ghost sm" data-dtdok title="Документы уже есть, но сайт их не нашёл (другая дата или заказчик)">Уже сделаны</button></span></div>`; }
   const J=dtRefs(x).map(id=>D.journal.find(j=>j.id===id)).filter(j=>j && !isArch(j));
-  return `<div class="dtdoc ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>Документы сделаны</b>${J.map(j=>`<button type="button" class="dtdoc-j" data-dtdj="${esc(j.id)}">№ ${esc(j.number)} ›</button>`).join("")}${x.docsBy && x.docsBy!=="сайт"?`<small>отметил${/а$/.test(x.docsBy)?"а":""} ${esc(x.docsBy)}</small>`:""}</div>`; }
+  return `<div class="dtdoc ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>Документы сделаны</b>${J.map(j=>`<button type="button" class="dtdoc-j" data-dtdj="${esc(j.id)}">№ ${esc(j.number)} ›</button>`).join("")}${x.docsBy && x.docsBy!=="сайт"?`<small>отметил${/а$/.test(x.docsBy)?"а":""} ${esc(x.docsBy)}</small>`:""}${docLimited()?"":`<button type="button" class="dtdoc-no" data-dtdno title="Документы не к этой задаче — снова пометить «Нужно сделать документы». Сайт больше не будет привязывать эти накладные к задаче">Не те документы?</button>`}</div>`; }
 /* «Сделать документы ›»: новый документ сразу на заказчика, день и точку задачи */
 function dtMakeDocs(x, back){ const dr0=D.draft, keepUnsaved = dr0 && !D.journal.some(j=>j.id===dr0.id) && (dr0.lines||[]).some(l=>l.productId && +l.qty>0);
   const go=()=>{ const d=newDraft(D); d.date=x.date; d.taskId=x.id; D.draft=d; saveLocal();
@@ -7426,6 +7430,12 @@ function dtDocsClick(e){ const row=e.target.closest("[data-dt]"), x=row && DTS()
   if(e.target.closest("[data-dtdok]") && x){ e.preventDefault(); e.stopPropagation(); const L=dtDocsFor(x); dtDocsSet(x, DTD_OK, L.map(j=>j.id), false); saveLocal(); logEv("Задача на день","Документы отмечены сделанными ("+fd(x.date)+"): "+fmtPlain(x.text).slice(0,80));
     toast("ok","Отмечено: документы сделаны","",{action:{label:"Отменить", fn:()=>{ dtDocsSet(x, DTD_NEED, [], false); saveLocal(); renderCalendar(); if(inCard) dtNoDocsCard(); }}});
     renderCalendar(); if(inCard) dtNoDocsCard(); return true; }
+  if(e.target.closest("[data-dtdno]") && x){ e.preventDefault(); e.stopPropagation(); if(docLimited()) return true;
+    const prev={docs:x.docs, docsAt:x.docsAt, docsBy:x.docsBy, docsRef:x.docsRef}, R=dtRefs(x), nums=R.map(id=>(D.journal.find(j=>j.id===id)||{}).number).filter(Boolean);
+    dtDocsSet(x, DTD_NEED, [], false, [...new Set(dtNoRefs(x).concat(R))]); saveLocal();
+    logEv("Задача на день","Документы не к этой задаче"+(nums.length?" (№ "+nums.join(", ")+")":"")+" — снова нужно сделать ("+fd(x.date)+"): "+fmtPlain(x.text).slice(0,80));
+    toast("ok","Снова: нужно сделать документы", nums.length?"№ "+nums.join(", ")+" больше не относится к этой задаче.":"",{action:{label:"Отменить", fn:()=>{ Object.assign(x, prev); dirty("daytasks", x.id); saveLocal(); renderCalendar(); }}});
+    renderCalendar(); return true; }
   const jb=e.target.closest("[data-dtdj]"); if(jb){ e.preventDefault(); e.stopPropagation(); const j=D.journal.find(z=>z.id===jb.dataset.dtdj); if(j) docCard(j); return true; }
   const g=e.target.closest("[data-dtdgo]"); if(g){ const c=CAL(); c.sel=g.dataset.dtdgo; c.ym=c.sel.slice(0,7); saveLocal(); const d=$("#fd-dcard"); if(d && d.open) d.close(); renderCalendar();
     const t=$("#dt-box"); if(t) setTimeout(()=>t.scrollIntoView({behavior:"smooth", block:"start"}), 80); return true; }
