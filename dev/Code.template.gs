@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 66;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 67;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -840,21 +840,28 @@ function ozSumBuild_() {
   const since = new Date(d0 + 'T00:00:00+03:00').toISOString(), to = new Date(today + 'T00:00:00+03:00').toISOString();
   const names = {}, orders = [];
   const post = (path, body) => { try { return ozRes_(UrlFetchApp.fetch(OZ_URL + path, ozOpt_(K, body))); } catch (e) { return { code: 0, body: null, text: String(e.message || e).slice(0, 200) }; } };
-  /* заказы: realFBS/FBS и FBO */
-  [['/v3/posting/fbs/list', 'RFBS', 'in_process_at'], ['/v2/posting/fbo/list', 'FBO', 'created_at']].forEach(([path, sch, tf]) => {
-    for (let off = 0, g = 0; g < 10; g++, off += 1000) {
-      const r = post(path, { dir: 'ASC', filter: { since: since, to: to }, limit: 1000, offset: off, with: { analytics_data: false, financial_data: false } });
+  /* заказы: realFBS/FBS и FBO. С 31.08.2026 Озон отключил /v3/posting/fbs/list и /v2/posting/fbo/list (отвечают 404) —
+     новые /v4/posting/fbs/list и /v3/posting/fbo/list: страницы по курсору (cursor + has_next), не больше 100 за раз, цена товара — объект {amount, currency} */
+  const ozNum = v => +(v && typeof v === 'object' ? v.amount : v) || 0;
+  [['/v4/posting/fbs/list', 'RFBS', 'in_process_at'], ['/v3/posting/fbo/list', 'FBO', 'created_at']].forEach(([path, sch, tf]) => {
+    let cur = '', withF = true;
+    for (let g = 0; g < 60; g++) {
+      const q = { cursor: cur, filter: { since: since, to: to }, limit: 100, sort_dir: 'ASC' };
+      if (withF) q.with = { analytics_data: false, financial_data: false };
+      let r = post(path, q);
+      if (r.code === 400 && withF) { withF = false; delete q.with; r = post(path, q); }
       if (r.code !== 200 || !r.body) { errs.push(ozAgErr_(r, sch + ' заказы')); break; }
-      const L = ozSumArr_(r.body);
+      const b = r.body.result && !Array.isArray(r.body.result) && Array.isArray(r.body.result.postings) ? r.body.result : r.body;
+      const L = Array.isArray(b.postings) ? b.postings : ozSumArr_(r.body);
       L.forEach(p => { const t = p[tf] || p.created_at || p.in_process_at; if (!t) return;
-        const pr = (p.products || []).map(x => { if (x.offer_id && x.name) names[x.offer_id] = x.name; return [String(x.offer_id || x.sku || ''), +x.quantity || 0, Math.round((+x.price || 0) * 100) / 100]; });
+        const pr = (p.products || []).map(x => { if (x.offer_id && x.name) names[x.offer_id] = x.name; return [String(x.offer_id || x.sku || ''), +x.quantity || 0, Math.round(ozNum(x.price) * 100) / 100]; });
         orders.push([ozSumMsk_(t), sch, String(p.status || ''), pr]); });
-      if (L.length < 1000 || (r.body.result && r.body.result.has_next === false)) break; }
+      const nx = String(b.cursor || '');
+      if (!L.length || b.has_next === false || !nx || nx === cur) break;
+      cur = nx; }
   });
-  /* деньги за вчера: итоги начислений; не отдал — сырые начисления по дню */
+  /* деньги за вчера: /v3/finance/transaction/totals Озон отключил 08.09.2026 — только начисления по дню */
   let money = null, accruals = [];
-  const tr = post('/v3/finance/transaction/totals', { date: { from: y + 'T00:00:00.000Z', to: y + 'T23:59:59.999Z' }, posting_number: '', transaction_type: 'all' });
-  if (tr.code === 200 && tr.body && tr.body.result) money = tr.body.result; else errs.push(ozAgErr_(tr, 'итоги начислений'));
   if (!money) { let body = { date: y }; for (let g = 0; g < 15 && body; g++) { const r = post('/v1/finance/accrual/by-day', body); if (r.code !== 200 || !r.body) { errs.push(ozAgErr_(r, 'начисления по дню')); break; }
       const L = ozSumArr_(r.body); accruals.push.apply(accruals, L); const res = r.body.result || {}, lid = res.last_id || r.body.last_id;
       body = lid && L.length && lid !== body.last_id ? { date: y, last_id: lid } : null; }
