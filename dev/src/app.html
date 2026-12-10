@@ -4547,7 +4547,7 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
                 <form class="dt-add" id="dt-add" autocomplete="off">
           <div class="dt-comp">
             <div class="fmtbar" role="toolbar" aria-label="Оформление текста" data-fmtfor="#dt-text"></div>
-            <textarea id="dt-text" class="dt-in" rows="2" placeholder="Что сделать — например, «заменить картофель»" maxlength="1000"></textarea>
+            <textarea id="dt-text" class="dt-in" rows="2" placeholder="Что сделать — например, «заменить картофель»" maxlength="10000"></textarea>
             <div class="fmtprev" hidden></div>
             <div class="dt-phs" id="dt-addph" data-phs="" data-x="1"></div>
             <div class="dt-cbar">
@@ -7058,7 +7058,7 @@ function dvDrvBar(Pall, TK){ const f=DV().drv||"", n={}, none={n:0};
 function dtEdRow(x){ const e=EDf();
   return `<div class="dt dt-ed" data-dt="${esc(x.id)}"><div class="dt-comp">
     <div class="fmtbar" role="toolbar" aria-label="Оформление текста">${FMT_BTNS}</div>
-    <textarea class="dt-in dt-edit" rows="2" maxlength="1000" aria-label="Текст задачи">${esc(e.text)}</textarea>
+    <textarea class="dt-in dt-edit" rows="2" maxlength="10000" aria-label="Текст задачи">${esc(e.text)}</textarea>
     <div class="fmtprev"${fmtHas(e.text)?"":" hidden"}>${fmtHas(e.text)?fmtPrevHtml(e.text):""}</div>
     ${isAuto(x)?`<div class="dt-edrow"><span class="muted">Задача из накладной — дата и заказчик как в накладной</span></div>`:`<div class="dt-edrow"><input type="date" data-edf="date" value="${esc(e.date||x.date)}" aria-label="Дата задачи">
       <select data-edf="cus" aria-label="Заказчик"><option value="">Без заказчика</option>${opts(D.customers, e.cus!=null?e.cus:x.customerId)}</select>${(()=>{ const L=cusAddrs(cus(e.cus!=null?e.cus:x.customerId)), a=e.addr!=null?e.addr:x.addr;
@@ -7223,7 +7223,7 @@ document.addEventListener("keydown",e=>{ const ta=e.target; if(e.key!=="Enter" |
 document.querySelectorAll('.fmtbar[data-fmtfor]').forEach(x=>{ x.innerHTML=FMT_BTNS; });
 function dtKeys(t, onEnter, onEsc){ t.addEventListener("input",()=>dtGrow(t));
   t.addEventListener("keydown",k=>{ if(k.key==="Enter" && !k.shiftKey && !k.isComposing && !dtTouch()){ k.preventDefault(); onEnter(); } else if(k.key==="Escape" && onEsc){ k.preventDefault(); onEsc(); } }); }
-function dtSave(x, ev){ dirty("daytasks", x.id); saveLocal(); if(ev) logEv("Задача на день", ev); renderCalendar(); }
+function dtSave(x, ev){ dirty("daytasks", x.id); saveLocal(); if(ev) logEv("Задача на день", String(ev).slice(0,400)); renderCalendar(); }
 /* ---- «Сделать документы»: товар уже отвезли, а накладных ещё нет (11.11.2026, Code.gs ≥ 28: колонки docs/docsAt/docsBy/docsRef листа «Задачи на день»).
    docs: «нужны» → в календаре жёлтая метка дня и счётчик «Без документов: N»; «сделаны» — сайт ставит сам, когда появилась накладная
    того же заказчика на тот же день (и точку), или по кнопке «Сделать документы ›» / «Уже сделаны». Накладную отправили в архив — снова «нужны». ---- */
@@ -7367,7 +7367,7 @@ $("#dt-box").addEventListener("click",e=>{
   if(e.target.closest("[data-edok]")){ dtEdFinish(true); return; }
   if(e.target.closest("[data-edno]")){ dtEdFinish(false); return; }
   if(e.target.closest("[data-dtdel]")){ const b=e.target.closest("[data-dtdel]"); if(!b.dataset.armed){ b.dataset.armed=1; b.textContent="Удалить?"; b.classList.add("armed"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.textContent="×"; b.classList.remove("armed"); } },3000); return; }
-    const i=DTS().indexOf(x); DTS().splice(i,1); dirty("daytasks",x.id,true); saveLocal(); logEv("Задача на день","Удалена ("+fd(x.date)+"): "+fmtPlain(x.text)); renderCalendar();
+    const i=DTS().indexOf(x); DTS().splice(i,1); dirty("daytasks",x.id,true); saveLocal(); logEv("Задача на день","Удалена ("+fd(x.date)+"): "+fmtPlain(x.text).slice(0,400)); renderCalendar();
     toast("info","Задача удалена",fmtPlain(x.text),{action:{label:"Вернуть", fn:()=>{ DTS().push(x); dtSave(x,"Возвращена: "+fmtPlain(x.text)); }}}); return; }
   if(e.target.closest("[data-dtpen]")){ if(EDf()) dtEdFinish(true); const y=DTS().find(z=>z.id===row.dataset.dt); if(!y) return; ED={u:curUser(), id:y.id, text:y.text, a:y.text.length, focus:1, date:y.date, cus:y.customerId||"", addr:y.addr||""}; edSave(); drawDayTasks(); return; }
   if(e.target.closest("[data-dtedit]") && !EDf()){ ED={u:curUser(), id:x.id, text:x.text, a:x.text.length, focus:1}; edSave(); drawDayTasks(); } });
