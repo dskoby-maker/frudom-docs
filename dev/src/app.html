@@ -535,7 +535,8 @@
 #fd-app section.tab{display:grid;gap:16px;margin-top:20px}
 #fd-app .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px;min-width:0}
 #fd-app .card h2{margin:0;font:600 15px var(--ui);color:var(--ink)}
-#fd-app input.ctsh{margin-top:6px;font-size:13px;min-height:34px;padding:6px 10px}#fd-app .card h2 small{font-weight:400;color:var(--muted);margin-left:6px}#fd-app .impcard h2.ih{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#fd-app .impcard .iclr{margin-left:auto;flex:none;width:auto}@media (max-width:640px){#fd-app .impcard h2.ih small{order:3;flex-basis:100%;margin-left:0}#fd-app .impcard h2.ih .iclr{order:2}}#fd-app .impcard .btn.armed,#fd-app .impcard .btn.armed:hover{color:#fff;background:#c0392b;border-color:#c0392b}#fd-app .dform select.unset{color:var(--muted)}#fd-app .dform h2.dh{display:flex;align-items:center;gap:6px}#fd-app .dform .dclr{order:9;margin-left:auto;width:auto;flex:none}#fd-app .dform .btn.armed,#fd-app .dform .btn.armed:hover{color:#fff;background:#c0392b;border-color:#c0392b}
+#fd-app input.ctsh{margin-top:6px;font-size:13px;min-height:34px;padding:6px 10px}#fd-app .card h2 small{font-weight:400;color:var(--muted);margin-left:6px}#fd-app .impcard h2.ih{display:flex;align-items:center;gap:6px;flex-wrap:wrap}#fd-app .impcard .iclr{margin-left:auto;flex:none;width:auto}#fd-app .impcard .iclr.ndoc{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:12px;font-size:14.5px;font-weight:600;background:var(--accent-soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);box-shadow:0 1px 2px rgba(0,0,0,.05);transition:background .15s,box-shadow .15s,transform .1s}#fd-app .impcard .iclr.ndoc:hover{background:color-mix(in srgb,var(--accent-soft) 70%,var(--accent) 12%);box-shadow:0 3px 10px rgba(0,0,0,.08)}#fd-app .impcard .iclr.ndoc:active{transform:scale(.97)}#fd-app .iclr.ndoc .ndm{display:none}@media (max-width:640px){#fd-app .iclr.ndoc .ndt{display:none}#fd-app .iclr.ndoc .ndm{display:inline}}
+#fd-dcard .ndwarn{padding:14px 16px;border-radius:14px;background:var(--warn-soft,#FFF4E0);color:#5b3a00;font-size:14.5px;line-height:1.5}#fd-dcard .ndwarn ul{margin:6px 0 8px;padding-left:20px}#fd-dcard .ndwarn p{margin:0}#fd-dcard .ndf{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap}#fd-dcard .ndf .btn{width:auto}@media (max-width:640px){#fd-app .impcard h2.ih small{order:3;flex-basis:100%;margin-left:0}#fd-app .impcard h2.ih .iclr{order:2}}#fd-app .impcard .btn.armed,#fd-app .impcard .btn.armed:hover{color:#fff;background:#c0392b;border-color:#c0392b}#fd-app .dform select.unset{color:var(--muted)}#fd-app .dform h2.dh{display:flex;align-items:center;gap:6px}#fd-app .dform .dclr{order:9;margin-left:auto;width:auto;flex:none}#fd-app .dform .btn.armed,#fd-app .dform .btn.armed:hover{color:#fff;background:#c0392b;border-color:#c0392b}
 #fd-app .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px}
 #fd-app label.f{display:grid;gap:4px;font-size:12px;color:var(--muted);letter-spacing:.02em;min-width:0;margin:0}
 #fd-app label.f.wide{grid-column:1/-1}
@@ -4467,7 +4468,7 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
   <section class="tab" id="tab-doc">
     <div class="card drcard" hidden></div>
     <div class="card impcard" id="imp-card">
-      <h2 class="ih">Заказ из файла <small>заполнит форму сам — останется проверить и напечатать</small><button class="btn ghost sm iclr" id="d-clrall" type="button" title="Очистить заявку, стороны, номер и товары">Очистить всё</button></h2>
+      <h2 class="ih">Заказ из файла <small>заполнит форму сам — останется проверить и напечатать</small><button class="btn sm iclr ndoc" id="d-clrall" type="button" title="Начать новый документ: форма и загруженная заявка очистятся"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="ndt">Создать новый документ</span><span class="ndm">Новый документ</span></button></h2>
       <div class="impdrop" id="imp-drop">
         <label class="btn pri">Загрузить заявку<input type="file" id="imp-file" accept=".xlsx,.xls,.csv,.json,.pdf,.docx,.doc,.txt,image/*" multiple hidden></label>
         <button class="btn sm" id="imp-txt" type="button">Вставить текст</button><label class="btn sm impai" id="imp-ai" title="Любой файл: скан, фото, PDF, Word, Excel, PowerPoint, текст, голосовое или видео — прочитает ИИ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.6L12 15l-1.8-4.4L5.5 9l4.7-1.4z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Распознать с ИИ<input type="file" id="imp-aifile" hidden></label>
@@ -6231,13 +6232,26 @@ document.addEventListener("click", e=>{ if(!(e.target.closest&&e.target.closest(
 $("#d-new").onclick=$("#d-new2").onclick=e=>{ const bt=e.currentTarget; if(!armed(bt,"Точно очистить форму?")) return; delete bt.dataset.armed; bt.classList.remove("armed"); bt.textContent=bt.id==="d-new2"?"Очистить":"Очистить форму"; if(typeof drTick==="function") drTick(true); const drK=typeof drDocOn==="function"&&drDocOn(D.draft); docFormReset(); if(drK) toast("info","Форма очищена","Прежний документ остался в «Черновиках» — его можно продолжить или удалить."); };
 
 /* «Очистить всё»: заявка из файла, стороны, номер, основание, адрес, товары — всё пустое, в списках «(не выбрано)» */
-$("#d-clrall").onclick=e=>{ const bt=e.currentTarget; if(!armed(bt,"Точно очистить всё?")) return; delete bt.dataset.armed; bt.classList.remove("armed"); bt.textContent="Очистить всё"; if(typeof drTick==="function") drTick(true);
+/* «Создать новый документ» (10.12.2026, просьба Даниила — вместо «Очистить всё»): сначала окно-предупреждение, что сотрётся, потом форма очищается */
+function ndWhat(){ const dr=D.draft||{}, L=(dr.lines||[]).filter(l=>l.productId), out=[]; let sum=0; L.forEach(l=>{ sum+=r2((+l.qty||0)*(+l.price||0)); });
+  if(dr.customerId) out.push("заказчик «"+(cusNm(dr.customerId)||"")+"»"); if(dr.supplierId) out.push("поставщик «"+supShort((sup(dr.supplierId)||{}).name||"")+"»");
+  if(dr.number) out.push("номер "+dr.number); if(L.length) out.push(L.length+" "+posWord(L.length)+(sum?" на "+fm(sum)+" ₽":""));
+  if(D.multi && D.multi.docs && D.multi.docs.length) out.push("документы из файлов ("+D.multi.docs.length+")"); else if(IMP || ($("#imp-ta")&&$("#imp-ta").value.trim())) out.push("загруженная заявка");
+  return out; }
+$("#d-clrall").onclick=()=>{ const w=ndWhat(), dr=D.draft||{}, inJ=dr.id && D.journal.some(j=>j.id===dr.id);
+  if(!w.length){ ndClear(); return; }
+  openCard(`<div class="dc-head"><div><div class="dc-kicker">Новый документ</div><h3>Начать новый документ?</h3></div><button class="dc-x" data-dc="close" aria-label="Закрыть">×</button></div>
+    <div class="ndwarn"><b>Всё, что сейчас в форме, будет стёрто:</b><ul>${w.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+    ${inJ?`<p>Накладная № ${esc(dr.number||"")} уже в журнале — она <b>не изменится</b>, очистится только форма.</p>`:`<p>Незаконченный документ останется в «Черновиках» — его можно будет вернуть.</p>`}</div>
+    <div class="ndf"><button type="button" class="btn ghost" data-dc="close">Отмена</button><button type="button" class="btn pri" data-dc="ndok">Да, создать новый</button></div>`, false, a=>{ if(a==="ndok") ndClear(); });
+  setTimeout(()=>{ const b=document.querySelector('#fd-dcard [data-dc="ndok"]'); b&&b.focus(); },50); };
+function ndClear(){ if(typeof drTick==="function") drTick(true);
   psClose(); IMP=null; D.multi=null; drawImp();
   { const f=$("#imp-file"); if(f) f.value=""; const ta=$("#imp-ta"); if(ta) ta.value=""; const pp=$("#imp-paste"); if(pp) pp.hidden=true; }
   D.draft=Object.assign(newDraft(D), {supplierId:"", customerId:"", branchId:"", contractId:"", noCtr:false, number:"", numManual:false, basis:"", ship:"", buyer:"", bphone:""});
   saveLocal(); renderDoc(); $("#d-saved").textContent="";
   document.querySelectorAll("#fd-app #tab-doc .ctrinfo").forEach(x=>{ if(x.id!=="d-numinfo") x.classList.remove("warn"); });
-  toast("ok","Всё очищено","Выберите поставщика и заказчика или загрузите заявку."); window.scrollTo({top:0, behavior:"smooth"}); };
+  toast("ok","Новый документ","Форма чистая: выберите поставщика и заказчика или загрузите заявку."); window.scrollTo({top:0, behavior:"smooth"}); }
 /* без поставщика или заказчика документ не формируем */
 $("#tab-doc").addEventListener("click",e=>{ const b=e.target.closest("#d-save,[data-make],[data-combo]"); if(!b || b.closest("#mul")) return; const dr=D.draft; if(dr.supplierId && dr.customerId) return;
   e.preventDefault(); e.stopPropagation(); const w=[!dr.supplierId&&"поставщика", !dr.customerId&&"заказчика"].filter(Boolean).join(" и ");

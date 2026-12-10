@@ -1,4 +1,4 @@
-"""«Очистить всё»: стороны «(не выбрано)», номер/основание/товары пустые; без сторон документ не формируется; после выбора заказчика всё подставляется."""
+"""«Создать новый документ» (бывшее «Очистить всё»): окно-предупреждение, «Отмена» ничего не трогает, «Да» — стороны «(не выбрано)», номер/основание/товары пустые; без сторон документ не формируется; после выбора заказчика всё подставляется."""
 import asyncio, os
 from playwright.async_api import async_playwright
 fails=[]
@@ -16,16 +16,21 @@ async def main():
             await pg.click('#imp-txt'); await pg.fill('#imp-ta','помидор 5 кг')
             btn=pg.locator('#d-clrall'); bb=await btn.bounding_box(); hb=await pg.locator('#imp-card h2').bounding_box()
             ok(bb and bb['x']+bb['width']<=vw[0] and bb['y']<hb['y']+hb['height'], f'{vw[0]}: кнопка в заголовке «Заказ из файла» {bb}')
-            await btn.click(); await pg.wait_for_timeout(200); ok('Точно' in await btn.text_content(), f'{vw[0]}: первое нажатие спрашивает подтверждение')
-            await pg.screenshot(path=f'/tmp/clr-armed-{vw[0]}.png')
+            ok('Новый документ' in (await btn.text_content()), f'{vw[0]}: кнопка «Создать новый документ»')
             await btn.click(); await pg.wait_for_timeout(500)
+            w=await pg.evaluate("(document.querySelector('#fd-dcard .ndwarn')||{}).textContent||''")
+            ok('будет стёрто' in w and 'позици' in w, f'{vw[0]}: предупреждение, что сотрётся: {w[:90]}')
+            await pg.screenshot(path=f'/tmp/clr-armed-{vw[0]}.png')
+            await pg.click('#fd-dcard .ndf [data-dc="close"]'); await pg.wait_for_timeout(500)
+            ok(await pg.evaluate("__fd.D().draft.basis")=='Договор 1', f'{vw[0]}: «Отмена» ничего не стёрла')
+            await btn.click(); await pg.wait_for_timeout(500); await pg.click('#fd-dcard [data-dc="ndok"]'); await pg.wait_for_timeout(600)
             for s in ['#d-sup','#d-cus','#d-ctr','#d-shipsel']:
                 t=await pg.evaluate(SEL+f"('{s}')"); ok(t=='(не выбрано)', f'{vw[0]}: {s} = {t}')
             dr=await pg.evaluate("(()=>{const d=__fd.D().draft; return {n:d.number, b:d.basis, s:d.supplierId, c:d.customerId, l:d.lines.filter(l=>l.productId).length}})()")
             ok(dr=={'n':'','b':'','s':'','c':'','l':0}, f'{vw[0]}: черновик пустой {dr}')
             ok(await pg.input_value('#d-num')=='' and await pg.input_value('#d-basis')=='', f'{vw[0]}: номер и основание пустые')
             ok(await pg.is_hidden('#imp-paste') and await pg.input_value('#imp-ta')=='', f'{vw[0]}: вставка заявки закрыта и очищена')
-            ok(await btn.text_content()=='Очистить всё', f'{vw[0]}: кнопка вернулась')
+            ok('Новый документ' in await btn.text_content(), f'{vw[0]}: кнопка на месте')
             await pg.screenshot(path=f'/tmp/clr-done-{vw[0]}.png', full_page=True)
             # без сторон документ не формируется
             await pg.evaluate("(()=>{const D=__fd.D(); D.draft.lines=[{productId:D.products[0].id,qty:'2',price:'100'}]; })()")
