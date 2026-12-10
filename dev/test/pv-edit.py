@@ -30,6 +30,16 @@ async def main():
         await pg.click('#pv-edit'); await pg.wait_for_timeout(300)
         ok(not await pg.evaluate("document.querySelector('#pv-pages .sheet').isContentEditable"), '«Готово» — правка выключена')
         ok(await pg.evaluate("[...document.querySelectorAll('#pv-pages .sheet td')].some(x=>x.textContent.trim()==='Киви золотой')"), 'на листе новый текст')
+        # печать и подпись при правках — правки остаются
+        await pg.evaluate("""()=>{ const D=__fd.D(); const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='; D.suppliers.forEach(s=>{s.stamp=png; s.sign=png;}); D.signOn=false; }""")
+        await pg.evaluate("()=>document.getElementById('pv-sign').dispatchEvent(new Event('change'))") if False else None
+        vis=await pg.evaluate("()=>{ syncSignUI && 0; const w=document.getElementById('pv-signw'); return w; }") if False else None
+        await pg.evaluate("()=>{ const c=document.getElementById('pv-sign'); c.checked=true; c.dispatchEvent(new Event('change')); }"); await pg.wait_for_timeout(400)
+        ok(await pg.evaluate("[...document.querySelectorAll('#pv-pages .sheet td')].some(x=>x.textContent.trim()==='Киви золотой')"), 'после галочки «С печатью» правка осталась')
+        ok(await pg.evaluate("document.querySelectorAll('#pv-pages img.sti, #pv-pages img.sgi').length")>0, 'печать/подпись появились')
+        await pg.evaluate("()=>{ const c=document.getElementById('pv-sign'); c.checked=false; c.dispatchEvent(new Event('change')); }"); await pg.wait_for_timeout(400)
+        ok(await pg.evaluate("document.querySelectorAll('#pv-pages img.sti, #pv-pages img.sgi').length")==0 and await pg.evaluate("[...document.querySelectorAll('#pv-pages .sheet td')].some(x=>x.textContent.trim()==='Киви золотой')"), 'сняли галочку — печать убрана, правка осталась')
+        await pg.evaluate("()=>{ const c=document.getElementById('pv-sign'); c.checked=true; c.dispatchEvent(new Event('change')); }"); await pg.wait_for_timeout(400)
         # печать берёт изменённый лист
         await pg.evaluate("""()=>{ window.__pw=null; const o=window.open; window.open=(...a)=>{ const w={document:{write:h=>window.__pw=(window.__pw||'')+h, open(){}, close(){}}, focus(){}, print(){}, close(){}, addEventListener(){}, onload:null}; return w; }; }""")
         # печать через скрытую рамку: перехватываем srcdoc / write
@@ -37,6 +47,7 @@ async def main():
         await pg.click('#pv-print'); await pg.wait_for_timeout(1200)
         html=await pg.evaluate("(window.__pw||'') + [...document.querySelectorAll('iframe')].map(f=>{try{return f.contentDocument.documentElement.outerHTML}catch(e){return ''}}).join('')")
         ok('Киви золотой' in html, 'в печать ушёл изменённый текст')
+        ok('class="sti' in html or 'class="sgi' in html, 'в печати есть печать/подпись')
         # журнал не изменился
         nm=await pg.evaluate(f"""()=>{{ const j=__fd.D().journal.find(x=>x.id==='{P}'); return JSON.stringify(j.snap.lines||j.snap); }}""")
         ok('золотой' not in nm, 'в журнале документ прежний')
