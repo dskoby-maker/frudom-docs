@@ -21,7 +21,7 @@ const invMonthName = iso => { const m=+iso.slice(5,7)-1; return INV_MON[m].charA
 const invMonth = off => { const n=new Date(); const d=new Date(n.getFullYear(), n.getMonth()-off, 1); const a=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01"; return [a, invMonthEnd(a)]; };
 /* данные для печатной формы: те же расчёты, что у документов (НДС заказчика/поставщика) */
 function invK(row, d){ d=d||invData(row); const dr={supplierId:row.supplierId, customerId:row.customerId, branchId:d.branchId||"", contractId:d.contractId||"", number:String(row.number||""), date:row.date, basis:d.basis||"", lines:[]};
-  const prods={}; dr.lines=(d.lines||[]).filter(x=>+x.qty>0).map((x,i)=>{ const id="inv"+i, p=x.pid?prod(x.pid):null; prods[id]={name:x.name, unit:x.unit||"", code:(p&&p.code)||"", country:(p&&p.country)||""}; return {productId:id, qty:String(x.qty), price:String(x.price), name:x.name}; });
+  const prods={}; dr.lines=(d.lines||[]).filter(x=>+x.qty>0).map((x,i)=>{ const id="inv"+i, p=x.pid?prod(x.pid):null; prods[id]={name:x.name, unit:x.unit||"", code:(p&&p.code)||"", country:(p&&p.country)||""}; const o={productId:id, qty:String(x.qty), price:String(x.price), name:x.name}; if(invFx(x)) o.fx=String(x.fx); return o; });
   return calc(dr, {s:sup(row.supplierId), c:liveCus(dr), prods}); }
 /* накладные, которые подходят под счёт */
 function invDocs(F){ return (D.journal||[]).filter(j=>j.snap && !isArch(j) && j.customerId===F.customerId && j.supplierId===F.supplierId && (!F.branchId || (j.snap.dr.branchId||"")===F.branchId)
@@ -34,9 +34,13 @@ function invBuild(docs, mode){
   if(mode==="docs") return docs.map(j=>{ const k=calc(j.snap.dr, j.snap); return {name:"Поставка товара по товарной накладной № "+j.number+" от "+fd(j.date)+(kLbl(j)?" ("+kLbl(j)+")":""), unit:"шт", qty:"1", price:String(k.add?k.t.net:k.t.sum), doc:j.id}; });
   const by={}, out=[];
   docs.forEach(j=>{ const k=calc(j.snap.dr, j.snap); k.lines.forEach(l=>{ const pr=k.add?l.priceNet:l.price, key=l.pid+"|"+pr+"|"+l.unit+"|"+l.name; let o=by[key];
-    if(!o){ o=by[key]={name:l.name, unit:l.unit, qty:0, price:String(pr), pid:l.pid}; out.push(o); } o.qty=r3(o.qty+l.qty); }); });
-  return out.map(o=>Object.assign(o,{qty:String(o.qty)})); }
-const invLineSum = x => r2((+num(x.qty)||0)*(+num(x.price)||0));
+    if(!o){ o=by[key]={name:l.name, unit:l.unit, qty:0, price:String(pr), pid:l.pid, s:0}; out.push(o); } o.qty=r3(o.qty+l.qty); o.s=r2(o.s+(k.add?l.net:l.sum)); }); });
+  /* сумма строки — как сумма этих строк в накладных (каждая округлена до копеек отдельно), а не кол-во × цена одним округлением:
+     иначе счёт расходится с накладными на копейки (счёт № 5 цирку за ноябрь — 325 678,41 вместо 325 678,45, 11.12.2026) */
+  return out.map(o=>{ const s=o.s; delete o.s; o.qty=String(o.qty); if(Math.abs(s-r2(o.qty*(+o.price||0)))>0.0001) o.fx=String(s); return o; }); }
+/* fx — сумма строки, сложенная из накладных; живёт, пока количество и цену строки не правили руками */
+const invFx = x => x && x.fx!=null && x.fx!=="" && isFinite(+x.fx);
+const invLineSum = x => invFx(x) ? r2(+x.fx) : r2((+num(x.qty)||0)*(+num(x.price)||0));
 
 /* ---------- список ---------- */
 function invRowHtml(r,i){ const d=invData(r), c=cus(r.customerId)||{}, n=(d.docs||[]).length;
@@ -240,7 +244,7 @@ document.addEventListener("change", e=>{ const el=e.target; if(!INV || !el.close
   const cb=el.closest("[data-invd]"); if(cb){ INV.dirty=true; if(el.checked) INV.docs.add(el.dataset.invd); else INV.docs.delete(el.dataset.invd); if(!INV.touched) INV.lines=invBuild(invDocs(INV).filter(j=>INV.docs.has(j.id)), INV.mode); invDraw(); } });
 document.addEventListener("input", e=>{ const el=e.target; if(!INV || !el.closest || !el.closest("#inv-dlg")) return;
   if(el.classList.contains("invi")){ const f=el.dataset.f; if(["number","basis","note"].includes(f)){ INV[f]=el.value; INV.dirty=true; if(f==="number"){ INV.numAuto=false; const dup=invDup(INV.supplierId, INV.date, INV.number, INV.id), s=el.parentElement.querySelector("small"); el.classList.toggle("bad", !!dup); if(s){ s.className=dup?"miss":"muted"; s.textContent=dup?"Такой номер у поставщика в этом году уже есть":"своя нумерация счетов у поставщика"; } } } return; }
-  if(el.classList.contains("invli")){ const i=+el.closest(".invln").dataset.i, x=INV.lines[i]; if(!x) return; x[el.dataset.k]=el.value; INV.touched=true; INV.dirty=true;
+  if(el.classList.contains("invli")){ const i=+el.closest(".invln").dataset.i, x=INV.lines[i]; if(!x) return; x[el.dataset.k]=el.value; if(el.dataset.k==="qty"||el.dataset.k==="price") delete x.fx; INV.touched=true; INV.dirty=true;
     const s=el.closest(".invln").querySelector(".invlsum"); if(s) s.textContent=fm(invLineSum(x)); const t=$("#inv-tot"); if(t) t.textContent=fm(invTotal())+" ₽";
     if(!document.querySelector("#inv-dlg [data-invrb]")){ const h=document.querySelector("#inv-dlg .invmode"); if(h) h.insertAdjacentHTML("afterend",`<button type="button" class="btn ghost sm" data-invrb>Пересобрать из накладных</button>`); } } });
 document.addEventListener("click", async e=>{ const t=e.target; if(!INV || !t.closest || !t.closest("#inv-dlg")) return;
@@ -259,13 +263,13 @@ document.addEventListener("click", async e=>{ const t=e.target; if(!INV || !t.cl
   const sv=t.closest("[data-invsave]"); if(sv){ invSave(sv.dataset.invsave==="1"); } });
 document.addEventListener("keydown", e=>{ if(e.key!=="Enter" || !INV || !e.target.classList || !e.target.classList.contains("invli")) return; e.preventDefault(); const row=e.target.closest(".invln"), i=+row.dataset.i, k=e.target.dataset.k;
   if(i===INV.lines.length-1){ document.querySelector("#inv-dlg [data-invadd]").click(); } else { const n=document.querySelector(`#inv-dlg .invln[data-i="${i+1}"] [data-k="${k}"]`); if(n) n.focus(); } });
-function invSave(open){ const F=INV, lines=F.lines.map(x=>({name:String(x.name||"").trim(), unit:String(x.unit||"").trim(), qty:num(x.qty), price:num(x.price), pid:x.pid||undefined, doc:x.doc||undefined})).filter(x=>x.name||+x.qty||+x.price);
+function invSave(open){ const F=INV, lines=F.lines.map(x=>({name:String(x.name||"").trim(), unit:String(x.unit||"").trim(), qty:num(x.qty), price:num(x.price), pid:x.pid||undefined, doc:x.doc||undefined, fx:invFx(x)?String(x.fx):undefined})).filter(x=>x.name||+x.qty||+x.price);
   const bad=[]; if(!F.customerId) bad.push("заказчик"); if(!F.supplierId) bad.push("поставщик"); if(!String(F.number).trim()) bad.push("номер счёта"); if(!F.date) bad.push("дата");
   if(!lines.length) bad.push("строки счёта");
   const lb=lines.findIndex(x=>!x.name || !(+x.qty>0) || isNaN(+x.price) || +x.price<0); if(lb>=0) bad.push("строка "+(lb+1)+": название, количество больше 0 и цена");
   if(bad.length){ toast("err","Заполните: "+bad.join(", "),""); return; }
   if(invDup(F.supplierId, F.date, F.number, F.id) && !confirm("Счёт № "+F.number+" у этого поставщика в "+String(F.date).slice(0,4)+" году уже есть. Сохранить с тем же номером?")) return;
-  const old=F.id?invRows().find(x=>x.id===F.id):null, od=old?invData(old):{}, d=Object.assign({}, od, {branchId:F.branchId, contractId:F.contractId, basis:String(F.basis||"").trim(), from:F.from, to:F.to, docs:[...F.docs].filter(id=>invDocs(F).some(j=>j.id===id)), mode:F.mode, lines:lines.map(x=>{ const o={name:x.name, unit:x.unit, qty:String(+x.qty), price:String(+x.price)}; if(x.pid) o.pid=x.pid; if(x.doc) o.doc=x.doc; return o; }), note:String(F.note||"").trim()});
+  const old=F.id?invRows().find(x=>x.id===F.id):null, od=old?invData(old):{}, d=Object.assign({}, od, {branchId:F.branchId, contractId:F.contractId, basis:String(F.basis||"").trim(), from:F.from, to:F.to, docs:[...F.docs].filter(id=>invDocs(F).some(j=>j.id===id)), mode:F.mode, lines:lines.map(x=>{ const o={name:x.name, unit:x.unit, qty:String(+x.qty), price:String(+x.price)}; if(x.pid) o.pid=x.pid; if(x.doc) o.doc=x.doc; if(invFx(x)) o.fx=String(x.fx); return o; }), note:String(F.note||"").trim()});
   if(!old){ d.by=curUser()||""; d.at=new Date().toISOString(); }
   const row={id:F.id||("inv"+uid()+uid()), date:F.date, number:String(F.number).trim(), supplierId:F.supplierId, customerId:F.customerId, place:invPlace(F.customerId, F.branchId), period:invPeriod(F.from, F.to), sum:"", data:"", updated:new Date().toISOString()};
   row.sum=String(invK(row, d).t.sum);
