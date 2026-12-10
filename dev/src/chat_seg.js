@@ -63,10 +63,11 @@ const AC_COLL={
 };
 function acDay(o){ for(const k of ["date","at","created","updated","d"]){ const v=String(o[k]||""); let m=v.match(/^(\d{4}-\d\d-\d\d)/); if(m) return m[1]; m=v.match(/^(\d\d)\.(\d\d)\.(\d{4})/); if(m) return m[3]+"-"+m[2]+"-"+m[1]; } return ""; }
 function acScreen(){ const sq=s=>String(s||"").replace(/[ \t]+/g," ").replace(/\n\s*\n+/g,"\n").trim();
-  const tabBtn=document.querySelector('nav.tabs [data-tab="'+curTab+'"]'), sec=document.getElementById("tab-"+curTab);
+  const tab=curTab==="ai" ? (AC.prev||"doc") : curTab;   /* помощник — своя вкладка: «экран» = вкладка, с которой Даниил пришёл */
+  const tabBtn=document.querySelector('nav.tabs [data-tab="'+tab+'"]'), sec=document.getElementById("tab-"+tab);
   const dlg=[...document.querySelectorAll("dialog[open]")].filter(d=>!d.closest("#ac-pan")).pop();
-  const o={tab:curTab, tab_title:tabBtn?sq(tabBtn.textContent):undefined, screen_text:sec?sq(sec.innerText).slice(0,6000):undefined, open_window:dlg?sq(dlg.innerText).slice(0,4000):undefined};
-  if(curTab==="doc"&&D.draft){ try{ const k=calc(D.draft, makeSnap(D.draft)); o.new_document_form={customer:cusNm(D.draft.customerId)||"", supplier:(sup(D.draft.supplierId)||{}).name||"", number:D.draft.number, date:D.draft.date, sum:acN(k.t.sum), lines:k.lines.slice(0,40).map(l=>({name:l.name, qty:+l.qty||0, unit:l.unit, price:acN(l.price), sum:acN(l.sum)}))}; }catch(e){} }
+  const o={tab, note:curTab==="ai"?"помощник открыт отдельной вкладкой — это последняя вкладка, которую смотрел Даниил":undefined, tab_title:tabBtn?sq(tabBtn.textContent):undefined, screen_text:sec?sq(sec.innerText).slice(0,6000):undefined, open_window:dlg?sq(dlg.innerText).slice(0,4000):undefined};
+  if(tab==="doc"&&D.draft){ try{ const k=calc(D.draft, makeSnap(D.draft)); o.new_document_form={customer:cusNm(D.draft.customerId)||"", supplier:(sup(D.draft.supplierId)||{}).name||"", number:D.draft.number, date:D.draft.date, sum:acN(k.t.sum), lines:k.lines.slice(0,40).map(l=>({name:l.name, qty:+l.qty||0, unit:l.unit, price:acN(l.price), sum:acN(l.sum)}))}; }catch(e){} }
   return o; }
 const AC_HELP=[
  ["Кредиты","«Прибыль» → «Долги» → «Кредиты»: кредит с одинаковым платежом (остаток долга, ставка, платёж, ближайшая дата) и кредитная карта (лимит, долг, минимальный платёж, льготный период). «Заплатил» делит платёж на проценты и долг; у кредита бизнеса проценты сами записываются в «Расходы и доходы» (Банк и кредит), у личного — весь платёж как «Личное». График платежей, досрочное погашение, напоминание за 3 дня в «Сайт нашёл сам» и в утреннем уведомлении."],
@@ -373,15 +374,63 @@ function acEl(){ let b=document.getElementById("ac-pan"); if(b) return;
 #ac-in:focus{outline:none;border-color:#5b2a4e}
 #ac-go{width:44px;height:44px;flex:none;align-self:flex-end;border:0;border-radius:12px;background:#5b2a4e;color:#fff;font-size:20px;cursor:pointer}#ac-go:disabled{opacity:.45;cursor:default}
 @media (max-width:640px){#ac-pan{right:0;bottom:0;width:100vw;height:100dvh;border-radius:0}}
+/* вкладка «Помощник»: ровно на месте страницы, минималистично */
+#ac-pan .acav{display:none}
+#ac-pan .acmode{position:relative;display:flex;padding:3px;border:0;background:#f1ecef;border-radius:11px;font-weight:400}
+#ac-pan .acmode::before{display:none}
+#ac-pan .acmode i{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:8px;background:#fff;box-shadow:0 1px 3px rgba(40,20,40,.14);transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+#ac-pan .acmode.fast i{transform:translateX(100%)}
+#ac-pan .acmode button{position:relative;z-index:1;border:0;background:none;font:inherit;font-size:13px;padding:5px 12px;min-width:74px;color:#7a6f77;cursor:pointer;border-radius:8px;transition:color .2s}
+#ac-pan .acmode button.on{color:#5b2a4e;font-weight:600}
+#ac-list .am.nw{animation:acmin .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes acmin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#ac-list .achello .achi,#ac-list .achello .acht{display:none}
+#ac-list .achello p{margin:0}
+#ac-list .acsug button{transition:background .18s,border-color .18s,transform .18s}
+#ac-list .acsug button:hover{border-color:#cdb7c6;background:#faf6f8;transform:translateY(-1px)}
+#ac-pan.intab{box-sizing:border-box;z-index:5;border-radius:24px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(28,34,32,.07);box-shadow:0 1px 2px rgba(40,20,40,.04),0 18px 48px -28px rgba(40,20,40,.28)}
+#ac-pan.intab.acin{animation:actab .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes actab{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+#ac-pan.intab .acx{display:none}
+#ac-pan.intab .ach0{padding:16px 22px;background:transparent;border-bottom:1px solid rgba(28,34,32,.06);gap:12px}
+#ac-pan.intab .acav{display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:12px;background:linear-gradient(135deg,#f3e3ec,#efe7dc);color:#5b2a4e}
+#ac-pan.intab .acav svg{width:20px;height:20px}
+#ac-pan.intab .ach0 b{font-size:17px;letter-spacing:-.01em}
+#ac-pan.intab .acnew{border-color:transparent;background:transparent;padding:7px 12px;border-radius:10px;transition:background .18s}
+#ac-pan.intab .acnew:hover{background:#f3eef1}
+#ac-pan.intab #ac-list{padding:28px max(18px,calc((100% - 780px)/2)) 20px;gap:14px;scroll-behavior:smooth}
+#ac-pan.intab #ac-list .am{max-width:82%;padding:12px 16px;border-radius:18px;font-size:15.5px;line-height:1.55}
+#ac-pan.intab #ac-list .am.u{border-bottom-right-radius:6px}
+#ac-pan.intab #ac-list .am.a{border-bottom-left-radius:6px;box-shadow:0 1px 2px rgba(40,20,40,.04)}
+#ac-pan.intab #ac-list .achello{display:flex;flex-direction:column;align-items:center;text-align:center;margin:auto 0;padding:10px 0 20px}
+#ac-pan.intab #ac-list .achello .achi{display:grid;place-items:center;width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#f3e3ec,#efe7dc);color:#5b2a4e;margin-bottom:14px;animation:acmin .5s cubic-bezier(.2,.8,.2,1) both}
+#ac-pan.intab #ac-list .achello .achi svg{width:28px;height:28px}
+#ac-pan.intab #ac-list .achello .acht{display:block;font-size:24px;font-weight:650;letter-spacing:-.02em;color:#29232a;margin-bottom:8px}
+#ac-pan.intab #ac-list .achello p{max-width:560px;color:#7a6f77;font-size:14.5px}
+#ac-pan.intab #ac-list .acsug{justify-content:center;max-width:680px;margin-top:18px;gap:8px}
+#ac-pan.intab #ac-list .acsug button{border-radius:14px;padding:9px 14px;animation:acmin .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:var(--d,0ms)}
+#ac-pan.intab #ac-list .acchk{align-self:center;border-radius:14px}
+#ac-pan.intab #ac-list .acrm{align-self:center;width:min(100%,780px)}
+#ac-pan.intab .acfs{padding:0 max(18px,calc((100% - 780px)/2))}
+#ac-pan.intab form{padding:12px max(14px,calc((100% - 780px)/2)) 18px;border-top:0;background:transparent;align-items:flex-end}
+#ac-pan.intab #ac-in{min-height:46px;box-sizing:border-box;border-radius:16px;padding:12px 14px;background:#fff;box-shadow:0 1px 2px rgba(40,20,40,.04);transition:border-color .2s,box-shadow .2s}
+#ac-pan.intab #ac-in:focus{box-shadow:0 0 0 4px rgba(91,42,78,.08)}
+#ac-pan.intab #ac-att,#ac-pan.intab #ac-go{width:46px;height:46px;border-radius:14px;transition:transform .15s,opacity .2s,background .2s}
+#ac-pan.intab #ac-go:not(:disabled):active,#ac-pan.intab #ac-att:active{transform:scale(.94)}
+#ac-pan .acnew svg{display:none}
+#ac-pan.intab .acnew{display:inline-flex;align-items:center;gap:6px}#ac-pan.intab .acnew svg{display:block;width:16px;height:16px}
+#ac-pan.intab #ac-list .achello{order:0}#ac-pan.intab #ac-list .acchk{order:1;margin-top:-6px}
+@media (max-width:640px){#ac-pan.intab{border-radius:18px;height:auto}#ac-pan.intab .ach0{padding:10px 10px 10px 12px;flex-wrap:wrap;gap:8px;row-gap:4px}#ac-pan.intab .acav{display:none}#ac-pan.intab .ach0 b{order:3;flex:1 1 100%;font-size:0}#ac-pan.intab .ach0 b small{font-size:11.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ac-pan.intab .acmode{order:1}#ac-pan.intab .acnew{order:2;margin-left:auto;width:38px;height:38px;padding:0;justify-content:center;background:#f3eef1}#ac-pan.intab .acnew span{display:none}#ac-pan.intab .acmode button{min-width:72px;padding:6px 10px}#ac-pan.intab #ac-list{padding:18px 12px 12px}#ac-pan.intab #ac-list .am{max-width:92%;font-size:15px}#ac-pan.intab #ac-list .achello .acht{font-size:20px}#ac-pan.intab form{padding:8px 10px 10px}}
+@media (prefers-reduced-motion:reduce){#ac-pan.intab.acin,#ac-list .am.nw,#ac-pan.intab #ac-list .acsug button,#ac-pan.intab #ac-list .achello .achi{animation:none}#ac-pan .acmode i{transition:none}}
 @media print{#ac-pan{display:none!important}}`;
   document.head.appendChild(st);
   const p=document.createElement("section"); p.id="ac-pan"; p.hidden=true; p.setAttribute("aria-label","Помощник");
-  p.innerHTML=`<div class="ach0"><b>Помощник<small id="ac-use">Claude · отвечает по данным сайта</small></b><button type="button" class="acmode" data-acmode title="">Умный</button><button type="button" class="acnew" data-acnew>Новый разговор</button><button type="button" class="acx" data-acx aria-label="Закрыть">×</button></div>
+  p.innerHTML=`<div class="ach0"><span class="acav" aria-hidden="true">${AC_IC}</span><b>Помощник<small id="ac-use">Claude · отвечает по данным сайта</small></b><div class="acmode" data-acmode role="group" aria-label="Режим помощника"><i aria-hidden="true"></i><button type="button" data-acm="smart">Умный</button><button type="button" data-acm="fast">Быстрый</button></div><button type="button" class="acnew" data-acnew title="Новый разговор"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Новый разговор</span></button><button type="button" class="acx" data-acx aria-label="Закрыть">×</button></div>
     <div id="ac-list"></div><div class="acfs" id="ac-fs"></div><form id="ac-f"><button type="button" id="ac-att" aria-label="Приложить файл" title="Приложить файл: заявку, накладную, фото, Excel, Word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg></button><input type="file" id="ac-fin" multiple hidden><textarea id="ac-in" rows="1" placeholder="Спросите: куда уходила картошка 12 числа?" autocomplete="off"></textarea><button id="ac-go" type="submit" aria-label="Отправить">➤</button></form>`;
   document.body.appendChild(p);
   const inp=p.querySelector("#ac-in"), grow=()=>{ inp.style.height="auto"; inp.style.height=Math.min(140,inp.scrollHeight)+"px"; };
   inp.addEventListener("input",grow);
-  inp.addEventListener("keydown",e=>{ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); p.querySelector("#ac-f").requestSubmit(); } if(e.key==="Escape") acShow(false); });
+  inp.addEventListener("keydown",e=>{ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); p.querySelector("#ac-f").requestSubmit(); } if(e.key==="Escape" && !p.classList.contains("intab")) acShow(false); });
   p.querySelector("#ac-f").addEventListener("submit",e=>{ e.preventDefault(); const t=inp.value; if((!t.trim()&&!AC.files.length)||AC.busy) return; inp.value=""; grow(); acAsk(t); });
   p.querySelector("#ac-att").onclick=()=>p.querySelector("#ac-fin").click();
   p.querySelector("#ac-fin").onchange=e=>{ [...e.target.files].forEach(acAddFile); e.target.value=""; };
@@ -393,8 +442,8 @@ function acEl(){ let b=document.getElementById("ac-pan"); if(b) return;
     if(t.dataset.acrm){ acMemSet(acMem().filter(x=>x.id!==t.dataset.acrm)); acDraw(false); tkfSync(); return; }
     if(t.dataset.acchk!==undefined){ acAsk("Что я забыл и где могут быть ошибки? Кратко, по важности."); return; }
     if(t.dataset.acx!==undefined) acShow(false);
-    else if(t.dataset.acmode!==undefined){ try{ localStorage.setItem("frudom-acmode", acMode()==="smart"?"fast":"smart"); }catch(x){} acModeDraw(); toast("info","Помощник: "+AC_MODES[acMode()].n, AC_MODES[acMode()].t); }
-    else if(t.dataset.acnew!==undefined){ if(AC.busy) return; AC.view=[]; AC.msgs=[]; AC.files=[]; acFilesDraw(); acSave(); acDraw(true); inp.focus(); }
+    else if(t.dataset.acmode!==undefined){ const b=e.target.closest("[data-acm]"), m=b?b.dataset.acm:(acMode()==="smart"?"fast":"smart"); if(m===acMode()) return; try{ localStorage.setItem("frudom-acmode", m); }catch(x){} acModeDraw(); }
+    else if(t.dataset.acnew!==undefined){ if(AC.busy) return; AC.view=[]; AC.msgs=[]; AC.files=[]; AC.seen=0; acFilesDraw(); acSave(); acDraw(true); inp.focus(); }
     else if(t.dataset.acsug!==undefined) acAsk(t.textContent);
     else if(t.dataset.acdoc){ const j=D.journal.find(x=>x.id===t.dataset.acdoc); if(j) docCard(j, isArch(j)); else toast("warn","Накладной нет на этом устройстве",""); }
     else if(t.dataset.accus){ if(typeof pvLedger==="function"){ acProfitReady().then(()=>pvLedger(t.dataset.accus)); } } });
@@ -404,12 +453,13 @@ function acShow(on){ acEl(); AC.open=!!on; const p=document.getElementById("ac-p
 function acDraw(down){ const box=document.getElementById("ac-list"); if(!box) return;
   const due=acDue(); let h = due.length ? `<div class="acrm"><b>Напоминания</b>${due.map(x=>`<div><span>${esc(x.t)}${x.d<todayISO()?` <small>(${esc(fd(x.d))})</small>`:""}</span><button type="button" data-acrm="${esc(x.id)}">Готово</button></div>`).join("")}</div>` : "";
   if(!AC.view.length) h += `<button type="button" class="acchk" data-acchk>Что я забыл и где могут быть ошибки? — проверить</button>`;
-  h += AC.view.length ? "" : `<div class="achello">Здравствуйте! Я знаю весь сайт от корки до корки: накладные, цены, оплаты, закупку, расходы, склад, почту и кто что делал. Могу прочитать письмо с вложением, поискать в интернете и объяснить, как работает любая кнопка. Спросите своими словами — например:<div class="acsug">${AC_SUG.map(s=>`<button type="button" data-acsug>${esc(s)}</button>`).join("")}</div></div>`;
-  h += AC.view.map(m=>m.r==="u" ? `<div class="am u">${(m.f||[]).map(n=>`<span class="acfn">📎 ${esc(n)}</span>`).join("")}${esc(m.t)}</div>` : `<div class="am a${m.err?" err":""}">${acMd(m.t)}</div>`).join("");
+  h += AC.view.length ? "" : `<div class="achello"><span class="achi" aria-hidden="true">${AC_IC}</span><b class="acht">Чем помочь?</b><p>Я знаю весь сайт: накладные, цены, оплаты, закупку, расходы, склад, почту и кто что делал. Могу прочитать письмо с вложением, поискать в интернете и объяснить любую кнопку. Спросите своими словами — например:</p><div class="acsug">${AC_SUG.map((s,i)=>`<button type="button" data-acsug style="--d:${i*30}ms">${esc(s)}</button>`).join("")}</div></div>`;
+  const seen=AC.seen||0; h += AC.view.map((m,i)=>{ const nw=i>=seen?" nw":""; return m.r==="u" ? `<div class="am u${nw}">${(m.f||[]).map(n=>`<span class="acfn">📎 ${esc(n)}</span>`).join("")}${esc(m.t)}</div>` : `<div class="am a${m.err?" err":""}${nw}">${acMd(m.t)}</div>`; }).join(""); AC.seen=AC.view.length;
   if(AC.busy) h += `<div class="acstep"><i></i>${esc(AC.step||"Думаю…")}</div>`;
   box.innerHTML=h; const go=document.getElementById("ac-go"); if(go) go.disabled=AC.busy; if(down!==false) box.scrollTop=box.scrollHeight; }
 /* расход на Claude — в шапке окна */
-function acModeDraw(){ const b=document.querySelector("#ac-pan [data-acmode]"); if(!b) return; const m=acMode(), M=AC_MODES[m]; b.textContent=M.n; b.classList.toggle("fast", m==='fast'); b.title=M.t+" — нажмите, чтобы переключить"; }
+function acModeDraw(){ const b=document.querySelector("#ac-pan [data-acmode]"); if(!b) return; const m=acMode(); b.classList.toggle("fast", m==='fast');
+  b.querySelectorAll("[data-acm]").forEach(x=>{ const on=x.dataset.acm===m; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on?"true":"false"); x.title=AC_MODES[x.dataset.acm].t; }); }
 function acUseDraw(){ acModeDraw(); const el=document.getElementById("ac-use"); if(!el) return; const u=AC.use; if(!u){ el.textContent="Claude · отвечает по данным сайта"; return; }
   const $$ = v => "$"+(+v||0).toFixed(v>=1?2:3).replace(".",","); const mon=["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"][(+String(u.m||"").slice(5,7)||1)-1];
   el.textContent="Потрачено: сегодня "+$$(u.dusd)+" · "+mon+" "+$$(u.usd)+" ("+(u.n||0)+" "+plural(u.n||0,["вопрос","вопроса","вопросов"])+")"; el.title="Цены Anthropic за 1 млн токенов (вопрос / ответ): Opus 5.5 — $4 / $20 (режим «Умный»), Sonnet 5.5 — $2 / $10 («Быстрый»); поиск в интернете — 1 цент. Всего с начала: $"+(u.all||0); }
@@ -496,4 +546,17 @@ function tkfSync(){ const f=document.getElementById("tkf-fab"); if(!f) return; l
 setInterval(()=>{ try{ const ok=tkfOk(); if(!ok && !document.getElementById("tkf-fab")) return; tkfEl(); const f=document.getElementById("tkf-fab"), acOpen=typeof AC!=="undefined" && AC.open;
   f.hidden=!ok||acOpen; if((!ok||acOpen) && TKF.open) tkfShow(false); if(ok){ tkfSync(); if(TKF.open && !document.activeElement?.closest?.("#tkf-pan")) tkfDraw(); } }catch(e){} }, 1500);
 /* вкладка «Помощник» (в «Ещё» на телефоне, в строке вкладок на ПК) открывает окно помощника, текущая вкладка не меняется */
-function acOpenTab(){ if(!acOk()){ toast("warn","Помощник недоступен","Он есть только у Даниила."); return; } tkfShow(false); acShow(true); }
+function acOpenTab(){ if(!acOk()){ toast("warn","Помощник недоступен","Он есть только у Даниила."); return; } tkfShow(false); if(curTab!=="ai") showTab("ai"); else acTabRender(); }
+/* «Помощник» — полноценная вкладка (10.12.2026, просьба Даниила): окно помощника встаёт ровно на место страницы вкладки #tab-ai (под шапкой, над нижним меню), содержимое по центру */
+function acTabRender(){ const s=document.getElementById("tab-ai"); if(!s) return;
+  if(!acOk()){ s.innerHTML=`<div class="card"><p class="muted">Помощник есть только у Даниила.</p></div>`; return; }
+  acEl(); const p=document.getElementById("ac-pan"), first=!p.classList.contains("intab")||p.hidden; p.classList.add("intab"); if(first){ p.classList.remove("acin"); void p.offsetWidth; p.classList.add("acin"); }
+  if(!AC.open) AC.seen=AC.view.length; acShow(true); acPlace(); requestAnimationFrame(acPlace); const i=document.getElementById("ac-in"); if(i && !i.value){ i.style.height="auto"; i.style.height=Math.min(140,Math.max(46,i.scrollHeight))+"px"; } }
+function acTabOff(){ const p=document.getElementById("ac-pan"); if(p && p.classList.contains("intab") && !p.hidden){ AC.open=false; p.hidden=true; tkfSync(); } }
+function acPlace(){ const p=document.getElementById("ac-pan"), s=document.getElementById("tab-ai"); if(!p||!s||!p.classList.contains("intab")||p.hidden||s.hidden) return;
+  const mb=document.getElementById("mbar"), mh=mb && !mb.hidden && getComputedStyle(mb).display!=="none" ? mb.getBoundingClientRect().height : 0, ph=innerWidth<=640;
+  const vh=(window.visualViewport&&visualViewport.height)||innerHeight, r=s.getBoundingClientRect(), top=Math.max(8, r.top), bot=mh+(ph?8:20);
+  s.style.minHeight=Math.max(360, vh-r.top-bot)+"px";
+  Object.assign(p.style, {left:Math.round(r.left)+"px", width:Math.round(r.width)+"px", top:Math.round(top)+"px", bottom:Math.round(Math.max(bot, innerHeight-vh+8))+"px", right:"auto", height:"auto"}); }
+window.addEventListener("resize", acPlace); window.addEventListener("scroll", acPlace, {passive:true}); if(window.visualViewport) visualViewport.addEventListener("resize", acPlace);
+setInterval(()=>{ try{ acPlace(); }catch(e){} }, 1000);
