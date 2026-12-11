@@ -18,8 +18,11 @@ async def main():
         await pg.evaluate(f"""()=>{{ const b=document.querySelector('#jr-body [data-jk="{P}"] [data-p="invoice"]'); b.scrollIntoView({{block:'center'}}); b.click(); }}""")
         await pg.wait_for_timeout(900)
         ok(await pg.locator('#pv-edit').is_visible(), 'кнопка «Изменить» есть')
+        h0=await pg.evaluate("document.querySelector('#pv-pages .sheet').getBoundingClientRect().height")
         await pg.click('#pv-edit'); await pg.wait_for_timeout(200)
         ok(await pg.evaluate("document.querySelector('#pv-pages .sheet').isContentEditable"), 'лист стал редактируемым')
+        h1=await pg.evaluate("document.querySelector('#pv-pages .sheet').getBoundingClientRect().height")
+        ok(abs(h1-h0)<2, f'лист в режиме правки той же высоты ({h0:.0f} → {h1:.0f}) — низ не съезжает')
         ok(await pg.get_attribute('#pv-edit','aria-pressed')=='true', 'кнопка нажата (галочка)')
         ok(await pg.locator('#pv-edn').is_visible(), 'пояснение «только для печати» видно')
         # правим название товара в ячейке
