@@ -8928,7 +8928,7 @@ function jBuild(rows, arch, openSet, daySep){
     const gacts = arch ? `<button class="btn sm" data-gunarch>Вернуть комплект</button>`
       : docLimited() ? `<span class="jdocs"><button class="btn sm" data-gpdf="invoice,torg12">Счета+ТОРГ</button> <button class="btn sm" data-gpdf="upd">Все УПД</button></span>`
       : `<span class="jdocs"><button class="btn sm" data-gpdf="invoice,torg12">Счета+ТОРГ</button> <button class="btn sm" data-gpdf="upd">Все УПД</button></span> <button class="btn ghost sm ic" data-gedit title="Изменить комплект (откроется во вкладке «Заявка»)" aria-label="Изменить комплект">${IC_EDIT}</button><button class="btn ghost sm ic del" data-garch title="Убрать комплект в архив" aria-label="Убрать комплект в архив">${IC_TRASH}</button>`;
-    out.push(`<tr class="grp${open?" gopen":""}${g.some(cmImp)?" jimp":""}" data-g="${esc(k)}"><td class="jdt">${fd(g[0].date)}</td><td class="jnm">${esc(nums.length>2?nums[0]+"–"+nums[nums.length-1]:nums.join(", "))}</td><td class="jcard jwho" data-gcard="1" title="Подробнее о комплекте"><div class="who"><span class="tag">Комплект · ${g.length}</span>${esc(w.main)}${jCmGroup(g)}${arch?"":govGroup(g)}</div>${jCtrHtml([...new Set(g.map(jCtrTxt).filter(Boolean))].join(" · "))}</td><td class="num jsm"><b>${fm(sum)}</b>${arch?"":jBdg(jPayGroup(g, k)+zkJGroup(g, k))}</td>${arch?`<td class="jpr"><span class="muted">в архиве</span></td>`:""}
+    out.push(`<tr class="grp${open?" gopen":""}${g.some(cmImp)||bcmG(g).imp?" jimp":""}" data-g="${esc(k)}"><td class="jdt">${fd(g[0].date)}</td><td class="jnm">${esc(nums.length>2?nums[0]+"–"+nums[nums.length-1]:nums.join(", "))}</td><td class="jcard jwho" data-gcard="1" title="Подробнее о комплекте"><div class="who"><span class="tag">Комплект · ${g.length}</span>${esc(w.main)}${jCmGroup(g)}${arch?"":govGroup(g)}</div>${jCtrHtml([...new Set(g.map(jCtrTxt).filter(Boolean))].join(" · "))}</td><td class="num jsm"><b>${fm(sum)}</b>${arch?"":jBdg(jPayGroup(g, k)+zkJGroup(g, k))}</td>${arch?`<td class="jpr"><span class="muted">в архиве</span></td>`:""}
       <td class="acts">${gacts} <button class="btn ghost sm gt${open?" on":""}" data-gt title="${open?"Скрыть документы комплекта":"Показать документы комплекта"}" aria-label="${open?"Скрыть документы комплекта":"Показать документы комплекта"}" aria-expanded="${open}"><span class="chev"></span></button></td></tr>`);
     out.push(`<tr class="kids${open?" open":""}" data-gk="${esc(k)}"><td colspan="6" class="full"><div class="kw"><div class="ki">${g.map(x=>jRowHtml(x,true,arch)).join("")}</div></div></td></tr>`);
   });
@@ -9101,13 +9101,13 @@ function govLateTick(){ try{ if(!govLateOn() || !D.journal || !D.journal.length)
       {action:{label:"Показать", fn:govLateShow}}); }catch(e){} }
 setInterval(govLateTick, 60000); setTimeout(govLateTick, 8000); window.__govLate={tick:govLateTick, tab:()=>curTab, re:()=>renderJournal()};
 /* фильтр «Важные» (16.11.2026): документы с комментарием, отмеченным «Важное»; счётчик — по остальным фильтрам */
-function jImpFilter(rows, f, live){ const b=$("#jr-imp"), n=rows.filter(cmImp).length, any=live.some(cmImp);
+function jImpFilter(rows, f, live){ const b=$("#jr-imp"), n=rows.filter(cmImpAny).length, any=live.some(cmImpAny);
   if(!any && f.imp) f.imp=false;
   if(b){ b.hidden=!any && !f.imp; b.setAttribute("aria-pressed", String(!!f.imp)); const e=$("#jr-impn"); if(e) e.textContent=n;
     b.title=f.imp?"Показаны только важные — нажмите, чтобы показать все":"Показать только документы с важным комментарием"; }
-  return f.imp ? rows.filter(cmImp) : rows; }
+  return f.imp ? rows.filter(cmImpAny) : rows; }
 /* «С комментарием · N» — только документы с комментарием (16.11.2026, просьба Даниила); вместе с «Важные» и другими фильтрами */
-const cmHas = j => !!cmOf(j).t;
+const cmHas = j => !!cmOf(j).t || !!bcmOf(j).t;
 function jCmFilter(rows, f, live){ const b=$("#jr-cm"), n=rows.filter(cmHas).length, any=live.some(cmHas);
   if(!any && f.cm) f.cm=false;
   if(b){ b.hidden=!any && !f.cm; b.setAttribute("aria-pressed", String(!!f.cm)); const e=$("#jr-cmn"); if(e) e.textContent=n;
@@ -9201,7 +9201,7 @@ function onJClick(arch){ return async e=>{
   const cardTd=!b && e.target.closest("[data-card]"); if(cardTd){ const j=D.journal.find(x=>x.id===cardTd.dataset.card); if(j){ docCard(j, arch); if(e.target.closest(".jcm")) cmFocus(); } return; }
   const tr=e.target.closest("tr.grp");
   if(tr){ const k=tr.dataset.g, g=D.journal.filter(j=>j.snap&&isArch(j)===arch&&jKey(j)===k).sort(jNumSort), openSet=arch?arOpen:jOpen;
-    if(!b && e.target.closest("[data-gcard]")){ bundleCard(g, arch); return; }
+    if(!b && e.target.closest("[data-gcard]")){ bundleCard(g, arch); if(e.target.closest(".jcm")) cmFocus(); return; }
     if(b && b.hasAttribute("data-gedit")){ bundleEdit(g); return; }
     if(b && b.dataset.gpdf){ const kinds=b.dataset.gpdf.split(","), ks=g.map(j=>calc(j.snap.dr, j.snap)), nums=g.map(j=>j.number);
       showPreviewSet(ks.flatMap(k=>kinds.map(kind=>({kind,k}))), kinds.map(x=>KSHORT[x]).join(" и ")+" № "+(nums.length>1?nums[0]+"–"+nums[nums.length-1]:nums[0])+" от "+fd(g[0].date)+" — "+shortCus(ks[0])); return; }
@@ -9510,6 +9510,7 @@ function docCard(j, arch){
     ${linesTable(k)}
     <div class="dc-total"><span>${k.lines.length} ${posWord(k.lines.length)}${k.t.kg?" · "+nq3(k.t.kg)+" кг":""}${k.rate?" · в т.ч. НДС "+fm(k.t.vat)+" ₽":""}</span><b>${fm(k.t.sum)} ₽</b></div>
     ${m.pr?`<div class="dc-note">Распечатан со склада: ${esc(dtShort(m.pr))}</div>`:""}
+    ${(c=>c.t?`<div class="dc-cm dc-bcm${c.imp?" imp":""}"><div class="cmh">${IC_CM}Комментарий к комплекту<small>${esc(c.by||"")}${c.at?" · "+esc(dtShort(c.at)):""}</small></div><div class="cmt">${esc(c.t)}</div></div>`:"")(bcmOf(j))}
     ${cmHtml(j, arch)}
     ${oweHtml(j, arch)}
     ${skDocBlock(j)}
@@ -9526,6 +9527,11 @@ const IC_CM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const IC_FLAG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="fl" d="M5.5 15.5c3.9-2.3 7 2.3 12.5 0V5c-5.5 2.3-8.6-2.3-12.5 0Z"/><path d="M5.5 21V5"/></svg>';
 const cmOf = j => { const c=j&&j.snap&&j.snap.meta&&j.snap.meta.cm; return c&&c.t ? c : {}; };
 const cmImp = j => !!cmOf(j).imp;
+/* комментарий к комплекту (11.12.2026, просьба Даниила): хранится у каждой накладной комплекта в snap.meta.bcm={t,by,at,imp?};
+   берётся самый свежий. Свой комментарий накладной (meta.cm) — отдельно. */
+const bcmOf = j => { const c=j&&j.snap&&j.snap.meta&&j.snap.meta.bcm; return c&&c.t ? c : {}; };
+const bcmG = g => g.map(bcmOf).filter(c=>c.t).sort((a,b)=>String(b.at||"").localeCompare(String(a.at||"")))[0] || {};
+const cmImpAny = j => cmImp(j) || !!bcmOf(j).imp;
 const cmTip = c => (c.imp?"❗ Важное\n":"")+(c.t.length>220?c.t.slice(0,220)+"…":c.t)+(c.by?"\n— "+c.by+(c.at?", "+dtShort(c.at):""):"");
 /* ---------- журнал: заполнена ли закупка (только администратор) ----------
    зелёный — у всех позиций есть закупка; жёлтый — частично или есть замечание (нехватка/не отгружено со склада); вся накладная в минус — маленькая красная точка; красный — ничего. */
@@ -9581,14 +9587,14 @@ function govToggle(id){ const j=D.journal.find(x=>x.id===id); if(!j||!j.snap||do
   if(curTab==="journal") renderJournal(); }
 document.addEventListener("click", e=>{ const b=e.target.closest("#fd-dcard [data-gov]"); if(b){ e.preventDefault(); govToggle(b.dataset.gov); } });
 function jCmIcon(j){ const c=cmOf(j); return c.t ? `<span class="jcm${c.imp?" imp":""}" title="${esc(cmTip(c))}" aria-label="${c.imp?"Важный комментарий":"Есть комментарий"}">${IC_CM}</span>` : ""; }
-function jCmGroup(g){ const n=g.filter(j=>cmOf(j).t).length; if(!n) return ""; const L=g.filter(j=>cmOf(j).t).map(j=>"№ "+j.number+": "+cmTip(cmOf(j))).join("\n\n");
-  const im=g.some(cmImp); return `<span class="jcm${im?" imp":""}" title="${esc(L)}" aria-label="Комментарии: ${n}${im?", есть важные":""}">${IC_CM}${n>1?`<b>${n}</b>`:""}</span>`; }
-function cmHtml(j, arch){ const c=cmOf(j), who=c.t?`${esc(c.by||"")}${c.at?" · "+esc(dtShort(c.at)):""}`:"";
-  if(arch) return c.t ? `<div class="dc-cm${c.imp?" imp":""}"><div class="cmh">${IC_CM}Комментарий${c.imp?`<span class="cmimp ro" aria-pressed="true">${IC_FLAG}<span>Важное</span></span>`:""}<small>${who}</small></div><div class="cmt">${esc(c.t)}</div></div>` : "";
+function jCmGroup(g){ const bc=bcmG(g), n=g.filter(j=>cmOf(j).t).length+(bc.t?1:0); if(!n) return ""; const L=(bc.t?["Комплект: "+cmTip(bc)]:[]).concat(g.filter(j=>cmOf(j).t).map(j=>"№ "+j.number+": "+cmTip(cmOf(j)))).join("\n\n");
+  const im=g.some(cmImp)||!!bc.imp; return `<span class="jcm${im?" imp":""}" title="${esc(L)}" aria-label="Комментарии: ${n}${im?", есть важные":""}">${IC_CM}${n>1?`<b>${n}</b>`:""}</span>`; }
+function cmHtml(j, arch, g){ const c=g?bcmG(g):cmOf(j), who=c.t?`${esc(c.by||"")}${c.at?" · "+esc(dtShort(c.at)):""}`:"";
+  if(arch) return c.t ? `<div class="dc-cm${c.imp?" imp":""}"><div class="cmh">${IC_CM}${g?"Комментарий к комплекту":"Комментарий"}${c.imp?`<span class="cmimp ro" aria-pressed="true">${IC_FLAG}<span>Важное</span></span>`:""}<small>${who}</small></div><div class="cmt">${esc(c.t)}</div></div>` : "";
   /* свёрнут, пока комментария нет: кнопка «Оставить комментарий…» плавно раскрывает поле; есть комментарий — виден сразу */
   const op=!!c.t;
-  return `<div class="dc-cmf${op?" open":""}" id="dc-cmf"><button type="button" class="dc-cmo" data-cmopen aria-expanded="${op}" aria-controls="dc-cm"${op?" hidden":""}>${IC_CM}<span>Оставить комментарий к этой накладной</span></button>
-    <div class="dc-cmc"><div class="dc-cmi"${op?"":" inert"}><div class="dc-cm${c.imp?" imp":""}" id="dc-cm" data-doc="${j.id}"><div class="cmh">${IC_CM}Комментарий<button type="button" class="cmimp" id="dc-cmimp" aria-pressed="${!!c.imp}" title="Важный документ подсвечивается в журнале красным, его можно найти фильтром «Важные»">${IC_FLAG}<span>Важное</span></button><small id="dc-cmw">${who||"виден всем, в документы не печатается"}</small></div>
+  return `<div class="dc-cmf${op?" open":""}" id="dc-cmf"><button type="button" class="dc-cmo" data-cmopen aria-expanded="${op}" aria-controls="dc-cm"${op?" hidden":""}>${IC_CM}<span>Оставить комментарий к ${g?"комплекту":"этой накладной"}</span></button>
+    <div class="dc-cmc"><div class="dc-cmi"${op?"":" inert"}><div class="dc-cm${c.imp?" imp":""}" id="dc-cm" ${g?`data-bun="${esc(g.map(x=>x.id).join(","))}"`:`data-doc="${j.id}"`}><div class="cmh">${IC_CM}${g?"Комментарий к комплекту":"Комментарий"}<button type="button" class="cmimp" id="dc-cmimp" aria-pressed="${!!c.imp}" title="Важный документ подсвечивается в журнале красным, его можно найти фильтром «Важные»">${IC_FLAG}<span>Важное</span></button><small id="dc-cmw">${who||"виден всем, в документы не печатается"}</small></div>
     <textarea id="dc-cmt" rows="2" maxlength="2000" placeholder="Например: заказчик попросил привезти до 10:00, звонить Ольге" aria-label="Комментарий к документу">${esc(c.t||"")}</textarea>
     <div class="cma"><button type="button" class="btn pri sm" data-cm="save">Сохранить</button><button type="button" class="btn ghost sm" data-cm="cancel">Отмена</button><span>Ctrl+Enter — сохранить</span></div></div></div></div></div>`; }
 function cmOpen(on, focus){ const f=$("#dc-cmf"); if(!f) return; const b=f.querySelector(".dc-cmo"), inn=f.querySelector(".dc-cmi"), rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -9597,27 +9603,34 @@ function cmOpen(on, focus){ const f=$("#dc-cmf"); if(!f) return; const b=f.query
   else { f.classList.remove("open"); inn.inert=true; b.setAttribute("aria-expanded","false"); setTimeout(()=>{ if(!f.classList.contains("open")) b.hidden=false; }, rm?0:260); } }
 function cmGrow(t){ t.style.height="auto"; t.style.height=Math.min(260, t.scrollHeight+2)+"px"; }
 function cmFocus(){ cmOpen(true); setTimeout(()=>{ const t=$("#dc-cmt"), box=$("#dc-cm"); if(!box) return; box.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth", block:"center"}); box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash"); if(t){ t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }, 120); }
-function cmSave(){ const box=$("#dc-cm"), t=$("#dc-cmt"); if(!box||!t) return; const j=D.journal.find(x=>x.id===box.dataset.doc); if(!j||!j.snap) return;
-  const v=t.value.replace(/\s+$/,"").replace(/^\s+/,""), old=cmOf(j).t||"", im=cmImpUi(), oim=cmImp(j); if(v===old && (im===oim || !v)){ box.classList.remove("dirty"); return; }
-  const m=j.snap.meta=j.snap.meta||{}; if(v){ m.cm={t:v, by:curUser()||"", at:new Date().toISOString()}; if(im) m.cm.imp=1; } else delete m.cm;
-  dirty("journal", j.id); saveLocal();
+/* что комментируем: одна накладная (data-doc) или комплект (data-bun — ID накладных через запятую) */
+function cmTgt(box){ if(!box) return null;
+  if(box.dataset.bun){ const g=box.dataset.bun.split(",").map(id=>D.journal.find(x=>x.id===id)).filter(j=>j&&j.snap); if(!g.length) return null;
+    const nums=g.map(j=>j.number).sort((a,b)=>(+a||0)-(+b||0));
+    return {g, j:g[0], c:bcmG(g), lbl:"комплект № "+(nums.length>2?nums[0]+"–"+nums[nums.length-1]:nums.join(", "))+" от "+fd(g[0].date),
+      put:o=>g.forEach(j=>{ const m=j.snap.meta=j.snap.meta||{}; if(o) m.bcm=Object.assign({},o); else delete m.bcm; dirty("journal", j.id); })}; }
+  const j=D.journal.find(x=>x.id===box.dataset.doc); if(!j||!j.snap) return null;
+  return {j, c:cmOf(j), lbl:"№ "+j.number+" от "+fd(j.date), put:o=>{ const m=j.snap.meta=j.snap.meta||{}; if(o) m.cm=o; else delete m.cm; dirty("journal", j.id); }}; }
+function cmSave(){ const box=$("#dc-cm"), t=$("#dc-cmt"); if(!box||!t) return; const T=cmTgt(box); if(!T) return; const j=T.j;
+  const v=t.value.replace(/\s+$/,"").replace(/^\s+/,""), old=T.c.t||"", im=cmImpUi(), oim=!!T.c.imp; if(v===old && (im===oim || !v)){ box.classList.remove("dirty"); return; }
+  let o=null; if(v){ o={t:v, by:curUser()||"", at:new Date().toISOString()}; if(im) o.imp=1; } T.put(o); saveLocal();
   const act=!v?"Удалён комментарий":v===old?(im?"Комментарий отмечен «Важное»":"Снята отметка «Важное» с комментария"):(old?"Изменён":"Добавлен")+(im?" важный":"")+" комментарий";
-  logEv("Журнал",act+": № "+j.number+" от "+fd(j.date)+" — "+jWho(j).main, j.id);
-  t.value=v; cmGrow(t); box.classList.remove("dirty"); const w=$("#dc-cmw"); if(w) w.textContent=v?((curUser()||"")+" · "+dtShort(m.cm.at)):"виден всем, в документы не печатается";
-  if(!v) cmImpSet(false); toast("ok", v?(im?"Сохранено как важное":"Комментарий сохранён"):"Комментарий удалён", "№ "+j.number+" от "+fd(j.date)+"."+(v&&im&&!oim?" Документ подсвечен в журнале.":""));
+  logEv("Журнал",act+(T.g?" к комплекту":"")+": "+T.lbl+" — "+jWho(j).main+(T.g&&v?" — «"+(v.length>200?v.slice(0,200)+"…":v)+"»":""), j.id);
+  t.value=v; cmGrow(t); box.classList.remove("dirty"); const w=$("#dc-cmw"); if(w) w.textContent=v?((curUser()||"")+" · "+dtShort(o.at)):"виден всем, в документы не печатается";
+  if(!v) cmImpSet(false); toast("ok", v?(im?"Сохранено как важное":"Комментарий сохранён"):"Комментарий удалён", T.lbl[0].toUpperCase()+T.lbl.slice(1)+"."+(v&&im&&!oim?(T.g?" Комплект":" Документ")+" подсвечен в журнале.":""));
   if(curTab==="journal") renderJournal(); }
-document.addEventListener("input", e=>{ if(e.target.id!=="dc-cmt") return; const box=$("#dc-cm"), j=box&&D.journal.find(x=>x.id===box.dataset.doc); cmGrow(e.target); cmDirty(); });
+document.addEventListener("input", e=>{ if(e.target.id!=="dc-cmt") return; cmGrow(e.target); cmDirty(); });
 /* «Важное» у комментария: галочка в шапке блока; меняет вид сразу, сохраняется кнопкой «Сохранить» (как текст) */
 const cmImpUi = () => { const b=$("#dc-cmimp"); return !!b && b.getAttribute("aria-pressed")==="true"; };
 function cmImpSet(on){ const b=$("#dc-cmimp"), box=$("#dc-cm"); if(b) b.setAttribute("aria-pressed", String(!!on)); if(box) box.classList.toggle("imp", !!on); }
-function cmDirty(){ const box=$("#dc-cm"), t=$("#dc-cmt"); if(!box||!t) return; const j=D.journal.find(x=>x.id===box.dataset.doc), v=t.value.trim(), c=cmOf(j);
+function cmDirty(){ const box=$("#dc-cm"), t=$("#dc-cmt"); if(!box||!t) return; const T=cmTgt(box), v=t.value.trim(), c=T?T.c:{};
   box.classList.toggle("dirty", v!==(c.t||"") || (!!v && cmImpUi()!==!!c.imp)); }
 document.addEventListener("click", e=>{ const b=e.target.closest("#fd-dcard #dc-cmimp"); if(!b) return; e.preventDefault();
   cmImpSet(!cmImpUi()); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); cmDirty();
   const t=$("#dc-cmt"); if(t && !t.value.trim()) t.focus({preventScroll:true}); });
 document.addEventListener("click", e=>{ if(e.target.closest("#fd-dcard [data-cmopen]")){ cmOpen(true, true); return; }
   const b=e.target.closest("#fd-dcard [data-cm]"); if(!b) return; if(b.dataset.cm==="save"){ cmSave(); if(!($("#dc-cmt")||{}).value) cmOpen(false); return; }
-  const box=$("#dc-cm"), t=$("#dc-cmt"), j=box&&D.journal.find(x=>x.id===box.dataset.doc); if(t){ t.value=cmOf(j).t||""; cmGrow(t); } cmImpSet(cmImp(j)); box&&box.classList.remove("dirty"); if(!cmOf(j).t) cmOpen(false); });
+  const box=$("#dc-cm"), t=$("#dc-cmt"), T=cmTgt(box), c=T?T.c:{}; if(t){ t.value=c.t||""; cmGrow(t); } cmImpSet(!!c.imp); box&&box.classList.remove("dirty"); if(!c.t) cmOpen(false); });
 document.addEventListener("keydown", e=>{ if(e.target.id!=="dc-cmt") return; if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); cmSave(); } else if(e.key==="Escape" && $("#dc-cm").classList.contains("dirty")){ e.preventDefault(); e.stopPropagation(); $('#fd-dcard [data-cm="cancel"]').click(); } }, true);
 /* ---------- закупка за штуку (накладная и комплект): цена за 1 шт + вес 1 шт → цена за кг ----------
    Только для товаров в кг. В «Себестоимости накладных» как и раньше хранится цена за кг (lines[pid]), а как ввели —
@@ -10182,6 +10195,7 @@ function bundleCard(g, arch){
     <div class="dc-docs">${docs}</div>
     <div class="dc-total"><button type="button" class="dc-aggb" data-bagg aria-expanded="false" title="Все товары комплекта вместе"><span>${g.length} ${docsWord(g.length)}${kg?" · "+nq3(kg)+" кг":""}</span><i aria-hidden="true">⌄</i></button><b>${fm(sum)} ₽</b></div>
     ${bunAggHtml(g, ks)}
+    ${cmHtml(g[0], arch, g)}
     ${histHtml(hist)}
     <div class="dc-acts">${acts}</div>`, true, (a,b)=>{
       if(a==="doc"){ const j=D.journal.find(x=>x.id===b.dataset.id); if(j) docCard(j, arch); return; }
@@ -10442,6 +10456,7 @@ function jcxItems(T){ const R=T.row, has=s=>!!R.querySelector(s), adm=me().admin
     sep();
     if(has("[data-gt]")) it("kids", op?"Скрыть накладные комплекта":"Показать накладные · "+g.length, jcxIc("kids"), ()=>jcxPress(R,"[data-gt]"), {flip:op});
     if(has("[data-gedit]")) it("edit","Изменить комплект",jcxIc("edit"),()=>jcxPress(R,"[data-gedit]"));
+    if(!T.arch) it("cm", bcmG(g).t?"Комментарий к комплекту":"Добавить комментарий к комплекту", jcxIc("cm"), ()=>{ bundleCard(g,false); cmFocus(); });
     if(adm && !T.arch) it("zk","Закупка комплекта",jcxIc("zk"),()=>bzPageOpen(g));
     if(adm && !T.arch && pfLoaded){ const P=g.map(payOf), np=P.filter(p=>p.st==="paid").length, left=r2(P.reduce((a,p)=>a+p.left,0)), cid=g[0].customerId||"-";
       if(np===g.length) it("pay","Снять оплату с комплекта",jcxIc("payoff"),()=>jpayToggle(g,false),{sub:"оплачены все "+g.length, subc:"ok"});
