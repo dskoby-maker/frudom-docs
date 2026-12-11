@@ -4957,7 +4957,7 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
 
   <section class="tab" id="tab-vprice" hidden><div id="vpg"></div></section>
   <section class="tab" id="tab-ai" hidden></section>
-  <section class="tab" id="tab-suppliers" hidden><div class="card" id="sup-editor"></div><div class="card" id="sup-sign"></div><div class="card" id="vp-card" hidden></div></section>
+  <section class="tab" id="tab-suppliers" hidden><div class="card" id="ausn-card" hidden></div><div class="card" id="sup-editor"></div><div class="card" id="sup-sign"></div><div class="card" id="vp-card" hidden></div></section>
 
   <section class="tab" id="tab-data" hidden>
     <div class="card" id="dk-card" hidden>
@@ -10637,6 +10637,7 @@ function renderSuppliers(){
       {k:"address",l:"Адрес",wide:true},{k:"phone",l:"Телефон"},{k:"bank",l:"Банк",wide:true,ph:"АО «ТБанк», г. Москва"},{k:"bik",l:"БИК",num:1},{k:"rs",l:"Расчётный счёт",num:1},{k:"ks",l:"Корр. счёт",num:1},
       {k:"vat",l:"НДС",opts:VATS},{k:"accountant",l:"Главный бухгалтер (для ООО)"},{k:"eisLogin",l:"Логин ЕИС подписанта (для XML в ЕИС)",ph:"1084913317"}], onSelect:id=>renderSignBox(id)});
   if(typeof vpRender==="function") vpRender();
+  if(typeof ausnRender==="function") ausnRender();
 }
 function renderSignBox(sid){ const s=sup(sid), box=$("#sup-sign"); if(!box) return; if(!s||!s.id||isStaff()){ box.innerHTML=""; return; }
   const cell=(k,title,hint)=>`<div class="sgcell"><div class="sgprev${k==="stamp"?" st":""}">${s[k]?`<img src="${s[k]}" alt="">`:`<span class="muted">${hint}</span>`}</div>
