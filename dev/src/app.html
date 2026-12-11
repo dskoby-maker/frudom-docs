@@ -302,14 +302,14 @@
 #fd-dcard .dpn b{font-weight:600;font-size:14px}
 #fd-dcard .dpn small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fd-dcard .dpks{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
-#fd-dcard .dpk,#fd-dcard .dpc{all:unset;box-sizing:border-box;cursor:pointer;height:30px;padding:0 11px;display:inline-flex;align-items:center;border-radius:999px;font-size:13px;font-weight:500;border:1px solid var(--line,#e7e2dc);color:var(--muted);background:var(--card,#fff);transition:background .18s,border-color .18s,color .18s,transform .18s;white-space:nowrap}
-#fd-dcard .dpk:hover,#fd-dcard .dpc:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line,#e7e2dc))}
-#fd-dcard .dpk[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-#fd-dcard .dpk[aria-pressed="mixed"],#fd-dcard .dpc[aria-pressed="mixed"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card,#fff))}
+#fd-dcard .dpq,#fd-dcard .dpc{all:unset;box-sizing:border-box;cursor:pointer;height:30px;padding:0 11px;display:inline-flex;align-items:center;border-radius:999px;font-size:13px;font-weight:500;border:1px solid var(--line,#e7e2dc);color:var(--muted);background:var(--card,#fff);transition:background .18s,border-color .18s,color .18s,transform .18s;white-space:nowrap}
+#fd-dcard .dpq:hover,#fd-dcard .dpc:hover{border-color:color-mix(in srgb,var(--accent) 40%,var(--line,#e7e2dc))}
+#fd-dcard .dpq[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+#fd-dcard .dpq[aria-pressed="mixed"],#fd-dcard .dpc[aria-pressed="mixed"]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--card,#fff))}
 #fd-dcard .dpc[aria-pressed="true"]{background:#2f6b45;border-color:#2f6b45;color:#fff}
 #fd-dcard .dpc[aria-pressed="mixed"]{border-color:#2f6b45;color:#2f6b45;background:#eef6f0}
-#fd-dcard .dpk.pop,#fd-dcard .dpc.pop,#fd-dcard .dpx.pop{animation:dppop .22s ease}@keyframes dppop{50%{transform:scale(1.08)}}
-#fd-dcard .dpk:focus-visible,#fd-dcard .dpc:focus-visible,#fd-dcard .dpx:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#fd-dcard .dpq.pop,#fd-dcard .dpc.pop,#fd-dcard .dpx.pop{animation:dppop .22s ease}@keyframes dppop{50%{transform:scale(1.08)}}
+#fd-dcard .dpq:focus-visible,#fd-dcard .dpc:focus-visible,#fd-dcard .dpx:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #fd-dcard .dpx{all:unset;box-sizing:border-box;cursor:pointer;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line2,#cfc7bf);display:inline-flex;align-items:center;justify-content:center;color:transparent;transition:background .15s,border-color .15s,color .15s}
 #fd-dcard .dpx svg{width:13px;height:13px}
 #fd-dcard .dpx[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -3411,7 +3411,7 @@ dialog .ndr-a{display:flex;gap:6px;flex:none}
 #fd-app .pvrec.open{grid-template-rows:1fr;opacity:1;margin-top:0}
 #fd-app .pvrec-in{min-height:0;overflow:hidden;display:grid;gap:6px;background:var(--surface-2,#F7F5F2);border:1px solid var(--line);border-radius:12px;padding:10px}
 #fd-app .pvrec:not(.open) .pvrec-in{border-color:transparent}
-#fd-app .pvyh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;font-size:12.5px;color:var(--muted)}#fd-app .pvyh b{color:var(--ink);font-weight:600}#fd-app .pvyh small{font-size:12px}
+#fd-app .pvyh{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;width:100%;font-size:12.5px;color:var(--muted);border-radius:8px;padding:2px 4px;margin:-2px -4px;transition:background .15s}#fd-app .pvyh>span{flex:1 1 auto}#fd-app .pvyh:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media (hover:hover){#fd-app .pvyh:hover{background:var(--surface)}}#fd-app .pvyc{font-style:normal;font-size:11.5px;font-weight:600;color:var(--muted);background:var(--surface);border-radius:999px;padding:0 7px;margin-left:4px}#fd-app .pvyar{font-style:normal;font-size:14px;line-height:1;transition:transform .25s ease}#fd-app .pvyh[aria-expanded="true"] .pvyar{transform:rotate(180deg)}#fd-app .pvyb{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1),opacity .2s ease}#fd-app .pvyb.open{grid-template-rows:1fr;opacity:1}#fd-app .pvyb-in{min-height:0;overflow:hidden;display:grid;gap:6px}#fd-app .pvrec-in{gap:0}#fd-app .pvyb.open .pvyb-in{padding-top:6px}#fd-app .pvyh b{color:var(--ink);font-weight:600}#fd-app .pvyh small{font-size:12px}
 #fd-app .pvyl{display:grid;gap:2px}
 #fd-app .pvnw{position:relative;display:block;min-width:0}
 #fd-app .pvnw>input{width:100%}
@@ -3450,7 +3450,7 @@ dialog .ndr-a{display:flex;gap:6px;flex:none}
 #fd-app .pvy0,#fd-app .pvytip{margin:0;font-size:12px;color:var(--muted)}#fd-app .pvy0{padding:4px 2px 2px}
 #fd-app input.pvflash{animation:pvflash .7s ease}@keyframes pvflash{0%{box-shadow:0 0 0 3px hsl(140 55% 75%)}100%{box-shadow:0 0 0 0 transparent}}
 @media (max-width:480px){#fd-app .pvyr{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:8px 6px}#fd-app .pvyd{font-size:12px}#fd-app .pvyn small{display:none}#fd-app .pvyh small{width:100%}}
-@media (prefers-reduced-motion:reduce){#fd-app .pvrec,#fd-app .pvyall,#fd-app .pvymore i{transition:none}#fd-app .pvyr,#fd-app input.pvflash{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#fd-app .pvrec,#fd-app .pvyb,#fd-app .pvyar,#fd-app .pvyall,#fd-app .pvymore i{transition:none}#fd-app .pvyr,#fd-app input.pvflash{animation:none!important}}
 /* категории */
 #fd-app .pvcl{display:grid;gap:6px;margin:14px 0}
 #fd-app .pvcr{display:grid;grid-template-columns:40px minmax(0,1fr) 104px 28px auto 36px;gap:8px;align-items:center;padding:6px;border-radius:12px;transition:background .15s}#fd-app .pvcr:hover{background:var(--bg)}#fd-app .pvcr.fresh{animation:pvsaved 1.2s ease}
@@ -7844,7 +7844,7 @@ function dpOpen(iso){ iso=iso||CAL().sel; const docs=calDocs(iso, CAL().cus); if
     DP.R.push({j, cid, av, on:true, k:new Set(k.length?k:[av[0]]), c:m.c===2?2:1}); }));
   dpDraw(true); }
 const dpGroups = () => { const G=[]; DP.R.forEach((r,i)=>{ let g=G[G.length-1]; if(!g||g.cid!==r.cid){ g={cid:r.cid, ix:[]}; G.push(g); } g.ix.push(i); }); return G; };
-const dpChip = (attr, kind, st, dis) => `<button type="button" class="dpk${dis?" dis":""}" ${attr} aria-pressed="${st===2?"mixed":st?"true":"false"}"${dis?" disabled":""}>${esc(KSHORT[kind]||kind)}</button>`;
+const dpChip = (attr, kind, st, dis) => `<button type="button" class="dpq${dis?" dis":""}" ${attr} aria-pressed="${st===2?"mixed":st?"true":"false"}"${dis?" disabled":""}>${esc(KSHORT[kind]||kind)}</button>`;
 const dpCopy = (attr, st) => `<button type="button" class="dpc" ${attr} aria-pressed="${st===2?"mixed":st?"true":"false"}" title="Каждый документ — в двух экземплярах">2 экз.</button>`;
 /* состояние для группы строк: 0 — ни у кого, 1 — у всех, 2 — у части */
 const dpSt = (ix, f) => { const on=ix.filter(i=>DP.R[i].on), v=on.filter(i=>f(DP.R[i])).length; return !on.length?0:v===on.length?1:v?2:0; };

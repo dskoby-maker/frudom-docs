@@ -816,15 +816,19 @@ function pvItemRec(anim){ const w=$("#pvi-rec"), box=$("#pvi-recin"); if(!w||!bo
   if(!PVI.cat || PVI.k==="per"){ w.classList.remove("open"); PVI.recK=""; PVI.ra=false; return; }
   if(PVI.recK!==key){ PVI.ra=false; PVI.recK=key; anim=true; }
   const c=pvCat(PVI.cat), tot=r2(L.reduce((a,x)=>a+(+x.sum||0),0)), m=todayISO().slice(0,7), tm=r2(L.filter(x=>String(x.date).startsWith(m)).reduce((a,x)=>a+(+x.sum||0),0));
-  const head=`<div class="pvyh"><span>Последние · <b>${esc(c.n)}</b></span>${L.length?`<small>всего ${L.length} ${plural(L.length,["запись","записи","записей"])} на ${fm(tot)} ₽${tm?` · в этом месяце ${fm(tm)} ₽`:""}</small>`:""}</div>`;
-  if(!L.length){ box.innerHTML=head+`<p class="pvy0">По этой категории ещё нет записей — эта будет первой.</p>`; }
+  const head=`<button type="button" class="pvyh" data-pvi="recfold" aria-expanded="${PVI.rf?"true":"false"}" aria-controls="pvi-recb"><span>Последние · <b>${esc(c.n)}</b></span>${L.length?`<small>${L.length} ${plural(L.length,["запись","записи","записей"])} на ${fm(tot)} ₽${tm?` · в этом месяце ${fm(tm)} ₽`:""}</small>`:""}<i class="pvyar" aria-hidden="true">⌄</i></button>`;
+  let body;   /* свёрнуто по умолчанию (PVI.rf), раскрывается нажатием на шапку */
+  if(!L.length){ body=`<p class="pvy0">По этой категории ещё нет записей — эта будет первой.</p>`; }
   else { const more=L.length-PVREC_N;
-    box.innerHTML=head+`<div class="pvyl">${L.slice(0,PVREC_N).map(pvRecRow).join("")}</div>`
+    body=`<div class="pvyl">${L.slice(0,PVREC_N).map(pvRecRow).join("")}</div>`
       +(more>0?`<div class="pvyall${PVI.ra?" open":""}" id="pvi-recall"><div class="pvyall-in"><div class="pvyl">${PVI.ra?L.slice(PVREC_N).map((x,i)=>pvRecRow(x,i)).join(""):""}</div></div></div>
         <button type="button" class="pvymore" data-pvi="recall" aria-expanded="${PVI.ra?"true":"false"}"><span>${PVI.ra?"Свернуть":"Показать все "+L.length}</span><i aria-hidden="true">⌄</i></button>`:"")
       +`<p class="pvytip">Нажмите на запись — подставлю «${PVI.inc?"откуда":"на что"}» и сумму.</p>`; }
+  box.innerHTML=head+`<div class="pvyb${PVI.rf?" open":""}" id="pvi-recb"><div class="pvyb-in">${body}</div></div>`;
   box.classList.toggle("anim", !!anim); if(anim){ void box.offsetWidth; }
   requestAnimationFrame(()=>{ if(PVI.cat && PVI.k!=="per") w.classList.add("open"); }); }
+function pvRecFold(b){ PVI.rf=!PVI.rf; const w=$("#pvi-recb"); if(w) w.classList.toggle("open", PVI.rf); b.setAttribute("aria-expanded", PVI.rf?"true":"false");
+  const box=$("#pvi-recin"); if(box && PVI.rf){ box.classList.remove("anim"); void box.offsetWidth; box.classList.add("anim"); } }
 function pvRecAll(b){ const L=pvRecList(), wrap=$("#pvi-recall"); if(!wrap) return; PVI.ra=!PVI.ra;
   const list=wrap.querySelector(".pvyl"); if(PVI.ra) list.innerHTML=L.slice(PVREC_N).map((x,i)=>pvRecRow(x,i)).join("");
   wrap.classList.toggle("open", PVI.ra); b.setAttribute("aria-expanded", PVI.ra?"true":"false"); b.querySelector("span").textContent=PVI.ra?"Свернуть":"Показать все "+L.length;
@@ -873,6 +877,7 @@ function pvItemClick(e){
   if(b.dataset.pvi==="save") pvItemSave();
   if(b.dataset.pvi==="cats"){ pvCatsOpen(); }
   if(b.dataset.pvi==="row"){ pvRowAdd(); return; }
+  if(b.dataset.pvi==="recfold"){ pvRecFold(b); return; }
   if(b.dataset.pvi==="recall"){ pvRecAll(b); return; }
   if(b.dataset.pvi==="rdel"){ const r=b.closest(".pvxr"); PVI.rows=PVI.rows.filter(x=>x.id!==r.dataset.r); r.classList.add("out"); setTimeout(()=>{ r.remove(); pvRowsTot(); }, 180); return; }
   if(b.dataset.pvi==="last"){ $("#pvi-sum").value=pvGrp(String(b.dataset.v)); pvItemNote(); $("#pvi-sum").focus(); }
