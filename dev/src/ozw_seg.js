@@ -182,7 +182,7 @@ async function ozwOffAct(x, aid, quiet){ const g=x.g, e=x.e, y=(OZW.A[g.id]||[])
     if(ozmA(R,"product_ids").map(String).indexOf(String(g.id))>=0) how="убран"; }catch(er){}
   if(!how){ const np=Math.ceil(Math.max(e.p15||0, e.p0||0, (y&&y.ap||0)+1)); if(!(np>0)) throw new Error("нет себестоимости — не знаю, до какой цены поднять");
     const r=await ozmApi("/v1/actions/products/update", {action_id:+aid, products:[{product_id:+g.id, action_price:{amount:String(np), currency:"RUB"}}]}, {w:"Акция "+t+" — предельная цена "+np+" ₽"}); const R=r.result&&!Array.isArray(r.result)?r.result:r;
-    const rej=ozmA(R,"rejected"); if(rej.length) throw new Error(rej.map(z=>z.reason||"отклонено").join("; "));
+    const rej=ozmA(R,"rejected").filter(z=>!/no changes/i.test(z.reason||"")); if(rej.length) throw new Error(rej.map(z=>z.reason||"отклонено").join("; "));
     if(ozmA(R,"deactivated_product_ids").map(String).indexOf(String(g.id))>=0) how="убран"; else { how="в акции по "+np+" ₽"; if(y){ y.ap=np; if(!quiet) toast("ok","Цена в акции поднята до "+np+" ₽", y.title); return true; } } }
   OZW.A[g.id]=(OZW.A[g.id]||[]).filter(z=>z.aid!==aid); if(!quiet) toast("ok","Убран из акции", y?y.title:""); return true; }
 function ozwFixOpen(){ const plan=ozwPlan(ozwItems().filter(ozwInSale)); if(!plan.length) return;

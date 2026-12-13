@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 71;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 72;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -812,7 +812,9 @@ function ozAgExec2_(K, G, on, aid) { const res = {};
   const upd = (lst) => { const body = { action_id: aid, products: lst.map(x => { const o = { product_id: +x.pid, action_price: { amount: String(Math.ceil(x.np)), currency: 'RUB' } }; if (x.stock) o.stock = +x.stock; return o; }) };
     let r; try { r = ozRes_(UrlFetchApp.fetch(OZ_URL + '/v1/actions/products/update', ozOpt_(K, body))); } catch (e) { r = { code: 0, body: null, text: String(e.message || e) }; }
     const B = r.body && r.body.result && !Array.isArray(r.body.result) ? r.body.result : (r.body || {}), rej = {}; (B.rejected || []).forEach(j => { rej[String(j.product_id)] = String(j.reason || 'отклонено'); });
-    lst.forEach(x => { const id = String(x.pid); if (r.code === 200 && !rej[id]) res[id] = { ok: true, how: (B.deactivated_product_ids || []).map(String).indexOf(id) >= 0 ? 'убран' : 'цена в акции ' + Math.ceil(x.np) + ' ₽' }; else res[id] = { ok: false, err: rej[id] || ozAgErr_(r, 'акция') }; }); };
+    lst.forEach(x => { const id = String(x.pid), nc = /no changes/i.test(rej[id] || '');
+      if (r.code === 200 && (!rej[id] || nc)) res[id] = { ok: true, how: nc ? 'предельная цена уже ' + Math.ceil(x.np) + ' ₽ — ниже Озон не опустит' : (B.deactivated_product_ids || []).map(String).indexOf(id) >= 0 ? 'убран' : 'цена в акции ' + Math.ceil(x.np) + ' ₽' };
+      else res[id] = { ok: false, err: rej[id] || ozAgErr_(r, 'акция') }; }); };   /* «Product update has no changes» — предельная цена уже такая: товар и так не продаётся ниже неё */
   if (on) { upd(G.map(x => Object.assign({}, x, { np: x.ap }))); }
   else { let r; try { r = ozRes_(UrlFetchApp.fetch(OZ_URL + '/v2/actions/products/deactivate', ozOpt_(K, { action_id: aid, product_ids: G.map(x => String(x.pid)) }))); } catch (e) { r = { code: 0, body: null, text: String(e.message || e) }; }
     const done = r.code === 200 && r.body ? (r.body.product_ids || (r.body.result && r.body.result.product_ids) || []).map(String) : [];
