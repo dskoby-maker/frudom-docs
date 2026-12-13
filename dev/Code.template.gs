@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 69;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 70;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -732,7 +732,7 @@ function ozAgRun_(who) {
         const pr = Object.assign(base, { k: 'on', ap: mx, u: u, why: 'можно по ' + mx + ' ₽ — прибыль ≈ ' + Math.round(u) + ' ₽ с 1 шт (цель ' + target + ' ₽)' });
         if (+x.p.min_stock > 0) { pr.stock = Math.max(+x.p.min_stock, +x.p.stock || 0); pr.man = 'для этой акции Озон просит выделить остаток (' + pr.stock + ' шт) — проверьте и включите сами'; }
         props.push(pr); }
-      if (g.t) props[props.length - 1].man = 'товар Тани — помощник только советует';
+      /* 13.12.2026: товар Тани помощник ведёт так же, как ваш, — в минус не продаём ничей товар (просьба Даниила) */
     });
     props.forEach(x => { x.id = x.k + ':' + x.aid + ':' + x.pid; });
     props.sort((a, b) => (a.k === b.k ? (a.k === 'off' ? a.u - b.u : b.u - a.u) : a.k === 'off' ? -1 : 1));
@@ -810,7 +810,8 @@ function ozAgent_(p, me, op) {
     const num = v => (v == null || v === '' || !isFinite(+v) ? null : +v);
     Object.keys(it).slice(0, 3000).forEach(a => { const g = it[a] || {}; if (!a || (num(g.p0) == null && num(g.R20) == null)) return;
       clean[String(a).slice(0, 80)] = { n: String(g.n || '').slice(0, 120), c: +g.c || 0, r: Math.max(0, Math.min(0.95, +g.r || 0)), fix: +g.fix || 0, p0: num(g.p0) == null ? null : Math.round(+g.p0), pt: num(g.pt) == null ? null : Math.round(+g.pt), t: g.t ? 1 : 0,
-        mh: num(g.mh), rv: num(g.rv), R15: num(g.R15), R20: num(g.R20), q: num(g.q), cm: num(g.cm) }; });
+        mh: num(g.mh), rv: num(g.rv), R15: num(g.R15), R20: num(g.R20), q: num(g.q), cm: num(g.cm),
+        pe: num(g.pe), st: num(g.st), u: num(g.u), net: num(g.net) }; });   /* 13.12.2026: цена продажи сейчас, остаток, прибыль и на р/с с 1 шт — для сводки и ИИ */
     ozAgEdit_(s => { s.guard = { at: new Date().toISOString(), by: me.name, rate: Math.max(0, Math.min(0.5, +p.rate || 0)), target: isFinite(+p.target) ? +p.target : 50, items: clean }; });
     return { ok: true, n: Object.keys(clean).length }; }
   if (op === 'agCfg') { const c = ozAgCfg_();
