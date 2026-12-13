@@ -24,6 +24,9 @@ async def main():
       '/v3/posting/fbo/list':{'result':{'postings':[{'status':'delivered','created_at':ago,'products':[{'offer_id':'финики','quantity':2,'price':'500'}],'financial_data':{'products':[{'commission_amount':400}]}},
                                                     {'status':'cancelled','created_at':ago,'products':[{'offer_id':'финики','quantity':1,'price':'500'}],'financial_data':{'products':[{'commission_amount':10}]}}],'has_next':False,'cursor':''}},
       '/v4/posting/fbs/list':{'result':{'postings':[],'has_next':False}},
+      '/v2/actions/products':{'products':[{'id':9001,'price':{'amount':'500'},'action_price':{'amount':'290','currency':'RUB'}}],'last_id':''},
+      '/v2/actions/products/deactivate':{'product_ids':[]},
+      '/v1/actions/products/update':{'active_product_ids':[],'deactivated_product_ids':['9001'],'rejected':[]},
     }
     oz={'keys':{'123456':'aaaa-bbbb-cccc-dddd-eeee-ffff'},'types':{'types':[{'id':32,'name':'Logistic'},{'id':1,'name':'Acquiring'},{'id':96,'name':'AcceleratedReviewCollection'}]},'days':days,'api':api,
         'products':[{'sku':333,'id':9001,'offer_id':'финики','name':'Финики 1 кг'}],
@@ -73,8 +76,9 @@ async def main():
         d=await pg.inner_text('#fd-dcard'); ok('Финики 1 кг' in d and '906' in d and 'Чёрная пятница' in d, f'окно «Исправить»: новая цена и акция')
         btn=pg.locator('#fd-dcard [data-ozwfixgo]'); await btn.click(); await btn.click(); await pg.wait_for_timeout(2500)
         C=evj("__ozCalls")
-        de=[c for c in C if c['path']=='/v1/actions/products/deactivate']; pr=[c for c in C if c['path']=='/v1/product/import/prices']
-        ok(de and de[-1]['b']['product_ids']==[9001], 'убран из акции в минус')
+        de=[c for c in C if c['path']=='/v2/actions/products/deactivate']; up=[c for c in C if c['path']=='/v1/actions/products/update']; pr=[c for c in C if c['path']=='/v1/product/import/prices']
+        ok(de and de[-1]['b']['product_ids']==['9001'], 'сначала новый способ убрать из акции (v2)')
+        ok(up and up[-1]['b']['products'][0]['action_price']['amount']=='791', f"не «Промокоды» — предельная цена в акции 791 ₽ (маржа 15%) → Озон убрал ({up and up[-1]['b']})")
         x=pr and [q for q in pr[-1]['b']['prices'] if q['offer_id']=='финики']
         ok(x and x[0]['price']=='906' and x[0]['min_price']=='572' and x[0]['old_price']=='1200', f"цена 906, минимальная 572, зачёркнутая осталась ({x})")
         ok('✓ Финики' in await pg.inner_text('#fd-dcard'), 'отчёт об исправлении')

@@ -55,8 +55,11 @@ function ozwEcon(x){ const H=ozwHist(), rate=H.rate, m=H.M[x.art], P=getPrefs(),
 /* ---- загрузка: товары, остатки, цены (ozmGoodsLoad) + в каких акциях товар ---- */
 async function ozwActs(){ const A={}; let L=[];
   const r=await ozmApi("/v1/actions", {}, {get:true}); L=ozmA(r,"result").filter(a=>a&&a.id!=null&&(!a.date_end||!(Date.parse(a.date_end)<Date.now()))&&a.participating_products_count!==0).slice(0,30);
+  /* 13.12.2026: Озон перевёл акции на «единую логику цен» — сначала /v2/actions/products (цены — объект {amount}), не ответил — старый v1 */
+  let v2=true;
   for(const a of L){ let last="";
-    for(let i=0;i<20;i++){ const b=await ozmApi("/v1/actions/products", {action_id:+a.id, limit:100, last_id:last}); const R=b.result||b, P=ozmA(R,"products");
+    for(let i=0;i<20;i++){ let b; try{ b=await ozmApi(v2?"/v2/actions/products":"/v1/actions/products", {action_id:+a.id, limit:100, last_id:last}); }catch(e){ if(v2){ v2=false; i--; continue; } throw e; }
+      const R=b.result&&!Array.isArray(b.result)?b.result:b, P=ozmA(R,"products");
       P.forEach(p=>{ const id=String(p.id!=null?p.id:p.product_id); (A[id]=A[id]||[]).push({aid:String(a.id), title:String(a.title||("Акция "+a.id)), ap:ozmN(p.action_price), end:String(a.date_end||"")}); });
       if(P.length<100||!R.last_id||R.last_id===last) break; last=R.last_id; } }
   return A; }
@@ -139,9 +142,9 @@ function ozwPrev(e, p){ const u=e.unit(p), a=e.acc(p), mg=u!=null?u/p:null;
 function ozwAgHtml(){ const s=OZAG.s, c=s&&s.cfg, pm=c&&c.pm, auto=c&&c.on&&c.mode==="auto", on=c&&c.on;
   const log=(s&&s.log||[]).filter(x=>x.ok).slice(0,3);
   return `<div class="ozw-ag"><div class="ozw-agh"><b>Помощник следит за ценами</b><small>${!s?"Загружаю…":on?"проверяет каждые 6 часов"+(s.run&&s.run.at?" · последний раз "+esc(ozAgWhen(s.run.at)):""):"выключен"}</small></div>
-    <div class="ozw-agl"><span>Поднимает цену, если маржа ниже 15% (до 20%, не больше +30% за раз)</span><b class="${pm&&pm.on&&on?"pos":""}">${pm&&pm.on&&on?"включено":"выключено"}</b></div>
+    <div class="ozw-agl"><span>Поднимает цену, если маржа ниже 15% (до 20%), и ставит минимальную цену «без убытка» — акции Озона не опустят ниже</span><b class="${pm&&pm.on&&on?"pos":""}">${pm&&pm.on&&on?"включено":"выключено"}</b></div>
     <div class="ozw-agl"><span>Убирает товары из акций, где они в минус</span><div class="pfchips ozseg">${ozChips([["adv","Только советует"],["auto","Сам убирает"]], auto?"auto":"adv", "ozwag")}</div></div>
-    ${log.length?`<div class="ozw-agg">${log.map(x=>`<small>${esc(ozAgWhen(x.at))} · ${esc(x.name||x.art||"")} — ${x.k==="price"?"цена "+(x.prev?Math.round(x.prev)+" → ":"")+Math.round(x.ap)+" ₽":x.k==="off"?"убран из акции «"+esc(x.title||"")+"»":"добавлен в акцию «"+esc(x.title||"")+"»"}</small>`).join("")}</div>`:""}</div>`; }
+    ${log.length?`<div class="ozw-agg">${log.map(x=>`<small>${esc(ozAgWhen(x.at))} · ${esc(x.name||x.art||"")} — ${x.k==="price"?"цена "+(x.prev?Math.round(x.prev)+" → ":"")+Math.round(x.ap)+" ₽":x.k==="min"?"защита: не ниже "+Math.round(x.ap)+" ₽":x.k==="off"?"убран из акции «"+esc(x.title||"")+"»":"добавлен в акцию «"+esc(x.title||"")+"»"}</small>`).join("")}</div>`:""}</div>`; }
 function ozwHtml(hasKey){ if(!hasKey) return `<div class="ozw-empty">Подключите Озон API (кнопка «⋯» сверху) — тогда здесь будут цены, остатки и деньги с каждой штуки.</div>`;
   if(!ozmOk()) return `<div class="ozw-empty">Нужен новый скрипт таблицы (Code.gs ≥ 57) — «Как обновить» в жёлтой плашке сверху.</div>`;
   if(!OZW.L) return `<div class="ozw-empty">${OZW.err?`<span class="ozerr">Не получилось: ${esc(OZW.err)}</span> <button type="button" class="btn sm" data-ozwre>Ещё раз</button>`:`<span class="spin"></span> ${esc(OZW.busy||"Загружаю цены и остатки из Озона…")}`}</div>`;
@@ -172,9 +175,15 @@ async function ozwSetPrice(x, p, prot, quiet){ const g=x.g, e=x.e; p=Math.round(
   const r=await ozmApi("/v1/product/import/prices", body, {w:"Цена на Озоне: "+g.name+" — "+Math.round(g.price||0)+" → "+p+" ₽"+(min?" (не ниже "+min+" ₽ в акциях)":"")}); const y=ozmA(r,"result")[0];
   if(y&&y.updated===false) throw new Error(ozmA(y,"errors").map(z=>z.message||z.code).join("; ")||"Озон не принял цену");
   const was=g.price; Object.assign(g, {price:p, old, min, mkt:p});   /* витрина обновится у Озона через несколько минут — считаем по новой цене (акции учитываются отдельно) */ if(!quiet) toast("ok", "Цена "+p+" ₽ отправлена в Озон", "было "+Math.round(was||0)+" ₽ · витрина обновится за несколько минут"); return true; }
-async function ozwOffAct(x, aid, quiet){ const g=x.g, y=(OZW.A[g.id]||[]).find(z=>z.aid===aid);
-  const r=await ozmApi("/v1/actions/products/deactivate", {action_id:+aid, product_ids:[+g.id]}, {w:"Убрал из акции «"+(y?y.title:aid)+"»: "+g.name}); const R=r.result||r;
-  const rej=ozmA(R,"rejected"); if(rej.length) throw new Error(rej.map(z=>z.reason||"отклонено").join("; "));
+/* убрать из акции по новой логике Озона: «Промокоды» — /v2/actions/products/deactivate; остальные (бустинги и т. п.) — /v1/actions/products/update
+   с предельной ценой не ниже «маржа 15%» (нет — «без убытка»): выше лимита акции Озон убирает товар, ниже — оставляет, но уже не в минус */
+async function ozwOffAct(x, aid, quiet){ const g=x.g, e=x.e, y=(OZW.A[g.id]||[]).find(z=>z.aid===aid), t="«"+(y?y.title:aid)+"»: "+g.name; let how="";
+  try{ const r=await ozmApi("/v2/actions/products/deactivate", {action_id:+aid, product_ids:[String(g.id)]}, {w:"Убрал из акции "+t}); const R=r.result&&!Array.isArray(r.result)?r.result:r;
+    if(ozmA(R,"product_ids").map(String).indexOf(String(g.id))>=0) how="убран"; }catch(er){}
+  if(!how){ const np=Math.ceil(Math.max(e.p15||0, e.p0||0, (y&&y.ap||0)+1)); if(!(np>0)) throw new Error("нет себестоимости — не знаю, до какой цены поднять");
+    const r=await ozmApi("/v1/actions/products/update", {action_id:+aid, products:[{product_id:+g.id, action_price:{amount:String(np), currency:"RUB"}}]}, {w:"Акция "+t+" — предельная цена "+np+" ₽"}); const R=r.result&&!Array.isArray(r.result)?r.result:r;
+    const rej=ozmA(R,"rejected"); if(rej.length) throw new Error(rej.map(z=>z.reason||"отклонено").join("; "));
+    if(ozmA(R,"deactivated_product_ids").map(String).indexOf(String(g.id))>=0) how="убран"; else { how="в акции по "+np+" ₽"; if(y){ y.ap=np; if(!quiet) toast("ok","Цена в акции поднята до "+np+" ₽", y.title); return true; } } }
   OZW.A[g.id]=(OZW.A[g.id]||[]).filter(z=>z.aid!==aid); if(!quiet) toast("ok","Убран из акции", y?y.title:""); return true; }
 function ozwFixOpen(){ const plan=ozwPlan(ozwItems().filter(ozwInSale)); if(!plan.length) return;
   const rows=plan.map(p=>{ const e=p.x.e; return `<div class="ozw-fr"><span><b>${esc(p.x.g.name)}</b><small>${e.own?"Таня · ":""}сейчас продаётся по ${ozwR(e.pe)} → прибыль ${(e.u>0.5?"+":"")+ozwR(e.u).replace("-","−")} с 1 шт</small>
@@ -221,7 +230,7 @@ document.addEventListener("keydown", e=>{ const t=e.target; if(!t||!t.closest||!
   if((e.key==="Enter"||e.key===" ")&&t.matches("[data-ozwo],[data-ozwf]")){ e.preventDefault(); ozwClick(t); return; }
   if(e.key==="Enter"&&t.dataset.ozwp){ e.preventDefault(); const b=$(`#ozw [data-ozwgo="${CSS.escape(t.dataset.ozwp)}"]`); if(b) b.click(); } });
 /* ---- для помощника: экономика по каждому артикулу из кэша цен (и товары Тани тоже) ---- */
-function ozwGuard(){ const c=ozwCache(); if(!c||Date.now()-c.at>3*864e5) return {}; const M={};
+function ozwGuard(){ const c=ozwCache(); if(!c||Date.now()-c.at>30*864e5) return {}; const M={};
   Object.entries(c.m).forEach(([art,y])=>{ if(y.ar) return; const e=ozwEcon({art, price:y.p, mkt:y.mk, pFbo:y.pc, pFbs:y.pf, stF:y.st, stR:y.sr, acts:(y.a||[]).map(z=>({aid:z[0], ap:z[1]})), cr:y.cr||null});
     if(e.cost==null||!e.p0) return; const r=1-e.k;
     M[art]={n:y.n||art, c:e.cost, r:Math.round(r*1e4)/1e4, fix:Math.round(e.fx*100)/100, p0:e.p0, pt:null, t:e.own?1:0,
