@@ -4321,6 +4321,62 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
   #fd-app #oz .ozpr{grid-template-columns:minmax(0,1fr) auto;padding:12px 13px;gap:6px 10px}#fd-app #oz .ozpr-d{grid-column:1/-1;display:flex;gap:8px;align-items:baseline}
   #fd-app #oz .ozpr-a b{font-size:19px}#fd-app #oz .ozacts .ozmore{flex:none}
 }
+/* Озон — «Цены и остатки» (13.12.2026) */
+#fd-app #ozw{--zr:#C0392B;--za:#B7791F;--zg:#1F7A4D}
+#fd-app #ozw .ozw-empty{padding:28px 16px;text-align:center;color:var(--muted);background:#fff;border:1px solid var(--ozl);border-radius:18px}
+#fd-app #ozw .ozw-top{display:grid;gap:12px;margin:0 0 14px}
+#fd-app #ozw .ozw-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+#fd-app #ozw .ozw-t{background:#fff;border:1px solid var(--ozl);border-radius:16px;padding:12px 14px;display:grid;gap:2px}
+#fd-app #ozw .ozw-t small{font-size:12.5px;color:var(--muted)}#fd-app #ozw .ozw-t b{font-size:26px;font-weight:650;line-height:1.15}#fd-app #ozw .ozw-t span{font-size:12px;color:var(--muted)}
+#fd-app #ozw .ozw-t.red b{color:var(--zr)}#fd-app #ozw .ozw-t.amb b{color:var(--za)}#fd-app #ozw .ozw-t.grn b{color:var(--zg)}#fd-app #ozw .ozw-t.gray{cursor:pointer}
+#fd-app #ozw .ozw-fix{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid rgba(192,57,43,.35);border-radius:16px;padding:12px 16px}
+#fd-app #ozw .ozw-fix>div{display:grid;gap:3px;min-width:0}#fd-app #ozw .ozw-fix b{font-size:14.5px}#fd-app #ozw .ozw-fix small{font-size:12.5px;color:var(--muted);line-height:1.4}#fd-app #ozw .ozw-fix .btn{flex:none}
+#fd-app #ozw .ozw-okb{background:#fff;border:1px solid rgba(31,122,77,.3);color:var(--zg);border-radius:16px;padding:11px 16px;font-size:13.5px}
+#fd-app #ozw .ozw-ag{background:#fff;border:1px solid var(--ozl);border-radius:16px;padding:12px 16px;display:grid;gap:8px}
+#fd-app #ozw .ozw-agh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}#fd-app #ozw .ozw-agh b{font-size:14.5px}#fd-app #ozw .ozw-agh small{font-size:12px;color:var(--muted)}
+#fd-app #ozw .ozw-agl{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;font-size:13px}#fd-app #ozw .ozw-agl .pfchips{margin:0}
+#fd-app #ozw .ozw-agg{display:grid;gap:2px;border-top:1px solid var(--ozl);padding-top:7px}#fd-app #ozw .ozw-agg small{font-size:12px;color:var(--muted)}
+#fd-app #ozw .ozw-flt{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 8px}#fd-app #ozw .ozw-flt .pfchips{margin:0}#fd-app #ozw .ozw-flt input{flex:1 1 220px;height:38px;border-radius:10px}
+#fd-app #ozw .ozw-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted);margin:0 0 8px}
+#fd-app #ozw .ozw-list{display:grid;gap:8px}
+#fd-app #ozw .ozw-it{background:#fff;border:1px solid var(--ozl);border-radius:16px;border-left:4px solid #D9D6D0;overflow:hidden}
+#fd-app #ozw .ozw-it.loss{border-left-color:var(--zr)}#fd-app #ozw .ozw-it.low{border-left-color:var(--za)}#fd-app #ozw .ozw-it.ok{border-left-color:var(--zg)}
+#fd-app #ozw .ozw-h{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 16px;padding:11px 14px;cursor:pointer}
+#fd-app #ozw .ozw-h:hover{background:rgba(28,34,32,.025)}
+#fd-app #ozw .ozw-n{display:grid;gap:2px;min-width:0}#fd-app #ozw .ozw-n b{font-size:14px;font-weight:600;line-height:1.3}#fd-app #ozw .ozw-n small{font-size:12px;color:var(--muted)}
+#fd-app #ozw .ozw-own{font-weight:600;color:var(--muted)}#fd-app #ozw .ozw-own.t{color:#7A3B8C}#fd-app #ozw .ozw-stk.none{color:var(--zr)}
+#fd-app #ozw .ozw-k{display:grid;grid-template-columns:repeat(3,minmax(96px,auto));gap:14px;text-align:right}
+#fd-app #ozw .ozw-k span{display:grid;gap:1px}#fd-app #ozw .ozw-k small{font-size:11.5px;color:var(--muted)}#fd-app #ozw .ozw-k b{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}#fd-app #ozw .ozw-k em{font-style:normal;font-size:11px;color:var(--muted)}
+#fd-app #ozw b.neg,#fd-app #ozw .neg{color:var(--zr)}#fd-app #ozw b.pos{color:var(--zg)}#fd-app #ozw b.amb{color:var(--za)}
+#fd-app #ozw .ozw-st{display:flex;align-items:center;gap:8px}
+#fd-app #ozw .ozw-b{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+#fd-app #ozw .ozw-b.red{background:#FBE9E7;color:var(--zr)}#fd-app #ozw .ozw-b.amb{background:#FCF3DF;color:var(--za)}#fd-app #ozw .ozw-b.grn{background:#E6F4EC;color:var(--zg)}#fd-app #ozw .ozw-b.gray{background:#F1F0EE;color:var(--muted)}
+#fd-app #ozw .ozw-ch{width:9px;height:9px;border-right:2px solid #9A958E;border-bottom:2px solid #9A958E;transform:rotate(45deg);transition:transform .2s;margin:0 2px 4px}#fd-app #ozw .ozw-it.open .ozw-ch{transform:rotate(225deg);margin-bottom:-2px}
+#fd-app #ozw .ozw-body{border-top:1px solid var(--ozl);padding:12px 14px 14px;display:grid;gap:12px;animation:ozwIn .22s ease}
+@keyframes ozwIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#fd-app #ozw .ozw-fact{font-size:13px;background:#F7F6F3;border-radius:12px;padding:9px 12px;line-height:1.45}
+#fd-app #ozw .ozw-sec{display:grid;gap:2px}#fd-app #ozw .ozw-sh{font-size:12px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:0 0 4px}
+#fd-app #ozw .ozw-l{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;font-size:13.5px;border-bottom:1px dashed rgba(28,34,32,.08)}
+#fd-app #ozw .ozw-l>span{display:grid;gap:1px;min-width:0}#fd-app #ozw .ozw-l small{font-size:11.5px;color:var(--muted)}#fd-app #ozw .ozw-l>b{font-variant-numeric:tabular-nums;white-space:nowrap}
+#fd-app #ozw .ozw-l.tot{border-bottom:none;font-weight:650}#fd-app #ozw .ozw-l.tot>b{font-size:15px}#fd-app #ozw .ozw-l.tot.neg>b{color:var(--zr)}#fd-app #ozw .ozw-l.tot.pos>b{color:var(--zg)}
+#fd-app #ozw .ozw-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+#fd-app #ozw .ozw-chip{border:1px solid var(--ozl);background:#F7F6F3;border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer;font-family:inherit;color:inherit}#fd-app #ozw .ozw-chip:hover{border-color:rgba(28,34,32,.25)}
+#fd-app #ozw .ozw-pin{display:flex;align-items:flex-end;gap:8px}#fd-app #ozw .ozw-pin label{display:grid;gap:3px;font-size:12px;color:var(--muted);flex:0 1 180px}#fd-app #ozw .ozw-pin input{height:40px;border-radius:10px;font-size:15px}
+#fd-app #ozw .ozw-pin .btn{height:40px}
+#fd-app #ozw .ozw-prev{font-size:13px;min-height:18px;margin:4px 0}
+#fd-app #ozw .ozw-prot{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;margin:2px 0 4px;cursor:pointer}#fd-app #ozw .ozw-prot input{width:16px;height:16px;flex:none;margin:1px 0 0}
+#fd-app #ozw .ozw-ow{grid-template-columns:auto minmax(0,1fr);align-items:end;gap:6px 14px}#fd-app #ozw .ozw-ow .ozw-sh{grid-column:1/-1}#fd-app #ozw .ozw-owc{margin:0}
+#fd-app #ozw .ozw-cost{display:grid;gap:3px;font-size:12px;color:var(--muted);max-width:220px}#fd-app #ozw .ozw-cost input{height:38px;border-radius:10px}
+#fd-app #ozw .ozw-note{display:block;margin:12px 2px 0;line-height:1.45}
+#fd-dcard .ozw-fixw{display:grid;gap:10px}#fd-dcard .ozw-frs{display:grid;gap:0}
+#fd-dcard .ozw-fr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(28,34,32,.08)}#fd-dcard .ozw-fr>span{display:grid;gap:2px;min-width:0}#fd-dcard .ozw-fr small{font-size:12px;color:var(--muted)}#fd-dcard .ozw-fr>b.pos{color:#1F7A4D;white-space:nowrap}
+#fd-dcard .ozw-ff{display:flex;justify-content:flex-end}#fd-dcard .ozw-lg{font-size:12.5px;padding:2px 0}#fd-dcard .ozw-lg.ok{color:#1F7A4D}#fd-dcard .ozw-lg.bad{color:#C0392B}
+@media (max-width:700px){
+  #fd-app #ozw .ozw-h{grid-template-columns:minmax(0,1fr) auto;padding:11px 12px}#fd-app #ozw .ozw-n{grid-column:1}#fd-app #ozw .ozw-st{grid-column:2;grid-row:1;align-self:start}
+  #fd-app #ozw .ozw-k{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:left}#fd-app #ozw .ozw-k b{font-size:14px}
+  #fd-app #ozw .ozw-fix{flex-direction:column;align-items:stretch}#fd-app #ozw .ozw-flt .pfchips{width:100%}
+  #fd-app #ozw .ozw-ow{grid-template-columns:1fr}#fd-app #ozw .ozw-pin label{flex:1 1 auto}
+}
 /* Озон — раздел «Чьи товары» (03.12.2026) */
 #fd-app #oz .ozv2{margin:0 0 12px;width:max-content;max-width:100%}
 #fd-app #oz .ozoi{margin:0 0 10px}
