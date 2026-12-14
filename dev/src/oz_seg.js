@@ -520,7 +520,7 @@ const ozPerName=p=>{ const M=["января","февраля","марта","ап
   return (p.a===p.b?da+" "+M[ma]:ma===mb?da+"–"+db+" "+M[mb]:da+" "+M[ma]+" – "+db+" "+M[mb]); };
 const ozPrefK=(f,k)=>{ const v=(getPrefs()[f]||{})[k]; return v==null||v===""?null:v; };
 function ozPrefSet(f,k,v){ const p=getPrefs(); p[f]=Object.assign({}, p[f]||{}); if(v==null||v==="") delete p[f][k]; else p[f][k]=v; setPrefs(p,true); }
-function ozBankOps(){ try{ return (typeof BNK==="function"?BNK().ops:[]).filter(o=>String(o.payerInn||"").replace(/\D/g,"")===OZ_INN || /интернет решени|ozon|озон/i.test(o.payerName||"")); }catch(e){ return []; } }
+function ozBankOps(){ try{ return (typeof BNK==="function"?(BNK().ops||[]).concat(BNK().hist||[]):[]).filter(o=>!/перевод\s+собственных/i.test(o.purpose||"") && (String(o.payerInn||"").replace(/\D/g,"")===OZ_INN || /интернет решени|ozon|озон/i.test(o.payerName||"") || (typeof bnIsOz==="function" && bnIsOz(o)))); }catch(e){ return []; } }
 function ozPayFact(per, W, used){ const f=ozPrefK("ozPf", per.k); if(f!=null) return {s:+f, d:ozPrefK("ozPfD", per.k)||per.pay, by:"вы отметили"};
   const L=ozBankOps().filter(o=>!used.has(o) && Math.abs(new Date(String(o.date).slice(0,10))-new Date(per.pay))<=8*864e5).sort((x,y)=>Math.abs(+x.sum-W)-Math.abs(+y.sum-W));
   const o=L[0]; if(!o || Math.abs(+o.sum-W)>Math.max(5, Math.abs(W)*0.03)) return null; used.add(o); return {s:+o.sum, d:String(o.date).slice(0,10), by:"банк"}; }

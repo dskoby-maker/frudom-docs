@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 75;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 76;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -1128,6 +1128,27 @@ function bank_(p, me) {
         } finally { lock.releaseLock(); }
       }
       return { ok: true, man: true, ops: read_('bankops') };
+    }
+    if (op === 'imp') {   /* выписка другого банка (Озон Банк, Сбер…), загруженная файлом (Code.gs ≥ 76, 14.12.2026): строки «st-…» — только поступления;
+         уже есть такие же (ИП + дата + сумма + ИНН плательщика) — пропускаются; раньше даты from — статус «hist» (только для лимита АУСН); del — убрать строки «st-…» */
+      const sid = String(p.supplierId || ''), L = Array.isArray(p.rows) ? p.rows.slice(0, 5000) : [], del = (Array.isArray(p.del) ? p.del : []).map(String).filter(id => /^st-/.test(id));
+      if (!sid && L.length) return { ok: false, error: 'не выбран ИП' };
+      const from = /^\d{4}-\d{2}-\d{2}$/.test(String(p.from || '')) ? String(p.from) : '0000-00-00', acc = String(p.account || 'выписка').slice(0, 80);
+      let added = 0, dup = 0, hist = 0;
+      const lock = LockService.getScriptLock(); lock.waitLock(25000);
+      try { const cur = read_('bankops'), ids = new Set(cur.map(r => String(r.id))), dig = v => String(v || '').replace(/\D/g, ''), kk = (d, sm, inn) => sid + '|' + String(d).slice(0, 10) + '|' + (Math.round((+sm || 0) * 100)) + '|' + dig(inn);
+        const seen = new Set(cur.filter(r => String(r.supplierId) === sid && !del.includes(String(r.id))).map(r => kk(r.date, r.sum, r.payerInn)));
+        const sn = nameMap_('suppliers'), now = new Date().toISOString(), up = [];
+        L.forEach(x => { const d = String(x.date || '').slice(0, 10), sm = Math.round((+x.sum || 0) * 100) / 100; if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !(sm > 0)) return;
+          const id = 'st-' + String(x.id || '').replace(/[^\w\-]/g, '').slice(0, 60), k = kk(d, sm, x.payerInn);
+          if (!/^st-\w/.test(id) || ids.has(id) || seen.has(k)) { dup++; return; }
+          ids.add(id); seen.add(k); const h = d < from; if (h) hist++; else added++;
+          up.push({ id: id, opId: String(x.num || '').slice(0, 40), date: d, supplierId: sid, supplierName: sn[sid] || '', account: acc, sum: String(sm),
+            payerName: String(x.payerName || '').slice(0, 300), payerInn: dig(x.payerInn).slice(0, 12), purpose: String(x.purpose || '').slice(0, 1000),
+            status: h ? 'hist' : 'new', statusName: h ? 'До загрузки — только для лимита АУСН' : '', docs: '', docsText: '', by: me.name, at: now }); });
+        if (up.length || del.length) upsertList_('bankops', { upsert: up, del: del });
+      } finally { lock.releaseLock(); }
+      return { ok: true, added: added, hist: hist, dup: dup, removed: del.length, ops: read_('bankops') };
     }
     if (op === 'set') {   /* сайт разнёс / подтвердил / пропустил операции */
       const L = Array.isArray(p.rows) ? p.rows : []; if (!L.length) return { ok: true };
