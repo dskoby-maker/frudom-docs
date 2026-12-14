@@ -26,6 +26,14 @@ const ctx={ SpreadsheetApp:{getActive:()=>ss, openById:id=>{ const X=ctx.__ext&&
       if(cv.fail) return {getResponseCode:()=>500, getContentText:()=>'{}'};
       if(m[2]==='copy'){ if(!files[m[1]]) return {getResponseCode:()=>404, getContentText:()=>'{}'}; const nid='g'+(++fileN); files[nid]={getBytes:()=>Buffer.alloc(0)}; cv.last=JSON.parse(o.payload); return {getResponseCode:()=>200, getContentText:()=>JSON.stringify({id:nid})}; }
       cv.n++; cv.exp=m[1]; return {getResponseCode:()=>200, getBlob:()=>({getBytes:()=>FAKE_PDF})}; }
+    if(/api-performance\.ozon\.ru/.test(url)){ const z=ctx.__perf||{}, R=(c,b)=>({getResponseCode:()=>c,getContentText:()=>JSON.stringify(b)}), pth=url.replace(/^https:\/\/[^/]+/,'');   /* тестовая реклама Озона: ctx.__perf = {c, k, camps:[], rows:[]} */
+      (ctx.__perfCalls=ctx.__perfCalls||[]).push(pth);
+      if(pth==='/api/client/token'){ const b=JSON.parse(o.payload||'{}'); return b.client_id===z.c&&b.client_secret===z.k?R(200,{access_token:'tok1',expires_in:1800}):R(401,{error:'invalid_client'}); }
+      if(((o&&o.headers)||{}).Authorization!=='Bearer tok1') return R(401,{error:'unauthorized'});
+      if(pth==='/api/client/campaign') return R(200,{list:z.camps||[]});
+      if(/^\/api\/client\/statistics\/daily\/json/.test(pth)) return R(200,{rows:z.rows||[]});
+      const m=pth.match(/^\/api\/client\/campaign\/(\d+)\/(activate|deactivate)$/); if(m){ const c=(z.camps||[]).find(x=>String(x.id)===m[1]); if(!c) return R(404,{}); c.state=m[2]==='activate'?'CAMPAIGN_STATE_RUNNING':'CAMPAIGN_STATE_INACTIVE'; return R(200,{}); }
+      return R(404,{message:'not found'}); }
     if(/api-seller\.ozon\.ru/.test(url)){ const z=ctx.__oz||{}, h=(o&&o.headers)||{}, R=(c,b)=>({getResponseCode:()=>c,getContentText:()=>JSON.stringify(b)});   /* тестовый Озон: ctx.__oz = {keys:{clientId:apiKey}, types, days:{дата:[начисления]}, products, page} */
       if(!z.keys||z.keys[h['Client-Id']]!==h['Api-Key']) return R(403,{code:7,message:'Invalid Api-Key'});
       const b=JSON.parse(o.payload||'{}'); (ctx.__ozCalls=ctx.__ozCalls||[]).push({path:url.replace(/^https:\/\/[^/]+/,''), b});
@@ -47,8 +55,8 @@ const ctx={ SpreadsheetApp:{getActive:()=>ss, openById:id=>{ const X=ctx.__ext&&
           else { const k=A[aid].findIndex(x=>x.id===id); if(k>=0){ const x=A[aid].splice(k,1)[0]; x.max_action_price=x.max_action_price||x.action_price; x.action_price=0; C[aid].push(x); } }
           okI.push(id); });
         return R(200,{result:{product_ids:okI, rejected:rej}}); }
-      if(/v5\/product\/info\/prices/.test(url)){ const P=z.prices||{}; return R(200,{items:((b.filter||{}).offer_id||[]).filter(a=>P[a]).map(a=>({offer_id:a, product_id:1, price:P[a]}))}); }
-      if(/v1\/product\/import\/prices/.test(url)){ const P=z.prices=z.prices||{}; return R(200,{result:(b.prices||[]).map(x=>{ if(!P[x.offer_id]) return {offer_id:x.offer_id, updated:false, errors:[{message:'нет товара'}]}; P[x.offer_id]=Object.assign({},P[x.offer_id],{price:+x.price, old_price:+x.old_price}); return {offer_id:x.offer_id, updated:true, errors:[]}; })}); }
+      if(/v5\/product\/info\/prices/.test(url)){ const P=z.prices||{}; return R(200,{items:((b.filter||{}).offer_id||Object.keys(P)).filter(a=>P[a]).map(a=>({offer_id:a, product_id:(P[a].pid||1), price:P[a], commissions:P[a].comm||{}}))}); }
+      if(/v1\/product\/import\/prices/.test(url)){ const P=z.prices=z.prices||{}; return R(200,{result:(b.prices||[]).map(x=>{ if(!P[x.offer_id]) return {offer_id:x.offer_id, updated:false, errors:[{message:'нет товара'}]}; P[x.offer_id]=Object.assign({},P[x.offer_id],{price:+x.price, old_price:+x.old_price}, P[x.offer_id].marketing_seller_price?{marketing_seller_price:Math.min(+P[x.offer_id].marketing_seller_price, +x.price)>=+x.price?+x.price:+x.price}:{}); return {offer_id:x.offer_id, updated:true, errors:[]}; })}); }
       return R(404,{message:'not found'}); }
     const tbFake=(u,tok)=>{ const tb=ctx.__tb||{}, T=(tb.tokens||{})[tok]; globalThis.__tbCalls=(globalThis.__tbCalls||0)+1;   /* тестовый Т-Бизнес: ctx.__tb = {tokens:{токен:{accounts, ops}}, sslFail, proxy:{key}} */
       if(!T) return {code:401, text:'{"errorMessage":"unauthorized"}'};

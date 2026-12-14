@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 74;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 75;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -772,10 +772,12 @@ function ozAgRun_(who) {
       const o = OF[x.pid], art = o && o.art, g = art && G[art], k = x.a.id + '|' + x.pid; if (!g || g.p0 == null || seenK[k]) return; seenK[k] = 1;
       if (st0.skip[k] && st0.skip[k] > now) return;
       const base = { aid: String(x.a.id), title: String(x.a.title || 'Акция ' + x.a.id), end: String(x.a.date_end || ''), pid: x.pid, art: art, name: g.n || o.name || art, p0: g.p0, pt: g.pt, c: g.c, lim: g.R15 || g.p0 };
-      if (x.on) { const ap = +x.p.action_price; if (!(ap > 0)) return; const u = ozAgUnit_(g, ap, rate); if (u >= -0.5) return;
-        props.push(Object.assign(base, { k: 'off', ap: ap, u: u, why: 'по акции ' + ap + ' ₽ — минус ' + Math.abs(Math.round(u)) + ' ₽ с каждой продажи (без убытка от ' + g.p0 + ' ₽)' }));
-      } else { const mx = +x.p.max_action_price; if (!(mx > 0)) return; const u = ozAgUnit_(g, mx, rate); if (u < target) return;
-        const pr = Object.assign(base, { k: 'on', ap: mx, u: u, why: 'можно по ' + mx + ' ₽ — прибыль ≈ ' + Math.round(u) + ' ₽ с 1 шт (цель ' + target + ' ₽)' });
+      /* 14.12.2026: у товаров realFBS своя цель — маржа не ниже g.lo (25%); в акцию — только если маржа по цене акции не ниже g.hi (30%) */
+      const glo = g.lo != null ? +g.lo : null, ghi = g.hi != null ? +g.hi : null, pc0 = v => Math.round(v * 100) + '%';
+      if (x.on) { const ap = +x.p.action_price; if (!(ap > 0)) return; const u = ozAgUnit_(g, ap, rate); if (glo != null ? u / ap >= glo - 0.0005 : u >= -0.5) return;
+        props.push(Object.assign(base, { k: 'off', ap: ap, u: u, why: glo != null ? 'по акции ' + ap + ' ₽ — маржа ' + pc0(u / ap) + ' (нужно не ниже ' + pc0(glo) + ')' : 'по акции ' + ap + ' ₽ — минус ' + Math.abs(Math.round(u)) + ' ₽ с каждой продажи (без убытка от ' + g.p0 + ' ₽)' }));
+      } else { const mx = +x.p.max_action_price; if (!(mx > 0)) return; const u = ozAgUnit_(g, mx, rate); if (ghi != null ? u / mx < ghi - 0.0005 : u < target) return;
+        const pr = Object.assign(base, { k: 'on', ap: mx, u: u, why: ghi != null ? 'можно по ' + mx + ' ₽ — маржа ' + pc0(u / mx) + ', прибыль ≈ ' + Math.round(u) + ' ₽ с 1 шт' : 'можно по ' + mx + ' ₽ — прибыль ≈ ' + Math.round(u) + ' ₽ с 1 шт (цель ' + target + ' ₽)' });
         if (+x.p.min_stock > 0) { pr.stock = Math.max(+x.p.min_stock, +x.p.stock || 0); pr.man = 'для этой акции Озон просит выделить остаток (' + pr.stock + ' шт) — проверьте и включите сами'; }
         props.push(pr); }
       /* 13.12.2026: товар Тани помощник ведёт так же, как ваш, — в минус не продаём ничей товар (просьба Даниила) */
@@ -789,11 +791,14 @@ function ozAgRun_(who) {
   st0._off = made.filter(m => m.ok && m.k === 'off').map(m => m.art);
   let pm = null; try { pm = ozPmRun_(cfg, key, st0, who === 'auto' ? 'помощник' : who); } catch (e) { pm = { made: [], err: String(e.message || e).slice(0, 200) }; }
   if (pm) { run.pm = { n: pm.n || 0, done: (pm.made || []).filter(m => m.ok).length, note: pm.note || '', err: pm.err || '', low: pm.low || [] }; made = made.concat(pm.made || []); }
+  let ad = null; try { ad = ozAdRun_(cfg, st0, who === 'auto' ? 'помощник' : who); } catch (e) { ad = { made: [], err: String(e.message || e).slice(0, 200) }; }
+  if (ad) { run.ad = { n: (ad.rows || []).length, done: (ad.made || []).filter(m => m.ok).length, err: ad.err || '', mg: ad.mg }; made = made.concat(ad.made || []); }
   const prevIds = (st0.props || []).map(x => x.id);
-  ozAgEdit_(s => { s.run = run; if (!run.err) s.props = props; made.slice().reverse().forEach(m => s.log.unshift(m));
+  ozAgEdit_(s => { s.run = run; if (!run.err) s.props = props; if (ad && !ad.err) s.ad = { at: run.at, mg: ad.mg, rows: ad.rows || [] }; made.slice().reverse().forEach(m => s.log.unshift(m));
+    (ad && ad.made || []).forEach(m => { if (m.ok) s.skip['ad|' + m.cid] = Date.now() + 3 * 864e5; });
     (pm && pm.made || []).forEach(m => { if (m.k === 'min') { s.skip['mn|' + m.art] = Date.now() + (m.ok ? 1 : 0.5) * 864e5; } else if (m.ok) s.skip['pm|' + m.art] = Date.now() + (ozPmCfg_(cfg).cool || 2) * 864e5; }); });
   const fresh = props.filter(x => prevIds.indexOf(x.id) < 0);
-  const ev = made.map(m => ({ action: 'Озон', text: m.k === 'min' ? (m.ok ? 'Защита от минуса' : 'Не получилось поставить защиту') + ': ' + m.name + ' (' + m.art + ') — ' + m.why + (m.ok ? '' : ' · ' + m.err) : m.k === 'price' ? (m.ok ? 'Поднял цену' : 'Не получилось поднять цену') + ': ' + m.name + ' (' + m.art + ') ' + m.prev + ' → ' + m.ap + ' ₽ — ' + m.why + (m.ok ? '' : ' · ' + m.err)
+  const ev = made.map(m => ({ action: 'Озон', text: m.k === 'adoff' ? (m.ok ? 'Остановил рекламу' : 'Не получилось остановить рекламу') + ' «' + m.title + '» — ' + m.why + (m.ok ? '' : ' · ' + m.err) : m.k === 'min' ? (m.ok ? 'Защита от минуса' : 'Не получилось поставить защиту') + ': ' + m.name + ' (' + m.art + ') — ' + m.why + (m.ok ? '' : ' · ' + m.err) : m.k === 'price' ? (m.ok ? 'Поднял цену' : 'Не получилось поднять цену') + ': ' + m.name + ' (' + m.art + ') ' + m.prev + ' → ' + m.ap + ' ₽ — ' + m.why + (m.ok ? '' : ' · ' + m.err)
     : (m.ok ? (m.k === 'on' ? 'Добавил в акцию' : 'Убрал из акции') : 'Не получилось ' + (m.k === 'on' ? 'добавить в акцию' : 'убрать из акции')) + ' «' + m.title + '»: ' + m.name + ' (' + m.art + ') — ' + m.why + (m.ok ? '' : ' · ' + m.err) }));
   if (pm && pm.err && who === 'auto') ev.push({ action: 'Озон', text: 'Помощник не смог проверить маржу: ' + pm.err });
   if (fresh.length) ev.push({ action: 'Озон', text: 'Помощник предлагает ' + fresh.length + ' ' + (fresh.length === 1 ? 'изменение' : 'изменений') + ' по акциям: ' + fresh.slice(0, 3).map(x => (x.k === 'on' ? '+ ' : '− ') + x.name).join('; ') + (fresh.length > 3 ? '…' : '') + ' — вкладка «Озон»' });
@@ -816,26 +821,29 @@ function ozPmRun_(cfg, key, st0, who) {
   if (age > 30) return { made: [], note: 'данные с сайта старше 30 дней — откройте вкладку «Озон» → «Цены и остатки», чтобы помощник посчитал по свежим расходам' };
   /* 13.12.2026: маржа считается по ЦЕНЕ СЕЙЧАС (цена с акциями продавца — marketing_seller_price) и расходам с сайта (r, fix, c),
      а не по продажам прошлых дней — помощник работает и без открытого сайта. Плюс защита: минимальная цена на Озоне = «без убытка». */
-  const now = Date.now(), rate = st0.guard ? +st0.guard.rate || 0.08 : 0.08, arts = Object.keys(G).filter(a => G[a] && G[a].c != null && G[a].p0 > 0 && !(G[a].t && !pc.t));
+  const now = Date.now(), rate = st0.guard ? +st0.guard.rate || 0.08 : 0.08, rfM = st0.guard && st0.guard.rf, rfOld = !rfM || !rfM.at || (now - Date.parse(rfM.at)) / 864e5 > 3;
+  const arts = Object.keys(G).filter(a => G[a] && G[a].c != null && G[a].p0 > 0 && !(G[a].t && !pc.t) && !(G[a].rf && rfOld));
   const P = {}; for (let i = 0; i < arts.length; i += 100) Object.assign(P, ozAgPrices_(key.K, arts.slice(i, i + 100)));
   const need = (g, mg) => { const k = (1 - (+g.r || 0)) * (1 - rate) - mg; return k > 0.05 ? Math.ceil(((+g.fix || 0) * (1 - rate) + (+g.c || 0)) / k) : null; };
   const out = { made: [], n: 0, low: [] }, cand = [];
   const offArts = (st0._off || []);
   arts.forEach(a => { const g = G[a], cur = P[a]; if (!cur || !(cur.price > 0)) return; const pe = cur.mk > 0 && offArts.indexOf(a) < 0 ? Math.min(cur.mk, cur.price) : cur.price;
-    const u = ozAgUnit_(g, pe, rate), mg = u / pe, p20 = need(g, pc.hi);
-    if (mg >= pc.lo || !p20) return; if (st0.skip && st0.skip['pm|' + a] > now) return;
-    cand.push({ art: a, g: g, cur: cur, mh: mg, pe: pe, p20: p20 }); });
+    const lo = g.lo != null ? +g.lo : pc.lo, hi = g.hi != null ? +g.hi : pc.hi, u = ozAgUnit_(g, pe, rate), mg = u / pe, p20 = need(g, hi);
+    if (mg >= lo || !p20) return; if (st0.skip && st0.skip['pm|' + a] > now) return;
+    cand.push({ art: a, g: g, cur: cur, mh: mg, pe: pe, p20: p20, lo: lo, hi: hi }); });
+  if (rfOld && Object.keys(G).some(a => G[a] && G[a].rf)) out.note = 'realFBS: закупка с сайта старше 3 дней — цены realFBS не трогаю, пока сайт не пришлёт свежие данные (откройте сайт)';
   cand.sort((x, y) => x.mh - y.mh); out.n = cand.length; out.low = cand.slice(0, 20).map(x => [x.art, Math.round(x.mh * 1000) / 10]);
   cand.slice(0, Math.max(0, +pc.max || 0)).forEach(x => { const cur = x.cur, g = x.g;
     const goal = Math.ceil(cur.price * x.p20 / x.pe), np = Math.min(goal, Math.ceil(cur.price * (1 + (+pc.cap || 1)))), f = goal / cur.price, capd = np < goal; x.f = f;
     if (!(np > cur.price)) return;
-    const why = 'продавался по ' + Math.round(x.pe) + ' ₽ — маржа ' + Math.round(x.mh * 100) + '% (нужно не ниже ' + Math.round(pc.lo * 100) + '%), цель ' + Math.round(pc.hi * 100) + '%' + (capd ? ' — за раз не больше +' + Math.round((+pc.cap || 1) * 100) + '%, остальное в следующий раз' : '');
+    const why = (g.rf ? 'realFBS: ' : '') + 'продавался по ' + Math.round(x.pe) + ' ₽ — маржа ' + Math.round(x.mh * 100) + '% (нужно не ниже ' + Math.round(x.lo * 100) + '%), цель ' + Math.round(x.hi * 100) + '%' + (g.rf ? ' (закупка — по «ДАНЯ»)' : '') + (capd ? ' — за раз не больше +' + Math.round((+pc.cap || 1) * 100) + '%, остальное в следующий раз' : '');
     const m = ozAgPriceSet_(key.K, x.art, np, cur.old > np ? cur.old : 0, who, g.n || x.art);
-    m.prev = cur.price; m.prevOld = cur.old; m.title = 'Маржа ' + Math.round(pc.lo * 100) + '–' + Math.round(pc.hi * 100) + '%'; m.why = why; out.made.push(m); if (m.ok) cur.price = np; });
+    m.prev = cur.price; m.prevOld = cur.old; m.title = 'Маржа ' + Math.round(x.lo * 100) + '–' + Math.round(x.hi * 100) + '%' + (g.rf ? ' · realFBS' : ''); m.why = why; out.made.push(m); if (m.ok) { cur.price = np; cur.mk = 0; } });
   /* защита после подъёма цен: минимальная цена (ниже неё акции Озона цену не опустят) не ниже «без убытка» */
-  arts.forEach(a => { const g = G[a], cur = P[a], p0 = need(g, 0); if (!cur || !(cur.price > 0) || !p0) return; const want = Math.min(p0, cur.price);
+  arts.forEach(a => { const g = G[a], cur = P[a], p0 = need(g, g.rf && g.lo != null ? +g.lo : 0); if (!cur || !(cur.price > 0) || !p0) return; const want = Math.min(p0, cur.price);
     if (cur.min >= want || (st0.skip && st0.skip['mn|' + a] > now)) return;
-    const m = ozAgMinSet_(key.K, a, cur, want, who, g.n || a); m.prevMin = cur.min; out.made.push(m); });
+    const m = ozAgMinSet_(key.K, a, cur, want, who, g.n || a); m.prevMin = cur.min; if (g.rf) m.why = 'минимальная цена ' + (cur.min || 0) + ' → ' + Math.ceil(want) + ' ₽ (маржа ' + Math.round((+g.lo || 0) * 100) + '%) — акции Озона не опустят цену ниже'; out.made.push(m); });
+  st0._P = P;   /* цены сейчас (после подъёмов) — для проверки рекламы */
   return out; }
 /* включить / выключить «держать маржу» — запустить в Apps Script (ставит и расписание помощника, раз в 6 часов) */
 function ozMarginOn() { const pr = PropertiesService.getScriptProperties(), c = ozAgCfg_(); c.on = true; c.pm = Object.assign(ozPmCfg_(c), { on: true });
@@ -843,6 +851,52 @@ function ozMarginOn() { const pr = PropertiesService.getScriptProperties(), c = 
   try { log_({ name: 'Даниил' }, [{ action: 'Озон', text: 'Помощник: держать маржу не ниже ' + Math.round(c.pm.lo * 100) + '% (поднимать до ' + Math.round(c.pm.hi * 100) + '%), не больше +' + Math.round(c.pm.cap * 100) + '% за раз' }]); } catch (e) {}
   const r = ozAgRun_('Даниил'); return 'Включено. Проверено: ' + JSON.stringify(r.pm || {}) + (r.err ? ' · акции: ' + r.err : ''); }
 function ozMarginOff() { const pr = PropertiesService.getScriptProperties(), c = ozAgCfg_(); c.pm = Object.assign(ozPmCfg_(c), { on: false }); pr.setProperty('OZ_AGENT', JSON.stringify(c)); return 'Выключено: цены больше не меняются сами'; }
+/* ===== Реклама Озона (Performance API, Code.gs ≥ 75, 14.12.2026, просьба Даниила «реклама — только если не в убыток») =====
+   Ключ — свойство скрипта OZ_PERF {c — Client ID (…@advertising.performance.ozon.ru), k — Client Secret}; токен на 30 минут — в кэше скрипта.
+   Раз в 6 часов (вместе с помощником): кампании и расходы за 7 дней. Если кампания потратила 300+ ₽, а ДРР (расход ÷ продажи с рекламы)
+   выше средней маржи магазина (маржа с сайта уже учитывает среднюю рекламу — правило строже, чем нужно) — реклама съедает прибыль:
+   в режиме «сам» кампания останавливается (3 дня не трогается, «Отменить» — запускает снова). Сам помощник рекламу НЕ запускает и бюджеты не меняет. */
+const OZ_PERF_URL = 'https://api-performance.ozon.ru';
+function ozPerfKey_() { try { const v = JSON.parse(PropertiesService.getScriptProperties().getProperty('OZ_PERF') || 'null'); return v && v.c && v.k ? v : null; } catch (e) { return null; } }
+function ozPerfView_() { const K = ozPerfKey_(); return K ? { on: true, c4: String(K.c).split('@')[0].slice(-4), at: K.at || '' } : { on: false }; }
+function ozPerfTokNew_(K) { let r; try { r = UrlFetchApp.fetch(OZ_PERF_URL + '/api/client/token', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ client_id: K.c, client_secret: K.k, grant_type: 'client_credentials' }), muteHttpExceptions: true }); }
+  catch (e) { return { ok: false, err: String(e.message || e).slice(0, 150) }; }
+  const j = ozRes_(r); if (j.code === 200 && j.body && j.body.access_token) return { ok: true, tok: String(j.body.access_token) };
+  return { ok: false, err: 'код ' + j.code + (j.body && (j.body.error_description || j.body.message || j.body.error) ? ' — ' + (j.body.error_description || j.body.message || j.body.error) : j.text ? ' — ' + j.text : '') }; }
+function ozPerfReq_(method, path, body) { const K = ozPerfKey_(); if (!K) throw new Error('не подключён ключ рекламы'); const C = CacheService.getScriptCache();
+  for (let i = 0; i < 2; i++) { let tok = i ? '' : C.get('ozperf_tok');
+    if (!tok) { const t = ozPerfTokNew_(K); if (!t.ok) throw new Error('Озон не выдал доступ к рекламе: ' + t.err); tok = t.tok; C.put('ozperf_tok', tok, 1500); }
+    const o = { method: method, headers: { Authorization: 'Bearer ' + tok }, muteHttpExceptions: true }; if (method !== 'get') { o.contentType = 'application/json'; o.payload = JSON.stringify(body || {}); }
+    const r = ozRes_(UrlFetchApp.fetch(OZ_PERF_URL + path, o)); if (r.code === 401 && !i) { C.remove('ozperf_tok'); continue; } return r; }
+  return { code: 401, body: null, text: 'нет доступа' }; }
+const ozPerfN_ = v => { if (v == null || v === '') return 0; const n = +String(v).replace(/\s/g, '').replace(',', '.'); return isFinite(n) ? n : 0; };
+const ozMskDay_ = ms => Utilities.formatDate(new Date(ms), 'Europe/Moscow', 'yyyy-MM-dd');
+/* кампании + расход и продажи с рекламы за 7 дней: [{cid, title, state, run, type, pay, s — расход, o — продажи, n — заказы, drr}] */
+function ozAdStat_() {
+  const L = ozPerfReq_('get', '/api/client/campaign'); if (L.code !== 200 || !L.body) throw new Error('кампании: ' + ozAgErr_(L, '/api/client/campaign'));
+  const camps = (L.body.list || L.body.campaigns || L.body.items || []).filter(c => c && c.id != null), M = {};
+  camps.forEach(c => { const st = String(c.state || ''); M[String(c.id)] = { cid: String(c.id), title: String(c.title || 'Кампания ' + c.id).slice(0, 120), state: st, run: /RUNNING|ACTIVE/i.test(st), type: String(c.advObjectType || c.type || ''), pay: String(c.paymentType || ''), s: 0, o: 0, n: 0 }; });
+  const to = ozMskDay_(Date.now()), from = ozMskDay_(Date.now() - 6 * 864e5);
+  const D = ozPerfReq_('get', '/api/client/statistics/daily/json?dateFrom=' + from + '&dateTo=' + to);
+  if (D.code !== 200 || !D.body) throw new Error('статистика: ' + ozAgErr_(D, '/api/client/statistics/daily/json'));
+  (D.body.rows || D.body.list || []).forEach(r => { const id = String(r.id != null ? r.id : r.campaignId); const x = M[id] || (M[id] = { cid: id, title: String(r.title || 'Кампания ' + id), state: '', run: false, type: '', pay: '', s: 0, o: 0, n: 0 });
+    x.s += ozPerfN_(r.moneySpent != null ? r.moneySpent : r.expense); x.o += ozPerfN_(r.ordersMoney != null ? r.ordersMoney : r.revenue); x.n += ozPerfN_(r.orders); });
+  const rows = Object.keys(M).map(k => M[k]).map(x => Object.assign(x, { s: Math.round(x.s * 100) / 100, o: Math.round(x.o * 100) / 100, drr: x.o > 0 ? Math.round(x.s / x.o * 1e4) / 1e4 : (x.s > 0 ? null : 0) }));
+  rows.sort((a, b) => b.s - a.s); return { from: from, to: to, rows: rows.slice(0, 80) }; }
+/* средняя маржа магазина по ценам сейчас (с сайта): Σ шт × цена × маржа ÷ Σ шт × цена */
+function ozAdMargin_(st0) { const G = (st0.guard && st0.guard.items) || {}, P = st0._P || {}, rate = st0.guard ? +st0.guard.rate || 0.08 : 0.08; let a = 0, b = 0;
+  Object.keys(G).forEach(k => { const g = G[k]; if (!g || !(g.q > 0)) return; const cur = P[k], pe = cur && cur.price > 0 ? (cur.mk > 0 ? Math.min(cur.mk, cur.price) : cur.price) : (g.pe || g.rv);
+    const mh = cur && cur.price > 0 && g.c != null ? ozAgUnit_(g, pe, rate) / pe : g.mh; if (mh == null || !(pe > 0)) return; const w = g.q * pe; a += w * mh; b += w; });
+  return b > 0 ? Math.round(a / b * 1e4) / 1e4 : null; }
+function ozAdSet_(x, on, who) { const r = ozPerfReq_('post', '/api/client/campaign/' + encodeURIComponent(x.cid) + '/' + (on ? 'activate' : 'deactivate'), {});
+  const ok = r.code === 200; return Object.assign({}, x, { k: on ? 'adon' : 'adoff', lid: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at: new Date().toISOString(), by: who, ok: ok, err: ok ? '' : ozAgErr_(r, 'реклама').slice(0, 200), why: on ? 'отмена: ' + (x.why || '') : x.why, name: x.title, art: 'кампания ' + x.cid }); }
+function ozAdRun_(cfg, st0, who) {
+  if (!ozPerfKey_()) return null; const S = ozAdStat_(), mg = ozAdMargin_(st0), now = Date.now(), out = { made: [], rows: S.rows, mg: mg };
+  if (mg == null) { out.err = 'нет маржи товаров с сайта — откройте вкладку «Озон»'; return out; }
+  const bad = S.rows.filter(x => x.run && x.s >= 300 && (x.drr == null || x.drr > Math.max(0, mg)) && !(st0.skip && st0.skip['ad|' + x.cid] > now));
+  bad.forEach(x => { x.bad = 1; x.why = 'за 7 дней реклама потратила ' + Math.round(x.s) + ' ₽, продажи с неё ' + Math.round(x.o) + ' ₽ — ДРР ' + (x.drr == null ? '∞' : Math.round(x.drr * 100) + '%') + ' при средней марже ' + Math.round(mg * 100) + '%: реклама съедает прибыль'; });
+  if (cfg.on && cfg.mode === 'auto') bad.slice(0, 10).forEach(x => out.made.push(ozAdSet_(x, false, who)));
+  return out; }
 function ozGet_(K) { return { method: 'get', headers: { 'Client-Id': String(K.c), 'Api-Key': String(K.k) }, muteHttpExceptions: true }; }
 /* убрать / добавить в акцию по новой логике: «Промокоды» — /v2/actions/products/deactivate, остальные — /v1/actions/products/update
    с предельной ценой: для «убрать» ставим цену не ниже «маржа 15%» (или «без убытка»): выше лимита акции — Озон убирает товар,
@@ -877,7 +931,7 @@ function ozAgTrig_() { return ScriptApp.getProjectTriggers().some(t => t.getHand
 function ozAgentTick() { const cfg = ozAgCfg_(); if (!cfg.on) return 'off'; return JSON.stringify(ozAgRun_('auto')); }
 function ozAgView_(s) { const cfg = ozAgCfg_(); let trig = null; try { trig = ozAgTrig_(); } catch (e) { trig = null; }
   return { ok: true, ver: CODE_VER, cfg: cfg, trig: trig, run: s.run || null, props: s.props || [], log: (s.log || []).slice(0, 80),
-    guard: s.guard ? { at: s.guard.at, by: s.guard.by, n: Object.keys(s.guard.items || {}).length, target: s.guard.target } : null }; }
+    guard: s.guard ? { at: s.guard.at, by: s.guard.by, n: Object.keys(s.guard.items || {}).length, target: s.guard.target, rf: s.guard.rf || null } : null, perf: ozPerfView_(), ad: s.ad || null }; }
 function ozAgent_(p, me, op) {
   if (op === 'agStatus') return ozAgView_(ozAgGet_());
   if (op === 'agGuard') { let it = p.items; if (typeof it === 'string') { try { it = JSON.parse(it); } catch (e) { return { ok: false, error: 'данные не прочитались' }; } }
@@ -886,8 +940,11 @@ function ozAgent_(p, me, op) {
     Object.keys(it).slice(0, 3000).forEach(a => { const g = it[a] || {}; if (!a || (num(g.p0) == null && num(g.R20) == null)) return;
       clean[String(a).slice(0, 80)] = { n: String(g.n || '').slice(0, 120), c: +g.c || 0, r: Math.max(0, Math.min(0.95, +g.r || 0)), fix: +g.fix || 0, p0: num(g.p0) == null ? null : Math.round(+g.p0), pt: num(g.pt) == null ? null : Math.round(+g.pt), t: g.t ? 1 : 0,
         mh: num(g.mh), rv: num(g.rv), R15: num(g.R15), R20: num(g.R20), q: num(g.q), cm: num(g.cm),
-        pe: num(g.pe), st: num(g.st), u: num(g.u), net: num(g.net) }; });   /* 13.12.2026: цена продажи сейчас, остаток, прибыль и на р/с с 1 шт — для сводки и ИИ */
-    ozAgEdit_(s => { s.guard = { at: new Date().toISOString(), by: me.name, rate: Math.max(0, Math.min(0.5, +p.rate || 0)), target: isFinite(+p.target) ? +p.target : 50, items: clean }; });
+        pe: num(g.pe), st: num(g.st), u: num(g.u), net: num(g.net) };
+      /* 14.12.2026: realFBS — своя цель маржи (lo — не ниже, hi — поднимать до) */
+      if (g.rf) { const lo = num(g.lo), hi = num(g.hi); Object.assign(clean[String(a).slice(0, 80)], { rf: 1, lo: lo == null ? 0.25 : Math.max(0, Math.min(0.8, lo)), hi: hi == null ? 0.30 : Math.max(0, Math.min(0.8, hi)) }); } });   /* 13.12.2026: цена продажи сейчас, остаток, прибыль и на р/с с 1 шт — для сводки и ИИ */
+    let rf = null; try { rf = p.rf ? JSON.parse(String(p.rf)) : null; } catch (e) { rf = null; }
+    ozAgEdit_(s => { s.guard = { at: new Date().toISOString(), by: me.name, rate: Math.max(0, Math.min(0.5, +p.rate || 0)), target: isFinite(+p.target) ? +p.target : 50, items: clean, rf: rf && typeof rf === 'object' ? rf : null }; });
     return { ok: true, n: Object.keys(clean).length }; }
   if (op === 'agCfg') { const c = ozAgCfg_();
     if (p.on != null) c.on = String(p.on) === '1' || p.on === true; if (p.mode === 'auto' || p.mode === 'advise') c.mode = p.mode;
@@ -902,6 +959,16 @@ function ozAgent_(p, me, op) {
   if (op === 'agSkip') { const id = String(p.pid || ''), days = Math.max(1, Math.min(90, +p.days || 14));
     ozAgEdit_(s => { const x = s.props.find(y => y.id === id); if (!x) return; s.skip[x.aid + '|' + x.pid] = Date.now() + days * 864e5; s.props = s.props.filter(y => y.id !== id); });
     return ozAgView_(ozAgGet_()); }
+  if (op === 'agPerfKey') { const c = String(p.clientId || '').trim().slice(0, 120), k = String(p.secret || '').trim().slice(0, 200);
+    if (!c || !k) return { ok: false, error: 'нужны Client ID и Client Secret' };
+    const t = ozPerfTokNew_({ c: c, k: k }); if (!t.ok) return { ok: false, error: 'Озон не принял ключ рекламы: ' + t.err };
+    PropertiesService.getScriptProperties().setProperty('OZ_PERF', JSON.stringify({ c: c, k: k, at: new Date().toISOString() }));
+    CacheService.getScriptCache().put('ozperf_tok', t.tok, 1500);
+    try { log_(me, [{ action: 'Озон', text: 'Подключён ключ рекламы Озона (Performance API) …' + c.slice(-4) }]); } catch (e) {}
+    const v = ozAgView_(ozAgGet_()); try { v.stat = ozAdStat_(); } catch (e) { v.statErr = String(e.message || e).slice(0, 200); } return v; }
+  if (op === 'agPerfDel') { PropertiesService.getScriptProperties().deleteProperty('OZ_PERF'); CacheService.getScriptCache().remove('ozperf_tok');
+    try { log_(me, [{ action: 'Озон', text: 'Отключён ключ рекламы Озона' }]); } catch (e) {} return ozAgView_(ozAgGet_()); }
+  if (op === 'agPerfStat') { const v = ozAgView_(ozAgGet_()); try { v.stat = ozAdStat_(); } catch (e) { v.statErr = String(e.message || e).slice(0, 200); } return v; }
   const key = ozAgKey_(ozAgCfg_()); if (!key) return { ok: false, error: 'не подключён ключ Озона' };
   if (op === 'agDo') { const ids = (Array.isArray(p.ids) ? p.ids : String(p.ids || '').split(',')).map(String);
     const s0 = ozAgGet_(), L = s0.props.filter(x => ids.indexOf(x.id) >= 0); if (!L.length) return { ok: false, error: 'предложение уже неактуально — нажмите «Проверить сейчас»' };
@@ -912,11 +979,12 @@ function ozAgent_(p, me, op) {
   if (op === 'agUndo') { const lid = String(p.lid || ''), s0 = ozAgGet_(), x = s0.log.find(y => y.lid === lid);
     if (!x || !x.ok || x.undone) return { ok: false, error: 'это действие уже отменено или не найдено' };
     let made;
-    if (x.k === 'price') made = [ozAgPriceSet_(key.K, x.art, x.prev, x.prevOld, me.name, x.name)];
+    if (x.k === 'adoff') made = [ozAdSet_(x, true, me.name)];
+    else if (x.k === 'price') made = [ozAgPriceSet_(key.K, x.art, x.prev, x.prevOld, me.name, x.name)];
     else if (x.k === 'min') { const P = ozAgPrices_(key.K, [x.art]), cur = P[x.art] || { price: x.ap, old: 0, min: 0 }; made = [ozAgMinSet_(key.K, x.art, cur, x.prevMin || 0, me.name, x.name)]; }
     else { const back = Object.assign({}, x, { k: x.k === 'on' ? 'off' : 'on', why: 'отмена: ' + x.why }); delete back.stock; made = ozAgExec_(key.K, [back], me.name); }
     const m = made[0];
-    ozAgEdit_(s => { const y = s.log.find(z => z.lid === lid); if (y && m.ok) y.undone = { at: m.at, by: me.name }; m.undo = lid; s.log.unshift(m); });
+    ozAgEdit_(s => { const y = s.log.find(z => z.lid === lid); if (y && m.ok) y.undone = { at: m.at, by: me.name }; m.undo = lid; s.log.unshift(m); if (x.k === 'adoff' && m.ok) s.skip['ad|' + x.cid] = Date.now() + 14 * 864e5; });   /* запустили рекламу руками — 2 недели помощник её не трогает */
     try { log_(me, [{ action: 'Озон', text: (m.ok ? 'Отменил: ' : 'Не получилось отменить: ') + x.name + ' (' + x.art + ')' + (m.ok ? '' : ' — ' + m.err) }]); } catch (e) {}
     const v = ozAgView_(ozAgGet_()); v.made = made; return v; }
   if (op === 'agPrice') { const art = String(p.art || '').trim(), price = Math.round(+p.price);

@@ -265,7 +265,7 @@ async function ozAutoTick(){ try{ if(!me||!me()||!me().admin||document.hidden||!
     if(!OZ.d){ await ozLoad(); if(!OZ.d) return; }
     if(OZ.keys==null){ await ozKeysLoad(); if(curTab==="ozon") ozDraw(); }
     if(!(OZ.keys||[]).length || Date.now()-OZ.at<OZ_AUTO-5e3) return;
-    const t=todayISO(); await ozSync(false, [ozAdd(t,-3), t], true); ozAgTick(); }catch(e){} }   /* ozAgTick — свежая экономика товаров для помощника (маржа 15–20%), с любой вкладки */
+    const t=todayISO(); await ozSync(false, [ozAdd(t,-3), t], true); try{ if(typeof ozwBg==="function") ozwBg(); }catch(e){} ozAgTick(); }catch(e){} }   /* ozAgTick — свежая экономика товаров для помощника (маржа 15–20%), с любой вкладки */
 setInterval(ozAutoTick, 60e3);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) setTimeout(ozAutoTick, 3000); });
 async function ozNames(sid){ const DD=OZ.d.days[sid]||{}, need=new Set();
@@ -887,10 +887,12 @@ function ozAgGuard(){ const t=todayISO(), C=ozCalc({a:ozAdd(t,-29), b:t, sch:"al
     const x=M[a]||(M[a]={n:p.name, c, r:Math.round(r*1e4)/1e4, fix:0, p0:null, pt:null, t:y.t}); Object.assign(x, {mh:y.mh, rv:y.rv, R15:y.R15, R20:y.R20, q:y.q, cm:y.cm}); });
   /* 13.12.2026: если загружены цены Озона («Цены и остатки») — экономика с комиссией Озона и реальной ценой продажи, и для товаров Тани тоже (ozwGuard) */
   try{ if(typeof ozwGuard==="function") Object.assign(M, ozwGuard()); }catch(e){}
-  return {M, rate}; }
-async function ozAgGuardPush(){ if(!ozAgOk()||!OZ.d||!online()||!(OZ.keys||[]).length) return; const G=ozAgGuard(); if(!Object.keys(G.M).length) return;
-  const sig=JSON.stringify([G.M, G.rate, ozTarget()]); if(sig===OZAG.gSig && Date.now()-OZAG.gAt<6*3600e3) return; if(Date.now()-OZAG.gAt<60e3) return;
-  OZAG.gAt=Date.now(); try{ await api({action:"ozon", op:"agGuard", items:JSON.stringify(G.M), rate:G.rate, target:ozTarget()}); OZAG.gSig=sig; }catch(e){} }
+  /* 14.12.2026: товары realFBS — маржа 25–30% по закупке из «ДАНЯ» (ozwRfGuard) */
+  let rf=null; try{ if(typeof ozwRfGuard==="function"){ const R=ozwRfGuard(); Object.assign(M, R.M); rf=R.meta||{why:R.why}; } }catch(e){ rf={why:String(e&&e.message||e)}; }
+  return {M, rate, rf}; }
+async function ozAgGuardPush(){ if(!ozAgOk()||!OZ.d||!online()||!(OZ.keys||[]).length) return; if(!OZRF.busy&&(!OZRF.rows||Date.now()-OZRF.at>3600e3)){ try{ await ozRfLoad(true); }catch(e){} } const G=ozAgGuard(); if(!Object.keys(G.M).length) return;
+  const sig=JSON.stringify([G.M, G.rate, ozTarget(), G.rf&&G.rf.why]); if(sig===OZAG.gSig && Date.now()-OZAG.gAt<6*3600e3) return; if(Date.now()-OZAG.gAt<60e3) return;
+  OZAG.gAt=Date.now(); try{ await api({action:"ozon", op:"agGuard", items:JSON.stringify(G.M), rate:G.rate, target:ozTarget(), rf:JSON.stringify(G.rf||null)}); OZAG.gSig=sig; }catch(e){} }
 function ozAgTick(){ clearTimeout(OZAG.t); OZAG.t=setTimeout(()=>{ ozAgGuardPush().then(()=>ozAgLoad(false)); }, 2500); }
 const ozAgWhen=iso=>{ if(!iso) return ""; const d=new Date(iso), t=todayISO(), di=d.toLocaleDateString("sv-SE"), hm=d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
   return (di===t?"сегодня":di===ozAdd(t,-1)?"вчера":di===ozAdd(t,1)?"завтра":d.toLocaleDateString("ru-RU",{day:"numeric",month:"short"}))+" в "+hm; };
@@ -1285,9 +1287,15 @@ function ozRfPage(inner){ ozRfReg(); const t=todayISO(), R=ozRfR(), a=R.a, b=R.b
       ${tile(c.n0<0?"warn":"ok", "Заработали", sg(c.n0), "Озон перечислил − закупка − налог"+(c.Z>0?" · на 1 ₽ закупки "+(c.n0/c.Z>=0?"+":"−")+Math.abs(c.n0/c.Z).toFixed(2).replace(".",",")+" ₽":""))}
       ${tile(c.net<0?"warn":"ok", "С долей общих расходов", sg(c.net), "реклама, отзывы, штрафы магазина: "+sg(c.g*(1-c.rate))+" ("+Math.round(c.kr*100)+"% по доле realFBS)")}
     </div>
+    ${ozRfAgLine()}
     <p class="ozsn">Закупка — по дню покупки, деньги Озона — по дню, когда он засчитал продажу (обычно через 1–3 дня). Поэтому по отдельным дням разница скачет — смотрите за месяц или неделю. Товар Тани на realFBS сюда не входит.</p>
     ${days.length?`<div class="ozrfds">${days.map(dayHtml).join("")}</div>`:`<p class="ozprn">За эти дни нет ни продаж realFBS, ни закупки «Озон».</p>`}
   </div>`; }
+/* строка о помощнике: держит маржу realFBS 25–30% (что прислал сайт последний раз) */
+function ozRfAgLine(){ if(!OZAG.s&&!OZRF.agTry&&typeof ozAgLoad==="function"){ OZRF.agTry=1; setTimeout(()=>ozAgLoad(true).then(()=>ozRfPaint()).catch(()=>{}),0); }
+  const g=OZAG.s&&OZAG.s.guard, rf=g&&g.rf, on=OZAG.s&&OZAG.s.cfg&&OZAG.s.cfg.on&&OZAG.s.cfg.pm&&OZAG.s.cfg.pm.on;
+  const txt=!OZAG.s?"Загружаю…":!rf?"сайт ещё не посчитал — нужно загрузить закупку и цены Озона":rf.why?"не считаю: "+esc(rf.why):`маржа по ценам сейчас <b class="${rf.mg!=null&&rf.mg<rf.lo?"neg":"pos"}">${rf.mg==null?"—":(Math.round(rf.mg*1000)/10).toLocaleString("ru-RU")+"%"}</b> (закупка за 30 дней — ${Math.round((rf.rho||0)*100)}% от продаж)`;
+  return `<div class="ozrfag"><b>Помощник держит маржу realFBS не ниже 25% — поднимает цену до 30%${on?"":" · сейчас выключен"}</b><small>${txt}. Проверяет каждые 6 часов, каждое изменение — в «Событиях». Подробнее — «Цены и остатки».</small></div>`; }
 function ozRfClick(t){ const l=t.closest("[data-ozrf]"); if(l){ ozRfLoad(true); return true; }
   const d=t.closest("[data-ozrfd]"); if(d){ const k=d.dataset.ozrfd; OZRF.open[k]=!OZRF.open[k]; ozRfPaint(); return true; }
   return false; }
