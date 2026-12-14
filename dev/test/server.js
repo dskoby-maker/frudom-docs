@@ -17,7 +17,7 @@ function mkSheet(name){ const data=[]; const sh={name,data,
       clearContent(){ for(let i=0;i<nr;i++) if(data[r-1+i]) for(let j=0;j<nc;j++) data[r-1+i][c-1+j]=''; return this; } }; } };
   return sh; }
 const ss={ getId:()=>'SS1', getSheetByName:n=>sheets[n]||null, insertSheet:n=>(sheets[n]=mkSheet(n)) };
-const ctx={ SpreadsheetApp:{getActive:()=>ss}, LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){},tryLock(){return true}})},
+const ctx={ SpreadsheetApp:{getActive:()=>ss, openById:id=>{ const X=ctx.__ext&&ctx.__ext[id]; if(!X) throw new Error('нет доступа к таблице '+id); return {getName:()=>X.name, getSheetByName:n=>X.sheets[n]?{getDataRange:()=>({getDisplayValues:()=>X.sheets[n], getValues:()=>X.sheets[n]})}:null, getSheets:()=>Object.values(X.sheets).map(v=>({getDataRange:()=>({getDisplayValues:()=>v, getValues:()=>v})}))}; }}, LockService:{getScriptLock:()=>({waitLock(){},releaseLock(){},tryLock(){return true}})},
   ContentService:{MimeType:{JSON:'json'}, createTextOutput:t=>({t, setMimeType(){return this}})}, JSON, String, Math, Object, parseInt, Date, isNaN, Array, Session:{getScriptTimeZone:()=>'Europe/Moscow'}, PropertiesService:{getScriptProperties:()=>({getProperty:k=>props[k]||null,setProperty:(k,v)=>{props[k]=v;},deleteProperty:k=>{delete props[k];}})},
   ScriptApp:{ getOAuthToken:()=>'tok-test', getProjectTriggers:()=>(ctx.__trig||[]).map(h=>({getHandlerFunction:()=>h})),
     newTrigger:h=>{ const cr={create:()=>{ if(ctx.__trigFail) throw new Error('нет разрешения'); (ctx.__trig=ctx.__trig||[]).push(h); return {}; }}; return {timeBased:()=>({everyHours:n=>cr, everyDays:n=>({atHour:x=>cr})})}; }, deleteTrigger:t=>{ const h=t.getHandlerFunction(); ctx.__trig=(ctx.__trig||[]).filter(x=>x!==h); } },

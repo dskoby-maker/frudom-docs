@@ -982,16 +982,16 @@ function ozMain(){ const R=ozRows(), pm=ozPm(), t=todayISO(), cur=pm===t.slice(0
   ${cur&&wait.length?sec("Ещё придут", "≈ "+fm(wait.reduce((s,x)=>s+x.W,0))+" ₽", wait, ""):""}
   ${sec("Пришли в "+OZ_MNP[m], got.length?fm(S.s)+" ₽":null, got, "В этом месяце пришедших выплат пока нет.")}
   <p class="ozprf">Озон платит раз в неделю — за продажи с понедельника по воскресенье, примерно через месяц. Нажмите на выплату: за какие товары эти деньги и как они делятся между вами и Таней.</p>`; }
-function ozDraw(){ const box=$("#oz"); if(!box||!OZ.d) return; if(OZU.v!=="own"&&OZU.v!=="sup"&&OZU.v!=="price") OZU.v="pay"; const own=OZU.v==="own", sup=OZU.v==="sup", prc=OZU.v==="price", ae=document.activeElement, fq=ae&&ae.id==="oz-oq", fc=ae&&box.contains(ae)&&ae.dataset&&ae.dataset.ozc;
+function ozDraw(){ const box=$("#oz"); if(!box||!OZ.d) return; if(OZU.v!=="own"&&OZU.v!=="sup"&&OZU.v!=="price"&&OZU.v!=="rf") OZU.v="pay"; const rfv=OZU.v==="rf", own=OZU.v==="own", sup=OZU.v==="sup", prc=OZU.v==="price", ae=document.activeElement, fq=ae&&ae.id==="oz-oq", fc=ae&&box.contains(ae)&&ae.dataset&&ae.dataset.ozc;
   const S=ozStores(), keys=OZ.keys||[], hasKey=keys.length>0, any=Object.values(OZ.d.days).some(x=>Object.keys(x).length);
   const st=OZ.busy?`<span class="spin"></span> ${esc(OZ.busy)}`:OZ.err?`<span class="ozerr">Не получилось загрузить из Озона: ${esc(OZ.err)}</span>`:"";
   box.innerHTML=`<div class="ozhead"><div><h2>Озон <small>выплаты на р/с · видно только вам</small></h2><small class="muted">Сколько Озон перечислил на счёт, за какие товары и сколько из этого ваше, а сколько Танино.</small>
     ${hasKey?`<small class="ozautol"><i aria-hidden="true"></i>Сам обновляется из Озона каждые 5 минут · <span id="oz-auto">${OZ.at?"обновлено в "+new Date(OZ.at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}):""}</span></small>`:OZ.keys==null?`<small class="ozautol off">${OZ.kerr?"Не удалось проверить ключ Озона ("+esc(OZ.kerr)+") — попробую ещё раз через минуту":"Проверяю ключ Озона…"}</small>`:`<small class="ozautol off">Подключите Озон API — тогда данные будут приходить сами.${OZ.kerr?" Ошибка: "+esc(OZ.kerr):""}</small>`}</div>
     <div class="ozacts">${hasKey?`<button type="button" class="btn sm" data-oz="sync"${OZ.busy?" disabled":""}>Обновить</button>`:""}<details class="ozmore"><summary class="btn sm ghost" aria-label="Ещё">⋯</summary><div><label class="btn sm ghost">Загрузить отчёт Excel<input type="file" id="oz-file" accept=".xlsx,.xls" hidden></label><button type="button" class="btn sm ghost" data-oz="keys">${hasKey?"Подключение Озона":"Подключить Озон API"}</button></div></details></div></div>
   ${S.length>1?`<div class="pfchips ozseg ozst">${ozChips([["all","Все магазины"]].concat(S.map(s=>[s.id,s.n])), OZU.st, "ozst")}</div>`:""}
-  <div class="pfchips ozseg ozv2">${ozChips([["pay","Выплаты на р/с"],["price","Цены и остатки"],["own","Чьи товары"+(ozOwnN()?" · Тани "+ozOwnN():"")],["sup","Поставки"]], OZU.v, "ozv2")}</div>
+  <div class="pfchips ozseg ozv2">${ozChips([["pay","Выплаты на р/с"],["rf","realFBS · заработок"],["price","Цены и остатки"],["own","Чьи товары"+(ozOwnN()?" · Тани "+ozOwnN():"")],["sup","Поставки"]], OZU.v, "ozv2")}</div>
   <div class="ozst-line" id="oz-st">${st}</div>
-  ${prc?ozwPage(hasKey):sup?ozSupPage(hasKey):own?ozOwnPage():any?ozMain():ozHello(hasKey)}`;
+  ${rfv?ozRfPage():prc?ozwPage(hasKey):sup?ozSupPage(hasKey):own?ozOwnPage():any?ozMain():ozHello(hasKey)}`;
   if(own){ ozOqApply(); if(fq){ const q=$("#oz-oq"); if(q){ q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
     if(fc){ const i=[...box.querySelectorAll("input[data-ozc]")].find(x=>x.dataset.ozc===fc); if(i){ i.focus(); try{ i.select(); }catch(e){} } } }
   if(sup) ozSupAuto();
@@ -1000,6 +1000,7 @@ function ozDraw(){ const box=$("#oz"); if(!box||!OZ.d) return; if(OZU.v!=="own"&
 function ozPfMark(k, s, d, quiet){ ozPrefSet("ozPf", k, r2(s)); ozPrefSet("ozPfD", k, d);
   const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!quiet) logEv("Прибыль", "Озон: пришла выплата за "+(per?ozPerName(per):k)+" — "+fm(s)+" ₽ ("+fd(d)+")"); }
 function ozMainClick(t){
+  if(OZU.v==="rf" && ozRfClick(t)) return true;
   if(t.closest("[data-oztpo]")){ ozTPOpen(); return true; }
   const v2=t.closest("[data-ozv2]"); if(v2){ OZU.v=v2.dataset.ozv2; ozUiSave(); ozDraw(); if(OZU.v==="pay") ozSync(false); return true; }
   if(ozSupClick(t)) return true;
@@ -1205,3 +1206,90 @@ function ozSupClick(t){
   return false; }
 document.addEventListener("change", e=>{ const t=e.target; if(!t||(t.id!=="ozs-a"&&t.id!=="ozs-b")) return; let a=$("#ozs-a").value, b=$("#ozs-b").value; if(a&&b&&a>b){ if(t.id==="ozs-a") b=a; else a=b; } OZS.p={k:"c", a, b}; ozSupPaint(); ozSupMore(); });
 document.addEventListener("keydown", e=>{ const t=e.target; if((e.key==="Enter"||e.key===" ")&&t&&t.matches&&t.matches("#oz [data-ozsupo],#oz [data-ozsupf]")){ e.preventDefault(); ozSupClick(t); const n=document.querySelector(`#oz [data-ozsupo="${t.dataset.ozsupo}"]`); if(n) n.focus(); } });
+
+/* ---- Озон → «realFBS: заработок» (14.12.2026, просьба Даниила: «сколько я заработал на realFBS») ----
+   Продажи — начисления Озона по realFBS за период: только ваши товары (товар Тани на realFBS — её), с доставкой realFBS (OZ_RFX).
+   Закупка — не по товарам, а одной суммой за день: строки с пометкой «Озон» в таблице «Склад Мелитопольская», вкладка «ДАНЯ»
+   (дата — в колонке A только у первой строки дня, пометка в колонке D; пустая пометка = как у строки выше в тот же день).
+   Сервер: ozon op:"rfz" (Code.gs ≥ 74) читает вкладку как текст. Строку можно исключить — prefs.ozRfx {ключ: 1}. */
+const OZRF={rows:null, at:0, err:"", busy:false, name:"", tab:"", open:{}, auto:0, sync:""};
+const OZRF_LS="frudom-ozrfz", OZRF_RX=/(^|[^а-яё])озон/i;
+try{ const c=JSON.parse(localStorage.getItem(OZRF_LS)||"null"); if(c&&Array.isArray(c.rows)){ OZRF.rows=c.rows; OZRF.at=c.at||0; OZRF.name=c.name||""; OZRF.tab=c.tab||""; } }catch(e){}
+function ozRfDate(s){ const m=String(s||"").trim().match(/^(\d{1,2})\.(\d{1,2})\.?(\d{4})$/); if(!m) return null;
+  const d=+m[1], mo=+m[2]; if(d<1||d>31||mo<1||mo>12) return null; return m[3]+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0"); }
+function ozRfSum(s){ const t=String(s||"").replace(/[\s ]/g,""); if(!t) return null;
+  const m=t.match(/^(-?\d+(?:[.,]\d+)?)(₽|р|руб)?\.?$/i); if(!m) return null; if(!m[2] && /шт|кг/i.test(t)) return null; return +m[1].replace(",","."); }
+const ozRfKey=r=>r.d+"|"+r.n.toLowerCase().replace(/\s+/g," ")+"|"+r.s;
+/* строки «Озон» из вкладки: [{d, n, s, note, fix, k, off}] */
+function ozRfRows(){ const R=OZRF.rows||[], out=[], X=getPrefs().ozRfx||{}; let d=null, note="", prev=null, seen={};
+  R.forEach((row, i)=>{ if(!i) return; const A=String(row[0]||"").trim(), B=String(row[1]||"").trim(), C=row[2], D=String(row[3]||"").trim();
+    if(!A&&!B&&!String(C||"").trim()&&!D){ note=""; return; }
+    let fix="";
+    if(A){ const di=ozRfDate(A); if(!di){ note=""; d=null; return; }
+      if(prev && di<ozAdd(prev,-20)){ fix=A; d=prev; } else { d=di; prev=di; } note=""; }
+    if(!d) return;
+    if(D) note=D;
+    const s=ozRfSum(C); if(!B||s==null) return;
+    const oz=OZRF_RX.test(note)||OZRF_RX.test(B); if(!oz || s<=0 || /выплат/i.test(B)) return;
+    const r={d, n:B, s:r2(s), note:D||note, fix, inh:!D&&!OZRF_RX.test(B)}; const k0=ozRfKey(r); seen[k0]=(seen[k0]||0)+1; r.k=k0+(seen[k0]>1?"#"+seen[k0]:""); r.off=!!X[r.k]; out.push(r); });
+  return out; }
+async function ozRfLoad(force){ if(OZRF.busy) return; if(!force && OZRF.at && Date.now()-OZRF.at<5*60e3) return;
+  if(!online()){ OZRF.err="нет интернета"; return; }
+  OZRF.busy=true; OZRF.err=""; ozRfPaint();
+  try{ const j=await api({action:"ozon", op:"rfz"});
+    if(!j||j.ok===false){ const e=j&&j.error||"нет ответа"; OZRF.err=/неизвестное действие/.test(e)?"old":e; }
+    else { OZRF.rows=j.rows||[]; OZRF.at=Date.now(); OZRF.name=j.name||""; OZRF.tab=j.tab||"";
+      try{ localStorage.setItem(OZRF_LS, JSON.stringify({rows:OZRF.rows, at:OZRF.at, name:OZRF.name, tab:OZRF.tab})); }catch(e){} } }
+  catch(e){ OZRF.err=String(e&&e.message||e); }
+  OZRF.busy=false; ozRfPaint(); }
+function ozRfPaint(){ if(OZU.v!=="rf") return; const el=document.getElementById("ozrf"); if(!el) return; el.outerHTML=ozRfPage(true); }
+/* период: по умолчанию текущий месяц */
+function ozRfR(){ const t=todayISO(); return OZU.rfa&&OZU.rfb?{a:OZU.rfa, b:OZU.rfb}:{a:t.slice(0,8)+"01", b:t}; }
+let OZRF_REG=false;
+function ozRfReg(){ if(OZRF_REG||typeof rpgReg!=="function") return; OZRF_REG=true;
+  rpgReg("ozrf", { get:()=>ozRfR(), set:(a,b)=>{ if(a==="all"){ a="2026-07-01"; b=todayISO(); } OZU.rfa=a; OZU.rfb=b; ozUiSave(); ozDraw(); },
+    arrows:true, dots:()=>new Set(ozRfRows().map(r=>r.d)) }); }
+/* продажи realFBS (ваши) за день / период */
+function ozRfSales(a,b){ const X=ozParts({a,b}), RFL=X.RF.L.filter(p=>!p.tanya), rev=RFL.reduce((s,p)=>s+p.sales,0), q=RFL.reduce((s,p)=>s+(p.q||0),0);
+  return {X, rf:X.rf, rev, ded:X.rf-rev, q, n:RFL.length}; }
+function ozRfCalc(a,b){ const S=ozRfSales(a,b), X=S.X, rate=X.A.rate, rows=ozRfRows().filter(r=>r.d>=a&&r.d<=b), on=rows.filter(r=>!r.off), Z=on.reduce((s,r)=>s+r.s,0);
+  const my=X.gen-X.tg, wf=Math.max(0,X.fm), wr=Math.max(0,X.rf), w=wf+wr, kr=w>0?wr/w:(X.rf?1:0), g=my*kr;
+  const tax=S.rf*rate, n0=S.rf-tax-Z, net=n0+g*(1-rate);
+  return Object.assign(S, {rate, rows, Z, tax, n0, g, kr, net, days:new Set(on.map(r=>r.d)).size}); }
+function ozRfPage(inner){ ozRfReg(); const t=todayISO(), R=ozRfR(), a=R.a, b=R.b>t?t:R.b, sg=v=>(v<0?"−":"+")+fm(Math.abs(v))+" ₽";
+  if(!inner && !OZRF.busy && (!OZRF.at || Date.now()-OZRF.at>5*60e3)) setTimeout(()=>ozRfLoad(), 0);
+  const c=ozRfCalc(a,b), old=OZRF.err==="old";
+  const cov=(()=>{ try{ const C=ozCalc({a,b,sch:"RFBS"}).cov||{}; return Object.values(C).reduce((s,x)=>s+Math.max(0,(x.days||0)-(x.n||0)),0); }catch(e){ return 0; } })();
+  if(cov>0 && (OZ.keys||[]).length && OZRF.sync!==a+"_"+b && typeof ozSync==="function"){ OZRF.sync=a+"_"+b; setTimeout(()=>ozSync(false,[a,b],true).then(()=>ozRfPaint()).catch(()=>{}),0); }
+  const tile=(cls,cap,v,sub)=>`<div class="oztile static ${cls}"><small>${cap}</small><b>${v}</b><span>${sub}</span></div>`;
+  const byD={}; c.rows.forEach(r=>{ const x=byD[r.d]=byD[r.d]||{d:r.d, z:0, rows:[]}; x.rows.push(r); if(!r.off) x.z+=r.s; });
+  for(let d=a; d<=b; d=ozAdd(d,1)){ const s=ozRfSales(d,d); if(Math.abs(s.rf)>=0.5||byD[d]){ const x=byD[d]=byD[d]||{d, z:0, rows:[]}; x.rf=s.rf; x.q=s.q; } }
+  const days=Object.values(byD).sort((p,q)=>p.d<q.d?1:-1);
+  const wd=d=>new Date(d+"T12:00:00").toLocaleDateString("ru-RU",{day:"numeric", month:"long", weekday:"short"});
+  const dayHtml=x=>{ const op=!!OZRF.open[x.d], diff=(x.rf||0)-x.z;
+    return `<div class="ozrfd${op?" op":""}"><button type="button" class="ozrfh" data-ozrfd="${x.d}" aria-expanded="${op}"><span class="ozrfdt">${esc(wd(x.d))}${x.d===t?" · сегодня":""}</span>
+      <span class="ozrfv"><small>закупка</small><b>${x.z?fm(x.z)+" ₽":"—"}</b></span><span class="ozrfv"><small>Озон за продажи${x.q?" · "+x.q+" шт":""}</small><b>${x.rf!=null&&Math.abs(x.rf)>=0.5?fm(x.rf)+" ₽":"—"}</b></span>
+      <span class="ozrfv"><small>разница</small><b class="${diff<0?"neg":"pos"}">${sg(diff)}</b></span><i aria-hidden="true">${x.rows.length?"⌄":""}</i></button>
+      ${op&&x.rows.length?`<div class="ozrfl">${x.rows.map(r=>`<label class="ozrfr${r.off?" off":""}"><input type="checkbox" data-ozrfx="${esc(r.k)}"${r.off?"":" checked"}><span>${esc(r.n)}${r.inh?` <small>пометка «${esc(r.note)}» — со строки выше</small>`:""}${r.fix?` <small>в таблице дата «${esc(r.fix)}» — похоже на опечатку, взял день выше</small>`:""}</span><b>${fm(r.s)} ₽</b></label>`).join("")}
+        <small class="muted">Снимите галочку, если строка — не закупка для realFBS. Это запомнится.</small></div>`:""}</div>`; };
+  const src=OZRF.name?`«${esc(OZRF.name)}», вкладка «${esc(OZRF.tab||"ДАНЯ")}»`:"«Склад Мелитопольская», вкладка «ДАНЯ»";
+  const st=OZRF.busy?`<span class="spin"></span> Читаю закупку из таблицы…`:old?`<span class="ozerr">Чтобы брать закупку из таблицы, обновите Code.gs (скрипт таблицы «Документы ФД») — шаги в сообщении Claude.</span>`:OZRF.err?`<span class="ozerr">Не удалось прочитать таблицу: ${esc(OZRF.err)}</span>`:OZRF.at?`<span class="muted">Закупка из ${src} · обновлено в ${new Date(OZRF.at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}</span>`:"";
+  return `<div id="ozrf" class="ozrf">
+    <div class="ozrfbar">${rpgBar("ozrf")}<button type="button" class="btn sm ghost" data-ozrf="load"${OZRF.busy?" disabled":""}>Обновить закупку</button></div>
+    <div class="ozrfst">${st}</div>
+    ${cov>0?`<div class="ozwarn">Нет данных Озона за ${cov} ${plural(cov,["день","дня","дней"])} этого периода — ${(OZ.keys||[]).length?"загружаю":"загрузите отчёт по начислениям (⋯ вверху)"}.</div>`:""}
+    <div class="oztiles ozrft">
+      ${tile("", "Озон перечислил за realFBS", fm(c.rf)+" ₽", (c.q?c.q+" шт · ":"")+"за товары "+fm(c.rev)+" ₽, удержания и доставка "+sg(c.ded))}
+      ${tile("", "Закупка", fm(c.Z)+" ₽", c.rows.length?c.days+" "+plural(c.days,["день","дня","дней"])+" из таблицы":"в таблице за эти дни нет строк «Озон»")}
+      ${tile("", "Налог "+Math.round(c.rate*100)+"%", "−"+fm(c.tax)+" ₽", "с того, что перечислил Озон")}
+      ${tile(c.n0<0?"warn":"ok", "Заработали", sg(c.n0), "Озон перечислил − закупка − налог"+(c.Z>0?" · на 1 ₽ закупки "+(c.n0/c.Z>=0?"+":"−")+Math.abs(c.n0/c.Z).toFixed(2).replace(".",",")+" ₽":""))}
+      ${tile(c.net<0?"warn":"ok", "С долей общих расходов", sg(c.net), "реклама, отзывы, штрафы магазина: "+sg(c.g*(1-c.rate))+" ("+Math.round(c.kr*100)+"% по доле realFBS)")}
+    </div>
+    <p class="ozsn">Закупка — по дню покупки, деньги Озона — по дню, когда он засчитал продажу (обычно через 1–3 дня). Поэтому по отдельным дням разница скачет — смотрите за месяц или неделю. Товар Тани на realFBS сюда не входит.</p>
+    ${days.length?`<div class="ozrfds">${days.map(dayHtml).join("")}</div>`:`<p class="ozprn">За эти дни нет ни продаж realFBS, ни закупки «Озон».</p>`}
+  </div>`; }
+function ozRfClick(t){ const l=t.closest("[data-ozrf]"); if(l){ ozRfLoad(true); return true; }
+  const d=t.closest("[data-ozrfd]"); if(d){ const k=d.dataset.ozrfd; OZRF.open[k]=!OZRF.open[k]; ozRfPaint(); return true; }
+  return false; }
+document.addEventListener("change", e=>{ const i=e.target; if(!i.matches||!i.matches("input[data-ozrfx]")) return; ozPrefSet("ozRfx", i.dataset.ozrfx, i.checked?null:1); setTimeout(ozRfPaint, 0); });
+window.__ozRf={rows:ozRfRows, calc:ozRfCalc, load:ozRfLoad};

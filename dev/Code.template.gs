@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 73;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 74;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -640,6 +640,7 @@ function ozMerge_(cur, inc) { /* день из Excel (s:"x") не заменяе
       if (e && e.s === 'x' && x.s !== 'x') return; if (e && e.s === x.s && (+e.at || 0) > (+x.at || 0)) return;
       C[d] = x; n++; }); });
   return n; }
+const OZ_RFZ_DEF_ = '1zIpjnYnpmJoGqmQLwTan7fpGcoqD-xCT1tRlj91sGkU';   /* «Склад Мелитопольская» */
 function ozon_(p, me) {
   if (!me.admin) return { ok: false, error: 'forbidden' };
   const op = String(p.op || 'keys');
@@ -666,6 +667,15 @@ function ozon_(p, me) {
           n = ozMerge_(cur, inc || {}); }
         cur.at = new Date().toISOString(); cur.by = me.name; ozDataPut_(cur); return { ok: true, ver: CODE_VER, n: n, at: cur.at, wat: wat }; }
       finally { lock.releaseLock(); } }
+    if (op === 'rfz') {   /* закупка для realFBS: строки «Озон» из таблицы «Склад Мелитопольская», вкладка «ДАНЯ» — сайт считает сам (Code.gs ≥ 74, 14.12.2026) */
+      const P = PropertiesService.getScriptProperties(), m = String(p.sheet || '').match(/[\w-]{25,}/);
+      const id = m ? m[0] : (P.getProperty('OZ_RFZ_SHEET') || OZ_RFZ_DEF_), tab = String(p.tab || P.getProperty('OZ_RFZ_TAB') || 'ДАНЯ').slice(0, 60);
+      const ss2 = SpreadsheetApp.openById(id), sh = ss2.getSheetByName(tab);
+      if (!sh) return { ok: false, error: 'в таблице «' + ss2.getName() + '» нет вкладки «' + tab + '»' };
+      if (m) { P.setProperty('OZ_RFZ_SHEET', id); P.setProperty('OZ_RFZ_TAB', tab); }
+      const v = sh.getDataRange().getDisplayValues().slice(0, 6000).map(r => r.slice(0, 4).map(x => String(x).slice(0, 200)));
+      return { ok: true, ver: CODE_VER, name: ss2.getName(), tab: tab, rows: v };
+    }
     if (/^ag[A-Z]/.test(op)) return ozAgent_(p, me, op);   /* Озон-помощник */
     if (op === 'api') return ozApi_(p, me);               /* управление магазином (Code.gs ≥ 57) */
     if (op === 'call') {  /* bodies — до 40 запросов одного вида, идут параллельно */
