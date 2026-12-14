@@ -4079,6 +4079,18 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
 #fd-app .ozbusy{padding:30px;text-align:center;color:var(--muted)}
 #fd-app .ozcard .spin,#fd-dcard .spin{display:inline-block;flex:none;width:12px;height:12px;border:2px solid rgba(106,44,78,.22);border-top-color:var(--accent);border-radius:50%;vertical-align:-2px;animation:fdspin .8s linear infinite}
 #fd-app .ozcovs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}#fd-app .ozcov{font-size:12px;color:var(--muted);background:rgba(28,34,32,.05);border-radius:99px;padding:3px 10px}#fd-app .ozcov.warn{color:var(--warn);background:var(--warn-soft)}
+/* Озон — «realFBS: заработок» (14.12.2026) */
+#fd-app .ozrfbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 6px}#fd-app .ozrfst{font-size:12.5px;min-height:18px;margin-bottom:6px}
+#fd-app .oztiles.ozrft{grid-template-columns:repeat(5,minmax(0,1fr))}#fd-app .oztiles.ozrft .oztile span{font-size:11.5px;line-height:1.35}
+#fd-app .oztiles.ozrft .oztile.ok b{color:var(--ok,#2F6B4F)}#fd-app .oztiles.ozrft .oztile.warn b{color:#B04A3E}
+#fd-app .ozrfds{display:grid;gap:6px;margin-top:8px}#fd-app .ozrfd{border:1px solid rgba(28,34,32,.08);border-radius:14px;background:#fff;overflow:hidden}
+#fd-app .ozrfh{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr)) 16px;gap:10px;align-items:center;width:100%;padding:10px 14px;cursor:pointer}
+#fd-app .ozrfh:hover{background:rgba(28,34,32,.03)}#fd-app .ozrfdt{font-weight:600;font-size:13.5px}#fd-app .ozrfv{display:grid;text-align:right}#fd-app .ozrfv small{font-size:11px;color:var(--muted)}#fd-app .ozrfv b{font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#fd-app .ozrfv b.neg{color:#B04A3E}#fd-app .ozrfv b.pos{color:var(--ok,#2F6B4F)}#fd-app .ozrfh i{font-style:normal;color:var(--muted);transition:transform .2s}#fd-app .ozrfd.op .ozrfh i{transform:rotate(180deg)}
+#fd-app .ozrfl{display:grid;gap:2px;padding:4px 14px 12px;border-top:1px solid rgba(28,34,32,.06)}#fd-app .ozrfr{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;font-size:13px;cursor:pointer}
+#fd-app .ozrfr input{width:16px;height:16px;margin:0}#fd-app .ozrfr small{display:block;font-size:11px;color:var(--muted)}#fd-app .ozrfr b{font-variant-numeric:tabular-nums;white-space:nowrap}#fd-app .ozrfr.off span,#fd-app .ozrfr.off b{opacity:.45;text-decoration:line-through}
+@media (max-width:900px){#fd-app .oztiles.ozrft{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){#fd-app .ozrfh{grid-template-columns:repeat(3,minmax(0,1fr)) 14px;gap:4px 8px;padding:10px 12px}#fd-app .ozrfdt{grid-column:1/-1}#fd-app .ozrfv{text-align:left}}
 #fd-app .oztiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 10px}#fd-app .oztiles.sm{grid-template-columns:repeat(4,minmax(0,1fr))}
 #fd-app .oztile{position:relative;display:grid;gap:2px;padding:12px 14px;border-radius:14px;background:rgba(28,34,32,.04);border:1px solid rgba(28,34,32,.06);cursor:pointer;transition:background .2s,transform .15s;min-width:0}
 #fd-app .oztile.static{cursor:default}#fd-app .oztile:not(.static):hover{background:rgba(28,34,32,.07)}#fd-app .oztile:not(.static):active{transform:scale(.985)}
