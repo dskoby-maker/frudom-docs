@@ -39,24 +39,28 @@ function auCalc(s, y){
   const B=typeof BNK==="function" ? BNK() : {}, ops=(B.ops||[]).concat(B.hist||[]).filter(o=>o.supplierId===sid && !/^man-/.test(String(o.id||"")));
   const key=(B.keys||[]).find(k=>k.supplierId===sid), histOk=!!(key && key.hist && key.hist<=d1);
   const opsY=ops.filter(o=>o.date>=d1 && o.date<=d2 && +o.sum>0 && !ownInn.has(auDig(o.payerInn)) && !AU_OWN_RX.test(String(o.purpose||"")));
-  const bankAll=ops.length>0, bankFrom=ops.reduce((m,o)=>!m||o.date<m?o.date:m,""), useBank=bankAll && (histOk || bankFrom<=d1.replace(/-01-01$/,"-01-15"));
+  /* выписки других банков файлом (st-…, 14.12.2026) сами по себе «по выписке» не делают: на счёт Т‑Бизнеса могли прийти деньги, которых в них нет.
+     Решает покрытие Т‑Бизнеса; если считаем по оплатам накладных — к ним добавляются поступления из этих выписок, не разнесённые по накладным (выплаты Озона и т. п.) */
+  const isSt=o=>/^st-/.test(String(o.id||"")), tbOps=ops.filter(o=>!isSt(o));
+  const bankAll=tbOps.length>0, bankFrom=tbOps.reduce((m,o)=>!m||o.date<m?o.date:m,""), useBank=bankAll && (histOk || bankFrom<=d1.replace(/-01-01$/,"-01-15"));
+  const stX=opsY.filter(o=>isSt(o) && o.status!=="auto" && o.status!=="done").reduce((a,o)=>a+(+o.sum||0),0);
   const docs=(D.journal||[]).filter(j=>j.snap && !isArch(j) && j.supplierId===sid);
   let pay=0, due=0, nDue=0;
   docs.forEach(j=>{ const p=payOf(j); if(p.s>0 && p.d>=d1 && p.d<=d2) pay+=p.s; if(p.left>0.004 && j.date<=d2 && d2>=today){ due+=p.left; nDue++; } });
   const oth=pfArr("pother").filter(x=>x.kind===PO_INC && x.supplierId===sid && x.date>=d1 && x.date<=d2).reduce((a,x)=>a+(+x.sum||0),0);
   const bank=opsY.reduce((a,o)=>a+(+o.sum||0),0), M=auMan(y,sid), man=auNum(M.o), plan=auNum(M.p);
-  const got=(useBank?bank:pay+oth)+man, fut=due+plan, all=got+fut;
+  const got=(useBank?bank:pay+oth+stX)+man, fut=due+plan, all=got+fut;
   /* темп: только для текущего года */
   let pace=0, hit="";
   if(+today.slice(0,4)===y && got>0){ const st=new Date(y,0,1), now=new Date(), end=new Date(y+1,0,1), k=Math.max(1,(now-st)/864e5);
     pace=got/k*((end-st)/864e5); if(pace>AU_LIM){ const dHit=new Date(st.getTime()+AU_LIM/(got/k)*864e5); hit=dHit.toLocaleDateString("ru-RU",{month:"long"}); } }
-  return {key:!!key, histOk, got, fut, all, left:AU_LIM-got, leftAll:AU_LIM-all, useBank, bank, bankFrom, pay, oth, man, plan, due, nDue, pace, hit};
+  return {key:!!key, histOk, stX, got, fut, all, left:AU_LIM-got, leftAll:AU_LIM-all, useBank, bank, bankFrom, pay, oth, man, plan, due, nDue, pace, hit};
 }
 function auLvl(v){ const k=v/AU_LIM; return k>=1 ? "over" : k>=0.9 ? "red" : k>=0.7 ? "warn" : "ok"; }
 function auCardHtml(s, y){
   const c=auCalc(s,y), L=auLvl(c.got), LA=auLvl(c.all), M=auMan(y,s.id), pg=Math.min(100,c.got/AU_LIM*100), pa=Math.min(100,c.all/AU_LIM*100);
   const H=auHist[s.id+"|"+y]||{};
-  const src=c.useBank ? `по выписке Т‑Бизнеса с 1 января (все приходы на р/с, кроме переводов себе)` : `по оплатам накладных${c.oth?" + прочие доходы":""}${c.bank&&!c.useBank?" · выписка банка только с "+fd(c.bankFrom):""}`;
+  const src=c.useBank ? `по выписке Т‑Бизнеса с 1 января${(typeof BNK==="function"?(BNK().ops||[]).concat(BNK().hist||[]):[]).some(o=>/^st-/.test(String(o.id||""))&&o.supplierId===s.id)?" и выпискам других банков":""} (все приходы на р/с, кроме переводов себе)` : `по оплатам накладных${c.oth?" + прочие доходы":""}${c.stX?" + выписки других банков "+fm(c.stX):""}${c.bank&&!c.useBank?" · выписка банка только с "+fd(c.bankFrom):""}`;
   const hist = c.useBank || !c.key || y>+todayISO().slice(0,4) ? "" : !auHistSrv() ? `<div class="au-msg">Чтобы взять выписку Т‑Бизнеса с 1 января, обновите скрипт таблицы (Code.gs, версия 73). <button type="button" class="btn sm" id="srvOldHow">Как обновить</button></div>`
     : H.busy ? `<div class="au-msg">Загружаю выписку Т‑Бизнеса с 1 января ${y}…</div>`
     : `<div class="au-msg">${H.err?`Выписку с 1 января загрузить не получилось: ${esc(H.err)}. `:"Сейчас считается по оплатам накладных — в них нет Озона, розницы и других приходов. "}<button type="button" class="btn sm" data-auhist="${esc(s.id)}">Загрузить выписку с 1 января</button></div>`;

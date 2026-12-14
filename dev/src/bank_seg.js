@@ -166,9 +166,13 @@ function bnMerge(list){ const B=BNK(), del=new Set(B.mdel||[]); B.hist=(list||[]
 /* «Это не оплата накладных» запоминается по ИНН плательщика; переводы от своих ИП — всегда не накладные */
 const bnOwnInn = () => new Set(D.suppliers.map(x=>bnDigits(x.inn)).filter(Boolean));
 const BN_OWN_RX = /перевод\s+(собственных|своих|личных)\s+(денежных\s+)?средств|собственных\s+средств|между\s+своими\s+сч[её]тами|пополнение\s+(своего\s+)?сч[её]та\s+собственными/i;
+/* выплата Озона: от «Интернет Решений» или через банк/фактора «за ООО Интернет Решения … ИР-41107/24» */
+const BN_OZ_RX=/интернет[\s-]*решени|\bИР-\d+\/\d+|на складе озон/i;
+const bnIsOz = op => bnDigits(op&&op.payerInn)==="7704217370" || BN_OZ_RX.test(String(op&&op.purpose||""));
 function bnSkipWhy(op){ const inn=bnDigits(op.payerInn);
   if(inn && bnOwnInn().has(inn)) return "Перевод от своего ИП — сайт сам относит такие платежи к «Не накладные»";
   if(BN_OWN_RX.test(String(op.purpose||""))) return "Перевод собственных средств — это не оплата, сайт сам относит такие платежи к «Не накладные»";
+  if(bnIsOz(op)) return "Выплата Озона — это не оплата накладных; выплаты видны во вкладке «Озон»";
   if(!inn) return "";
   return (getPrefs().bnSkip||{})[inn] ? "Запомнено: платежи от этого плательщика — не оплата накладных" : ""; }
 async function bnSync(quiet){
@@ -217,8 +221,8 @@ function pvBankDraw(){
   const supChips = sups.length>1 ? `<div class="pfchips bnsups">${[["","Все ИП"]].concat(sups.map(x=>[x.id, bnSup(x.id)])).map(([id,l])=>`<button type="button" data-bnsup="${esc(id)}" class="${V.sup===id?"on":""}" aria-pressed="${V.sup===id}">${esc(l)}${id&&!B.keys.some(k=>k.supplierId===id)?` <small>без банка</small>`:""}</button>`).join("")}</div>` : "";
   const seg=`<div class="fdseg bnvw" role="group" aria-label="Вид"><i style="--x:${cal?"100%":"0%"}"></i><button type="button" data-bnv="list" class="${cal?"":"on"}" aria-pressed="${!cal}">Список</button><button type="button" data-bnv="cal" class="${cal?"on":""}" aria-pressed="${cal}">Календарь</button></div>`;
   const taxNote = V.sup ? String(taxOf(V.sup)).replace(".",",")+"%" : (s=>s.size===1?String([...s][0]).replace(".",",")+"%":"по ставкам ИП")(new Set(real.map(o=>taxOf(o.supplierId))));
-  box.innerHTML = `<div class="pvhead"><div><h2>Поступления</h2><small class="muted">Оплаты из Т-Бизнеса и приходы, внесённые вручную, — по накладным</small></div>${pvMonBar()}</div>
-    <div class="pvacts"><button type="button" class="btn pri" data-bn="sync" ${B.keys.length?"":"disabled"}>${bnBusy?"Обновляю…":"Обновить из банка"}</button><button type="button" class="btn" data-bn="man">+ Приход вручную</button><span style="flex:1"></span>${seg}<button type="button" class="btn ghost sm" data-bn="keys">${pvIco("gear")}Подключение банка</button></div>
+  box.innerHTML = `<div class="pvhead"><div><h2>Поступления</h2><small class="muted">Оплаты из Т-Бизнеса, выписок других банков и приходы, внесённые вручную, — по накладным</small></div>${pvMonBar()}</div>
+    <div class="pvacts"><button type="button" class="btn pri" data-bn="sync" ${B.keys.length?"":"disabled"}>${bnBusy?"Обновляю…":"Обновить из банка"}</button><button type="button" class="btn" data-bn="man">+ Приход вручную</button><button type="button" class="btn" data-bn="st">${pvIco("doc")}Выписка другого банка</button><span style="flex:1"></span>${seg}<button type="button" class="btn ghost sm" data-bn="keys">${pvIco("gear")}Подключение банка</button></div>
     ${keys}${supChips}
     ${B.keys.length || B.ops.length ? "" : `<div class="bnhello"><span>${pvIco("bank","big")}</span><div><b>Подключите Т-Бизнес</b><p>Сайт будет каждые 10 минут забирать поступления на счёт и сам ставить «Оплачено» у накладных. Для ИП без банка — кнопка «+ Приход вручную».</p><button type="button" class="btn pri" data-bn="keys">Подключить</button></div></div>`}
     ${cal ? bnCalHtml(inMon, mon) : (V.view==="cal" ? `<p class="muted bncalno">Календарь — по месяцам: выберите месяц стрелками сверху.</p>` : "")}
@@ -279,6 +283,7 @@ async function pvBankClick(e){
   const b=e.target.closest("[data-bn]"); if(!b) return; const a=b.dataset.bn;
   if(a==="sync"){ b.disabled=true; b.textContent="Обновляю…"; await bnSync(false); pvBankDraw(); return; }
   if(a==="keys"){ bnKeysOpen(); return; }
+  if(a==="st"){ bnStOpen(); return; }
   if(a==="man"){ if(!bnManOk()){ toast("err","Нужно обновить скрипт таблицы","Приходы вручную заработают после обновления Code.gs (версия 20) — иначе они не сохранятся в таблицу."); return; } bnPick(null, true); return; }
   const card=b.closest("[data-bnop]"), op=card&&BNK().ops.find(o=>o.id===card.dataset.bnop); if(!op) return;
   if(a==="ok"){ const mm=bnMatch(op); const n=bnApply(op, mm.docs, "done", mm.inv); saveLocal(); bnPush(); drawProfit(); toast(n?"ok":"err", n?"Оплата разнесена":"Нечего разносить", n?op.docsText:"Накладные уже оплачены."); return; }
@@ -555,3 +560,123 @@ function bnMulLine(M){ if(!D.multi || !D.multi.bank || !M.want) return ""; const
   return `<div class="bnmb ${bnEq(d,0)?"ok":""}">По платежу <b>${fm(M.want)}</b> ₽${bnEq(d,0)?" ✓":now>0?(d>0?" · не хватает "+fm(d)+" ₽":" · больше на "+fm(-d)+" ₽"):" · товары ещё не вписаны — «Открыть в полной форме»"}</div>`; }
 $("#mul").addEventListener("click", e=>{ const z=e.target.closest("[data-mzk]"); if(z){ const j=D.journal.find(x=>x.id===z.dataset.mzk); if(!j) return; zkPageOpen(j); }
   if(e.target.closest("#mul-bnpay")){ const op=BNK().ops.find(o=>o.id===(D.multi&&D.multi.bank||{}).op); if(!op) return; goTab("profit"); setTimeout(()=>bnPick(op), 120); } });
+
+/* ===== Выписки других банков файлом (14.12.2026, просьба Даниила — пример: выписка Озон Банка; Code.gs ≥ 76, bank op:"imp") =====
+   Excel/CSV любого банка (ищется строка заголовка «Дата … Кредит/Поступление … Контрагент … Назначение») и 1С-выгрузка (1CClientBankExchange, .txt).
+   Берутся только поступления. В таблицу — строки «st-…»: с даты «Добавить в «Поступления» с» — как обычные платежи (сайт сам разносит по накладным),
+   раньше — статус «hist» (только для лимита АУСН). Повтор той же выписки ничего не задвоит (сервер сверяет ИП + дата + сумма + ИНН). */
+const bnStOk = () => (D.srvVer||0) >= 76;
+const bnIsSt = o => /^st-/.test(String(o&&o.id||""));
+function bnStHash(s){ let h1=0x811c9dc5, h2=0x1505; for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); h1=Math.imul(h1^c,16777619)>>>0; h2=(Math.imul(h2,33)+c)>>>0; } return h1.toString(36)+h2.toString(36); }
+function bnStDate(v){ if(v==null||v==="") return "";
+  if(v instanceof Date && !isNaN(v)) return v.getFullYear()+"-"+String(v.getMonth()+1).padStart(2,"0")+"-"+String(v.getDate()).padStart(2,"0");
+  if(typeof v==="number" && v>30000 && v<80000){ const d=new Date(Math.round((v-25569)*864e5)); return d.toISOString().slice(0,10); }
+  const s=String(v).trim(); let m=s.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/); if(m){ const y=m[3].length===2?"20"+m[3]:m[3]; return y+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"); }
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1]+"-"+m[2]+"-"+m[3] : ""; }
+function bnStNum(v){ if(typeof v==="number") return v; const s=String(v==null?"":v).replace(/\s| /g,"").replace(/[^\d,.\-]/g,""); if(!s) return 0;
+  const t = s.indexOf(",")>-1 && s.indexOf(".")>-1 ? s.replace(/\./g,"").replace(",",".") : s.replace(",","."); const n=+t; return isFinite(n)?n:0; }
+const bnStT = v => String(v==null?"":v).replace(/\r/g,"").trim();
+/* Excel/CSV: таблица строк → {bank, account, inn, rows:[{date,sum,payerName,payerInn,purpose,num}], out — сколько списаний пропущено} */
+function bnStTable(T){
+  let hr=-1, c={};
+  for(let r=0;r<Math.min(T.length,60);r++){ const R=(T[r]||[]).map(x=>bnStT(x).toLowerCase()); const di=R.findIndex(x=>/^дата/.test(x));
+    const ci=R.findIndex(x=>/^кредит|поступлен|приход|зачислен|сумма по кредиту|^сумма кредит/.test(x)); if(di<0||ci<0) continue;
+    hr=r; c={d:di, cr:ci, db:R.findIndex(x=>/^дебет|списан|расход|сумма по дебету/.test(x)), who:R.findIndex(x=>/контрагент|плательщик|корреспондент|наименование/.test(x)),
+      inn:R.findIndex(x=>/^инн/.test(x)), pur:R.findIndex(x=>/назначени/.test(x)), num:R.findIndex(x=>/номер|^№/.test(x))}; break; }
+  if(hr<0) return null;
+  const meta={bank:"", account:"", inn:""}, top=T.slice(0,hr).map(R=>(R||[]).map(bnStT));
+  top.forEach((R,i)=>{ const line=R.filter(Boolean).join(" ");
+    if(!meta.bank && i<6 && /банк/i.test(line)) meta.bank=(R.find(x=>/банк/i.test(x))||"").replace(/\s+/g," ").slice(0,60);
+    if(!meta.account){ const m=line.match(/(?:сч[её]т|р\/с)[^0-9]{0,20}(\d{20})/i) || (/сч[её]т/i.test(line) && line.match(/\b(\d{20})\b/)); if(m) meta.account=m[1]; }
+    if(!meta.inn){ const m=line.match(/инн[^0-9]{0,10}(\d{10,12})/i); if(m) meta.inn=m[1]; } });
+  const rows=[]; let out=0;
+  for(let r=hr+1;r<T.length;r++){ const R=T[r]||[], d=bnStDate(R[c.d]); if(!d) continue;
+    const sum=Math.round(bnStNum(R[c.cr])*100)/100; if(!(sum>0)){ if(c.db>=0 && bnStNum(R[c.db])>0) out++; continue; }
+    const whoT=c.who>=0?bnStT(R[c.who]):"", innT=c.inn>=0&&c.inn!==c.who?bnStT(R[c.inn]):"", mi=(innT+" "+whoT).match(/(?:инн[^0-9]{0,5})?\b(\d{10}|\d{12})\b/i);
+    rows.push({date:d, sum, payerName:whoT.replace(/\/\/.*$/s,"").replace(/\n?\s*инн[:\s]*\d+.*/is,"").replace(/\s+/g," ").trim().slice(0,300), payerInn:innT.replace(/\D/g,"")||(mi?mi[1]:""),
+      purpose:c.pur>=0?bnStT(R[c.pur]).replace(/\s+/g," "):"", num:c.num>=0?bnStT(R[c.num]):""}); }
+  return Object.assign(meta, {rows, out});
+}
+/* 1С: Предприятие — обмен с клиент-банком (большинство банков умеют такой .txt) */
+function bnSt1C(txt){
+  if(!/^\s*1CClientBankExchange/.test(txt)) return null; const L=txt.split(/\r?\n/), own=new Set(), meta={bank:"", account:"", inn:""}, rows=[]; let doc=null, out=0;
+  const fin=x=>{ const to=(x.ПолучательСчет||x.ПолучательРасчСчет||"").trim(), frm=(x.ПлательщикСчет||x.ПлательщикРасчСчет||"").trim(); const inc = own.size ? own.has(to) && !own.has(frm) : !!x.ДатаПоступило;
+    const sum=Math.round(bnStNum(x.Сумма)*100)/100; if(!inc || !(sum>0)){ out++; return; }
+    if(!meta.inn) meta.inn=(x.ПолучательИНН||"").trim();
+    rows.push({date:bnStDate(x.ДатаПоступило||x.Дата), sum, payerName:String(x.Плательщик1||x.Плательщик||"").replace(/^ИНН\s*\d+\s*/i,"").trim().slice(0,300), payerInn:String(x.ПлательщикИНН||"").replace(/\D/g,""), purpose:String(x.НазначениеПлатежа||"").replace(/\s+/g," ").trim(), num:String(x.Номер||"").trim()}); };
+  L.forEach(s=>{ if(/^СекцияДокумент/.test(s)){ doc={}; return; } if(/^КонецДокумента/.test(s)){ if(doc) fin(doc); doc=null; return; }
+    const i=s.indexOf("="); if(i<0) return; const k=s.slice(0,i).trim(), v=s.slice(i+1);
+    if(doc) doc[k]=v; else if(k==="РасчСчет"){ own.add(v.trim()); if(!meta.account) meta.account=v.trim(); } else if(k==="Отправитель" && !meta.bank) meta.bank=v.trim(); });
+  return Object.assign(meta, {rows:rows.filter(r=>r.date), out});
+}
+async function bnStRead(f){
+  const n=f.name||"", buf=await f.arrayBuffer();
+  if(/\.(txt|1c)$/i.test(n) || !/\.(xlsx|xls|csv|ods)$/i.test(n)){ let t=new TextDecoder("utf-8").decode(buf); if(/�/.test(t.slice(0,4000))) t=new TextDecoder("windows-1251").decode(buf);
+    const r=bnSt1C(t); if(r) return Object.assign(r,{fmt:"1С (клиент-банк)"}); if(/\.txt$/i.test(n)) throw new Error("это не выписка 1С (нет строки «1CClientBankExchange»)"); }
+  const X=await loadXLSX(); const wb=X.read(buf,{type:"array", cellDates:true});
+  for(const sn of wb.SheetNames){ const T=X.utils.sheet_to_json(wb.Sheets[sn],{header:1, raw:true, defval:""}); const r=bnStTable(T); if(r && r.rows.length) return Object.assign(r,{fmt:"Excel"}); }
+  throw new Error("не нашёл в файле таблицу операций — нужна строка заголовка с «Дата» и «Кредит» (или «Поступление»)");
+}
+const BNST = {f:null, r:null, sid:"", from:"", busy:false};
+function bnStSupOf(inn){ const d=String(inn||"").replace(/\D/g,""); const s=d && D.suppliers.find(x=>String(x.inn||"").replace(/\D/g,"")===d); return s?s.id:""; }
+function bnStAcc(r){ const b=(r.bank||"Банк").replace(/^(ООО|АО|ПАО)\s+/i,"").replace(/["«»]/g,"").trim(); return (b||"Банк").slice(0,40)+(r.account?" …"+r.account.slice(-4):""); }
+function bnStIds(r){ const acc=r.account||r.bank||"x"; return r.rows.map(x=>Object.assign({}, x, {id:bnStHash([acc,x.date,x.num,x.sum,x.payerInn,x.purpose.slice(0,80)].join("|"))})); }
+/* уже загруженные выписки — по счёту */
+function bnStGroups(){ const B=BNK(), G={}; (B.ops||[]).concat(B.hist||[]).filter(bnIsSt).forEach(o=>{ const k=(o.supplierId||"")+"|"+(o.account||""); const g=G[k]||(G[k]={k, sid:o.supplierId, acc:o.account||"выписка", n:0, s:0, a:"", b:"", ok:0, ids:[]});
+  g.n++; g.s+=+o.sum||0; if(!g.a||o.date<g.a) g.a=o.date; if(!g.b||o.date>g.b) g.b=o.date; if(bnIsOk(o)) g.ok++; else g.ids.push(o.id); }); return Object.values(G); }
+function bnStHtml(){
+  const R=BNST.r, gs=bnStGroups();
+  const old = gs.length ? `<div class="bnst-g"><b>Уже загружены</b>${gs.map(g=>`<div class="bnst-gr"><span>${esc(g.acc)} · ${esc(bnSup(g.sid))}<small>${fd(g.a)} – ${fd(g.b)} · ${g.n} ${plural(g.n,["поступление","поступления","поступлений"])} на ${fm(g.s)}${g.ok?" · разнесено по накладным: "+g.ok:""}</small></span><button type="button" class="btn ghost sm" data-bnst="del" data-k="${esc(g.k)}">Убрать</button></div>`).join("")}</div>` : "";
+  if(!R) return `<div class="bnst-drop" data-bnst="pick"><b>Выберите или перетащите файл выписки</b><small>Excel (.xlsx, .xls, .csv) из любого банка или выгрузка «1С: клиент-банк» (.txt). Берутся только поступления.</small><input type="file" id="bnst-file" accept=".xlsx,.xls,.csv,.txt,.ods" hidden></div>${old}`;
+  const L=R.rows, tot=L.reduce((a,x)=>a+x.sum,0), a=L.reduce((m,x)=>!m||x.date<m?x.date:m,""), b=L.reduce((m,x)=>x.date>m?x.date:m,""), from=BNST.from, inP=L.filter(x=>x.date>=from), bef=L.length-inP.length;
+  const own=bnOwnInn(), mine=x=>own.has(bnDigits(x.payerInn))||BN_OWN_RX.test(x.purpose), oz=x=>bnDigits(x.payerInn)===OZ_INN_BN;
+  const nOwn=inP.filter(mine).length, nOz=inP.filter(x=>!mine(x)&&bnIsOz(x)).length;
+  const sel=`<select id="bnst-sid">${D.suppliers.map(s=>`<option value="${esc(s.id)}" ${s.id===BNST.sid?"selected":""}>${esc(bnSup(s.id))}</option>`).join("")}</select>`;
+  return `<div class="bnst-sum"><div><small>Файл</small><b>${esc(BNST.f.name)}</b><span>${esc(R.fmt)}${R.bank?" · "+esc(R.bank):""}${R.account?" · счёт …"+esc(R.account.slice(-4)):""}</span></div>
+      <div><small>Поступлений</small><b>${L.length}</b><span>${fd(a)} – ${fd(b)} · ${fm(tot)}${R.out?" · списаний пропущено: "+R.out:""}</span></div></div>
+    <div class="grid bnst-f"><label class="f"><span>Чей счёт (ИП)</span>${sel}${R.inn&&!bnStSupOf(R.inn)?`<small class="bnst-w">В выписке ИНН ${esc(R.inn)} — такого ИП на сайте нет, проверьте выбор</small>`:""}</label>
+      <label class="f"><span>Добавить в «Поступления» с</span><input type="date" id="bnst-from" value="${esc(from)}" min="${esc(a)}" max="${esc(b>a?b:a)}"></label></div>
+    <ul class="bnst-ex"><li><b>${inP.length}</b> ${plural(inP.length,["поступление","поступления","поступлений"])} попадут в «Поступления» — сайт сам разнесёт оплаты по накладным${nOwn?`, переводы своих денег (${nOwn}) — сразу в «Не накладные»`:""}${nOz?`, выплаты Озона (${nOz}) — тоже в «Не накладные», они видны во вкладке «Озон»`:""}</li>
+      ${bef?`<li><b>${bef}</b> раньше ${fd(from)} — только для лимита АУСН, в «Поступления» не попадут</li>`:""}
+      <li>То, что уже есть на сайте (та же дата, сумма и плательщик), загружено не будет — повтор файла ничего не задвоит</li></ul>
+    <div class="bnst-l">${L.slice().sort((x,y)=>x.date<y.date?1:-1).slice(0,40).map(x=>`<div class="${x.date<from?"bef":""}"><span>${fd(x.date)}</span><span>${esc(bnName(x.payerName)||"—")}<small>${esc(x.purpose.slice(0,120))}</small></span><b>${fm(x.sum)}</b></div>`).join("")}${L.length>40?`<p class="muted">… и ещё ${L.length-40}</p>`:""}</div>
+    <div class="dc-acts"><button type="button" class="btn ghost" data-bnst="again">Другой файл</button><span style="flex:1"></span><button type="button" class="btn pri" data-bnst="go" ${BNST.busy?"disabled":""}>${BNST.busy?"Загружаю…":"Загрузить "+L.length+" "+plural(L.length,["поступление","поступления","поступлений"])}</button></div>${old}`;
+}
+const OZ_INN_BN="7704217370";
+function bnStDraw(){ const b=$("#bnst-body"); if(b) b.innerHTML=bnStHtml(); }
+function bnStOpen(){
+  if(!bnStOk()){ toast("err","Нужно обновить скрипт таблицы","Выписки других банков заработают после обновления Code.gs (версия 76)."); return; }
+  BNST.f=null; BNST.r=null; BNST.busy=false;
+  openCard(`<div class="dc-head"><div><div class="dc-kicker">Поступления</div><h3>Выписка другого банка</h3><div class="dc-sub">Озон Банк, Сбер, Альфа, Точка и другие — файлом. Т-Бизнес подключён напрямую, его загружать не нужно.</div></div><button class="dc-x" data-dc="close" aria-label="Закрыть">×</button></div><div id="bnst-body">${bnStHtml()}</div>`, true);
+  const d=$("#fd-dcard"); if(!d || d._bnst) return; d._bnst=1;
+  d.addEventListener("click", bnStClick);
+  d.addEventListener("change", e=>{ const t=e.target;
+    if(t.id==="bnst-file" && t.files[0]) bnStLoad(t.files[0]);
+    if(t.id==="bnst-sid"){ BNST.sid=t.value; const p=getPrefs(); if(BNST.r&&BNST.r.account){ p.bnStSup=Object.assign({}, p.bnStSup||{}, {[BNST.r.account]:t.value}); setPrefs(p,true); } }
+    if(t.id==="bnst-from" && t.value){ BNST.from=t.value; bnStDraw(); } });
+  d.addEventListener("dragover", e=>{ if(e.target.closest("#bnst-body")) e.preventDefault(); });
+  d.addEventListener("drop", e=>{ if(!e.target.closest("#bnst-body")) return; e.preventDefault(); const f=e.dataTransfer&&e.dataTransfer.files[0]; if(f) bnStLoad(f); });
+}
+async function bnStLoad(f){ const b=$("#bnst-body"); if(b) b.innerHTML=`<div class="bnst-drop"><b>Читаю «${esc(f.name)}»…</b></div>`;
+  try{ const r=await bnStRead(f); if(!r.rows.length) throw new Error("в выписке нет поступлений");
+    BNST.f=f; BNST.r=r; const p=getPrefs(); BNST.sid=bnStSupOf(r.inn) || (p.bnStSup||{})[r.account] || BNST.sid || (D.suppliers[0]||{}).id || "";
+    const m0=todayISO().slice(0,8)+"01", a=r.rows.reduce((m,x)=>!m||x.date<m?x.date:m,""); BNST.from = a>m0 ? a : m0; bnStDraw(); }
+  catch(e){ BNST.r=null; bnStDraw(); toast("err","Не получилось прочитать выписку", e.message||String(e)); } }
+async function bnStClick(e){ const b=e.target.closest("[data-bnst]"); if(!b) return; const a=b.dataset.bnst;
+  if(a==="pick"){ const i=$("#bnst-file"); if(i && e.target!==i) i.click(); return; }
+  if(a==="again"){ BNST.r=null; bnStDraw(); setTimeout(()=>{ const i=$("#bnst-file"); if(i) i.click(); },30); return; }
+  if(a==="del"){ const g=bnStGroups().find(x=>x.k===b.dataset.k); if(!g) return; if(!armed(b,"Точно убрать?")) return;
+    try{ const j=await api({action:"bank", op:"imp", del:g.ids}); if(!j||j.ok===false) throw new Error(j&&j.error||"нет ответа"); bnMerge(j.ops); saveLocal(); bnStDraw(); pvBankDraw();
+      toast("ok","Выписка убрана", g.ids.length+" "+plural(g.ids.length,["поступление","поступления","поступлений"])+(g.ok?" · разнесённые по накладным ("+g.ok+") оставлены — их можно отменить в списке":""));
+      try{ logEv("Банк","Убрана выписка: "+g.acc+" ("+bnSup(g.sid)+"), "+g.ids.length+" поступл."); }catch(x){} }
+    catch(x){ toast("err","Не получилось убрать", x.message||String(x)); } return; }
+  if(a==="go"){ const R=BNST.r; if(!R||BNST.busy) return; if(!BNST.sid){ toast("err","Выберите ИП"); return; }
+    BNST.busy=true; bnStDraw(); const L=bnStIds(R); let add=0, hist=0, dup=0, j=null;
+    try{ for(let i=0;i<L.length;i+=800){ j=await api({action:"bank", op:"imp", supplierId:BNST.sid, from:BNST.from, account:bnStAcc(R), rows:L.slice(i,i+800)}); if(!j||j.ok===false) throw new Error(j&&j.error||"нет ответа"); add+=j.added||0; hist+=j.hist||0; dup+=j.dup||0; }
+      bnMerge(j.ops); if(!pfLoaded) await loadProfit(true); const n=bnAuto(); saveLocal(); bnPush();
+      BNST.busy=false; BNST.r=null; bnStDraw(); pvBankDraw(); drawProfit();
+      toast("ok","Выписка загружена", "В «Поступления»: "+add+(n?" (разнесено по накладным сразу: "+n+")":"")+(hist?" · для лимита АУСН: "+hist:"")+(dup?" · уже были: "+dup:""));
+      try{ logEv("Банк","Загружена выписка "+bnStAcc(R)+" ("+bnSup(BNST.sid)+"): новых "+add+", для АУСН "+hist+", повторов "+dup); }catch(x){} }
+    catch(x){ BNST.busy=false; bnStDraw(); toast("err","Не получилось загрузить", x.message||String(x)); } }
+}
+window.__bnst={parse:bnStTable, p1c:bnSt1C, hash:bnStHash, open:bnStOpen};
