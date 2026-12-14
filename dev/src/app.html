@@ -4396,6 +4396,22 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
   #fd-app #oz .ozog{padding:12px 12px 6px;border-radius:16px}
   #fd-app #oz .ozor{grid-template-columns:minmax(0,1fr) auto}#fd-app #oz .ozorn{grid-column:1/-1}#fd-app #oz .ozorc{grid-column:1}#fd-app #oz .ozorw{grid-column:2}
 }
+/* Озон — отчёт для Тани за период (14.12.2026) */
+#fd-app .oztpe{display:flex;justify-content:flex-end;margin:0 0 8px}
+#fd-app .oztpd .oztpc{margin:0 0 8px;flex-wrap:wrap}
+#fd-app .oztpd .oztpdt{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}#fd-app .oztpd .oztpdt label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}#fd-app .oztpd .oztpdt input{height:36px;border-radius:9px}
+#fd-app .oztpd .oztile.warn b{color:var(--bad,#b3261e)}#fd-app .oztpd .oztile.ok b{color:var(--ok)}
+#fd-app .oztpl{display:grid;margin:4px 0 6px}
+#fd-app .oztph,#fd-app .oztpr{display:grid;grid-template-columns:minmax(0,1fr) 150px 110px;gap:6px 12px;align-items:center}
+#fd-app .oztph{font-size:11.5px;color:var(--muted);padding:0 0 4px}#fd-app .oztph span:nth-child(n+2){text-align:right}
+#fd-app .oztpr{padding:9px 0;border-top:1px solid var(--line)}
+#fd-app .oztpn{display:grid;gap:2px;min-width:0}#fd-app .oztpn small{font-size:12px;color:var(--muted)}#fd-app .oztpn em{font-style:normal;font-weight:600;color:var(--ok)}#fd-app .oztpr.neg .oztpn em{color:var(--bad,#b3261e)}
+#fd-app .oztpd .ozorc{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:11.5px;color:var(--muted)}#fd-app .oztpd .ozorc span{display:none}#fd-app .oztpd .ozorc input{height:34px;border-radius:9px;text-align:right;width:100%;min-width:0}#fd-app .oztpd .ozorc input.miss{border-color:var(--warn)}
+#fd-app .oztpv{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ok)}#fd-app .oztpv.neg{color:var(--bad,#b3261e)}
+@media (max-width:560px){
+  #fd-app .oztph{display:none}
+  #fd-app .oztpr{grid-template-columns:minmax(0,1fr) auto}#fd-app .oztpn{grid-column:1/-1}#fd-app .oztpd .ozorc{justify-content:flex-start}#fd-app .oztpd .ozorc span{display:inline}#fd-app .oztpd .ozorc input{width:110px}
+}
 /* Озон — «Поставки» и своя закупка в выплате (03.12.2026) */
 #fd-app #oz .ozsuph{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;margin:0 0 10px}#fd-app #oz .ozsuph .ozprf{padding:0;flex:1 1 300px}
 #fd-app #oz .ozsupr{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}

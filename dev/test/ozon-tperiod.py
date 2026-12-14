@@ -1,0 +1,75 @@
+"""«Озон» → «Отчёт для Тани за период» (14.12.2026): выбор периода (месяц / свой), закупка Тани, прибыль, PDF и краткий текст.
+Чистый тестовый сервер, XLSXJS, H2C, JSPDF (npm pack xlsx@0.18.5 html2canvas@1.4.1 jspdf@2.5.1). PH=1 — телефон. OUT=папка — сохранить PDF."""
+import asyncio, os, sys, tempfile, importlib.util
+from playwright.async_api import async_playwright
+spec=importlib.util.spec_from_file_location('oz', os.path.join(os.path.dirname(__file__),'ozon.py')); oz=importlib.util.module_from_spec(spec); spec.loader.exec_module(oz)
+BASE=oz.BASE; fails=[]
+def ok(c,m):
+    print(('✓ ' if c else '✗ ')+m)
+    if not c: fails.append(m)
+num=lambda s: float(s.replace(' ','').replace('\xa0','').replace('₽','').replace('−','-').replace('≈','').replace('+','').replace(',','.'))
+async def main():
+    ph=os.environ.get('PH')=='1'; W=390 if ph else 1300
+    async with async_playwright() as p:
+        b=await p.chromium.launch(executable_path=os.environ.get("BROWSER_EXECUTABLE_PATH"))
+        pg=await b.new_page(viewport={'width':W,'height':900}, accept_downloads=True); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
+        await pg.route('**/xlsx.full.min.js', lambda r: r.fulfill(path=os.environ['XLSXJS']))
+        await pg.route('**/html2canvas.min.js', lambda r: r.fulfill(path=os.environ['H2C']))
+        await pg.route('**/jspdf.umd.min.js', lambda r: r.fulfill(path=os.environ['JSPDF']))
+        await pg.goto(BASE+'/page'); await pg.evaluate("try{indexedDB.deleteDatabase('frudom-ozon'); localStorage.removeItem('frudom-oz-ui')}catch(e){}"); await pg.reload()
+        await pg.click('#fd-who [data-who="Даниил"]'); await pg.fill('#fd-pass','1111'); await pg.click('#fd-enter'); await pg.wait_for_timeout(2500)
+        await pg.evaluate("(()=>{const b=document.querySelector('nav.tabs button[data-tab=ozon]'); if(b) b.click(); else goTab('ozon');})()"); await pg.wait_for_timeout(800)
+        f=tempfile.mktemp(suffix='.xlsx'); oz.mk_xlsx(f)
+        await pg.set_input_files('#oz-file', f); await pg.wait_for_timeout(1500)
+        ok(await pg.locator('#oz [data-oztpo]').count()==0, 'нет товара Тани — кнопки отчёта нет')
+        await pg.click('#oz [data-ozv2="own"]'); await pg.wait_for_timeout(500)
+        await pg.click('#oz [data-ozownk="смесь"] [data-ozown="t"]'); await pg.wait_for_timeout(500)
+        ok(await pg.locator('#oz [data-oztpo]').count()==1, 'в «Чьих товарах» есть «Отчёт для Тани за период»')
+        await pg.click('#oz [data-ozv2="pay"]'); await pg.wait_for_timeout(600)
+        ok(await pg.locator('#oz [data-oztpo]').count()==1, 'в «Выплатах на р/с» есть «Отчёт для Тани за период»')
+        await pg.click('#oz [data-oztpo]'); await pg.wait_for_timeout(600)
+        d='#fd-dcard[open] .oztpd'
+        ok(await pg.locator(d).count()==1, 'окно отчёта открылось')
+        ok(await pg.locator(d+' [data-oztpm="m0"].on').count()==1, 'по умолчанию — этот месяц')
+        ok(await pg.locator(d+' .oztpr').count()==1 and 'Ореховая смесь' in await pg.inner_text(d+' .oztpl'), 'в списке товар Тани')
+        ok(await pg.inner_text(d+' .oztpv')=='—', 'закупки нет — прибыль «—»')
+        tan=await pg.evaluate("(()=>{const t=new Date().toISOString().slice(0,10); return __oz.pay? null:null})()")
+        inp=pg.locator(d+' input[data-ozc="смесь~t"]'); await inp.fill('200'); await inp.press('Tab'); await pg.wait_for_timeout(500)
+        ok(await pg.locator(d).count()==1, 'после ввода закупки окно на месте')
+        u=await pg.evaluate("(()=>{const d=document.querySelector('#fd-dcard .oztpd'); return d.querySelector('.oztpn small').textContent})()")
+        v=num(await pg.inner_text(d+' .oztpv'))
+        tanya=num((await pg.inner_text(d+' .oztile.t b')))
+        ok(abs(v-(tanya-200))<0.02, f'прибыль = Тане − закупка: {v} = {tanya} − 200')
+        ok('прибыль' in u, f'в строке видно прибыль с 1 шт: {u}')
+        pref=await pg.evaluate("(JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/pref/i.test(k))||'{}')||'{}').ozTp||{})['смесь']")
+        ok(str(pref)=='200', f'закупка сохранилась в «Чьих товарах» (ozTp): {pref}')
+        # свой период: прошлый год — пусто
+        await pg.click(d+' [data-oztpm="m1"]'); await pg.wait_for_timeout(500)
+        ok(await pg.locator(d+' [data-oztpm="m1"].on').count()==1 and await pg.locator(d+' .oztpr').count()==0, 'прошлый месяц — товар не продавался')
+        await pg.fill(d+' #oz-tpa', f'{oz.D1:%Y-%m-%d}'); await pg.locator(d+' #oz-tpa').dispatch_event('change'); await pg.wait_for_timeout(300)
+        await pg.fill(d+' #oz-tpb', f'{oz.T:%Y-%m-%d}'); await pg.locator(d+' #oz-tpb').dispatch_event('change'); await pg.wait_for_timeout(500)
+        ok(await pg.locator(d+' [data-oztpm="c"].on').count()==1, 'даты вручную → «Свой период»')
+        ok(await pg.locator(d+' .oztpr').count()==1, 'свой период с 1-го числа — товар снова есть')
+        h=await pg.inner_text('#fd-dcard .dc-head h3'); ok('Тане' in h, f'заголовок: {h}')
+        html=await pg.evaluate(f"__ozTPRep('{oz.D1:%Y-%m-%d}','{oz.T:%Y-%m-%d}')")
+        for w in ['Прибыль Тани по товарам','Закупка за 1 шт','Прибыль всего','период','Ореховая смесь','Тане к выплате']:
+            ok(w in html, f'в PDF-отчёте есть «{w}»')
+        ok('Озон перечислит' not in html and 'ещё не отдано' not in html, 'в отчёте за свой период нет строк про одну выплату')
+        async with pg.expect_download(timeout=60000) as dl:
+            await pg.click(d+' [data-oztpp]')
+        dd=await dl.value; path=await dd.path(); name=dd.suggested_filename; data=open(path,'rb').read()
+        ok(name.startswith('Отчёт для Тани') and name.endswith('.pdf') and data[:4]==b'%PDF' and len(data)>20000, f'скачан PDF: {name} ({len(data)} байт)')
+        if os.environ.get('OUT'): open(os.path.join(os.environ['OUT'],'tanya-period.pdf'),'wb').write(data)
+        await pg.evaluate("navigator.clipboard&&(navigator.clipboard.writeText=t=>{window.__clip=t; return Promise.resolve();})")
+        await pg.evaluate("document.querySelector('#fd-dcard .oztpd [data-oztpk]').click()"); await pg.wait_for_timeout(400)
+        t=await pg.evaluate("window.__ozTShort||''")
+        ok('Прибыль Тани после закупки' in t and 'закупка 200' in t, 'краткий текст — с закупкой и прибылью')
+        sw=await pg.evaluate("[document.documentElement.scrollWidth, innerWidth]"); ok(sw[0]<=sw[1], f'без горизонтальной прокрутки {sw}')
+        if os.environ.get('OUT'): await pg.screenshot(path=os.path.join(os.environ['OUT'],f'tperiod-{W}.png'))
+        # отчёт по выплате тоже показывает прибыль
+        k=await pg.evaluate("(()=>{ const d=new Date(); const D1=d.toISOString().slice(0,8)+'01'; return __oz.pers(10).find(x=>x.a<=D1&&x.b>=D1).k; })()")
+        h2=await pg.evaluate(f"__ozTRep('{k}')"); ok('Прибыль Тани по товарам' in h2, 'отчёт по одной выплате тоже с прибылью')
+        ok(not errs, 'без ошибок '+str(errs)[:300])
+        await b.close()
+    print('ошибок:', len(fails)); sys.exit(1 if fails else 0)
+asyncio.run(main())
