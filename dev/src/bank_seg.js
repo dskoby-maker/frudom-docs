@@ -159,7 +159,8 @@ function bnAuto(){
     else { op.status="wait"; op.statusName=BN_ST.wait; bnQueue(op); } });
   return n;
 }
-function bnMerge(list){ const B=BNK(), del=new Set(B.mdel||[]), L=(list||[]).filter(o=>!del.has(o.id)).map(o=>Object.assign({}, o, (B.man||{})[o.id]||{}, B.pend[o.id]||{}));
+/* status «hist» — выписка до подключения банка (Code.gs ≥ 73, для лимита АУСН): в «Поступлениях» не показывается и не разносится — лежит в B.hist */
+function bnMerge(list){ const B=BNK(), del=new Set(B.mdel||[]); B.hist=(list||[]).filter(o=>o.status==="hist"); list=(list||[]).filter(o=>o.status!=="hist"); const L=list.filter(o=>!del.has(o.id)).map(o=>Object.assign({}, o, (B.man||{})[o.id]||{}, B.pend[o.id]||{}));
   Object.values(B.man||{}).forEach(m=>{ if(!L.some(o=>o.id===m.id)) L.push(Object.assign({}, m, B.pend[m.id]||{})); });   /* ещё не дошли до таблицы */
   B.ops=L.sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0); }
 /* «Это не оплата накладных» запоминается по ИНН плательщика; переводы от своих ИП — всегда не накладные */

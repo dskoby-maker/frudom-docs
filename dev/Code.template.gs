@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 72;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 73;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -571,9 +571,38 @@ function bankSync_(sids) {
   }
   return { added, errs };
 }
+/* выписка за прошлые месяцы — для лимита АУСН (Code.gs ≥ 73). Берёт приходы с from (по умолчанию 1 января) до первого дня, который уже есть на листе;
+   пишет их со статусом «hist»: в «Поступлениях» их не видно и по накладным они не разносятся — только для подсчёта дохода за год. */
+function bankHist_(sid, fromIso) {
+  const keys = tbKeys_(), K = keys[sid], sn = nameMap_('suppliers');
+  if (!K || !K.k) throw new Error('у этого ИП не подключён банк');
+  if (!K.acc || !K.acc.length) K.acc = tbAccounts_(K.k);
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(fromIso) ? fromIso : (new Date().getFullYear() + '-01-01');
+  const have = {}; let first = '';
+  read_('bankops').forEach(r => { have[r.id] = 1; if (r.supplierId === sid && r.status !== 'hist' && !/^man-/.test(String(r.id)) && r.date && (!first || r.date < first)) first = r.date; });
+  const to = first || Utilities.formatDate(new Date(), 'Europe/Moscow', 'yyyy-MM-dd'), got = [];
+  if (to > from) K.acc.forEach(acc => {
+    const L = [];
+    try { tbOpsTo_(K.k, acc, from + 'T00:00:00+03:00', to + 'T23:59:59+03:00').forEach(o => L.push(o)); }
+    catch (e) { if (!/ответ банка 4\d\d/.test(String(e.message))) throw e; tbOps_(K.k, acc, from + 'T00:00:00+03:00').forEach(o => L.push(o)); }
+    L.forEach(o => { if (String(o.typeOfOperation || '') !== 'Credit' || o.operationId == null) return; const r = tbRow_(o, sid, acc, sn);
+      if (!r.date || r.date < from || r.date > to || have[r.id]) return; have[r.id] = 1; r.status = 'hist'; r.statusName = 'До подключения банка (только для лимита АУСН)'; got.push(r); });
+  });
+  if (got.length) { const lock = LockService.getScriptLock(); lock.waitLock(25000); try { upsertList_('bankops', { upsert: got }); } finally { lock.releaseLock(); } }
+  const k2 = tbKeys_(); if (k2[sid]) { if (!k2[sid].hist || from < k2[sid].hist) k2[sid].hist = from; k2[sid].acc = K.acc; tbKeysSet_(k2); }
+  return { added: got.length, from: from, to: to };
+}
+function tbOpsTo_(token, acc, fromIso, toIso) {
+  const out = []; let cursor = '', guard = 0;
+  do {
+    const q = '/api/v1/statement?accountNumber=' + acc + '&from=' + encodeURIComponent(fromIso) + '&to=' + encodeURIComponent(toIso) + '&operationStatus=Transaction&limit=1000' + (cursor ? '&cursor=' + encodeURIComponent(cursor) : '');
+    const j = tbGet_(q, token); (j.operations || []).forEach(o => out.push(o)); cursor = j.nextCursor || '';
+  } while (cursor && ++guard < 60);
+  return out;
+}
 function bankProxyView_() { const x = tbProxy_(); return x && x.url ? { url: x.url, tail: String(x.key || '').slice(-4) } : null; }
 function bankKeysView_() { const keys = tbKeys_(), sn = nameMap_('suppliers');
-  return Object.keys(keys).map(sid => ({ supplierId: sid, name: sn[sid] || '', tail: String(keys[sid].k || '').slice(-4), acc: (keys[sid].acc || []).map(a => '…' + a.slice(-4)), last: keys[sid].last || '', err: keys[sid].err || '' })); }
+  return Object.keys(keys).map(sid => ({ supplierId: sid, name: sn[sid] || '', tail: String(keys[sid].k || '').slice(-4), acc: (keys[sid].acc || []).map(a => '…' + a.slice(-4)), last: keys[sid].last || '', err: keys[sid].err || '', hist: keys[sid].hist || '' })); }
 /* ===== OZON (вкладка «Озон» на сайте, Code.gs ≥ 53) — только Даниил =====
    Ключи магазинов — свойство скрипта OZON_KEYS = {ID магазина: {n: название, c: Client-Id, k: Api-Key}}; сайт видит только последние 4 знака ключа.
    Скрипт только пересылает запросы в Seller API (белый список путей, только чтение) и отдаёт ответ как есть —
@@ -1006,6 +1035,7 @@ function bank_(p, me) {
       return { ok: true, keys: bankKeysView_(), proxy: { url, tail: key.slice(-4) } };
     }
     if (op === 'delKey') { const keys = tbKeys_(); delete keys[String(p.supplierId || '')]; tbKeysSet_(keys); return { ok: true, keys: bankKeysView_(), proxy: bankProxyView_() }; }
+    if (op === 'hist') { const r = bankHist_(String(p.supplierId || ''), String(p.from || '')); return { ok: true, keys: bankKeysView_(), proxy: bankProxyView_(), added: r.added, from: r.from, to: r.to, ops: read_('bankops') }; }
     if (op === 'sync') { const r = bankSync_(null); return { ok: true, keys: bankKeysView_(), proxy: bankProxyView_(), added: r.added, errs: r.errs, ops: read_('bankops') }; }
     if (op === 'man') {   /* приходы вручную (ИП без подключённого банка): строки с ID «man-…»; del — удалить такие строки */
       const L = (Array.isArray(p.rows) ? p.rows : []).filter(x => x && /^man-/.test(String(x.id || '')));
