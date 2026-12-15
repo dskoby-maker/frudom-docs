@@ -46,7 +46,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=os.environ.get("BROWSER_EXECUTABLE_PATH"))
         pg=await b.new_page(viewport={'width':vw[0],'height':vw[1]}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-        await pg.goto(BASE+'/page'); await pg.evaluate("try{indexedDB.deleteDatabase('frudom-ozon')}catch(e){}")
+        await pg.goto(BASE+'/page'); await pg.evaluate("localStorage.setItem('frudom-ozwag','1')"); await pg.evaluate("try{indexedDB.deleteDatabase('frudom-ozon')}catch(e){}")
         await pg.click('#fd-who [data-who="Склад"]'); await pg.fill('#fd-pass','4444'); await pg.click('#fd-enter'); await pg.wait_for_timeout(2500)
         await pg.evaluate("__oz.setPref('ozCost', {'финики':1000, 'изюм':120})"); await pg.wait_for_timeout(2500)
         evs=evj("readEvents_(40)"); ok(any(e['user']=='Склад' and 'Себестоимость «изюм»' in e['text'] for e in evs), f"смена себестоимости Таней записана в «События»")

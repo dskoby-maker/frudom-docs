@@ -272,13 +272,15 @@ function ozwSlLine(){ const s=OZAG.s, c=s&&s.cfg, on=c&&c.on&&c.mode==="auto", s
   return `<div class="ozw-agl ozw-sl"><span>Нет продаж 7 дней (а товар есть): цена −5% раз в 2 дня и вход в акции Озона — но маржа не ниже 15% (realFBS 25%). Рекламу не включает. Всё видно в «Истории»<br>${st}</span><b class="${on&&!old?"pos":""}">${on&&!old?"включено":"выключено"}</b></div>`; }
 function ozwAgHtml(){ const s=OZAG.s, c=s&&s.cfg, pm=c&&c.pm, auto=c&&c.on&&c.mode==="auto", on=c&&c.on;
   const log=(s&&s.log||[]).filter(x=>x.ok).slice(0,3);
-  return `<div class="ozw-ag"><div class="ozw-agh"><b>Помощник следит за ценами</b><small>${!s?"Загружаю…":on?"проверяет каждые 6 часов"+(s.run&&s.run.at?" · последний раз "+esc(ozAgWhen(s.run.at)):""):"выключен"}</small></div>
+  const op=ozwAgOpen();
+  return `<div class="ozw-ag${op?" open":""}"><button type="button" class="ozw-agh" data-ozwagf aria-expanded="${op}"><b>Помощник следит за ценами</b><small>${!s?"Загружаю…":on?"проверяет каждые 6 часов"+(s.run&&s.run.at?" · последний раз "+esc(ozAgWhen(s.run.at)):""):"выключен"}</small><span class="ozw-agt">${op?"Свернуть":"Подробнее"}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button><div class="ozw-agb"><div class="ozw-agi">
     <div class="ozw-agl"><span>FBO: поднимает цену, если маржа ниже 15% (до 20%), и ставит минимальную цену «без убытка» — акции Озона не опустят ниже</span><b class="${pm&&pm.on&&on?"pos":""}">${pm&&pm.on&&on?"включено":"выключено"}</b></div>
     ${ozwSlLine()}
     <div class="ozw-agl"><span>Убирает товары из акций, где они в минус</span><div class="pfchips ozseg">${ozChips([["adv","Только советует"],["auto","Сам убирает"]], auto?"auto":"adv", "ozwag")}</div></div>
     ${ozwRfLine()}
     ${ozwAdHtml()}
-    ${log.length?`<div class="ozw-agg">${log.map(x=>`<small>${esc(ozAgWhen(x.at))} · ${esc(x.name||x.art||"")} — ${x.k==="adoff"?"остановлена реклама":x.k==="adon"?"реклама запущена снова":x.k==="down"?"нет продаж — цена "+(x.prev?Math.round(x.prev)+" → ":"")+Math.round(x.ap)+" ₽":x.k==="price"?"цена "+(x.prev?Math.round(x.prev)+" → ":"")+Math.round(x.ap)+" ₽":x.k==="min"?"защита: не ниже "+Math.round(x.ap)+" ₽":x.k==="off"?"убран из акции «"+esc(x.title||"")+"»":"добавлен в акцию «"+esc(x.title||"")+"»"}</small>`).join("")}</div>`:""}</div>`; }
+    ${log.length?`<div class="ozw-agg">${log.map(x=>`<small>${esc(ozAgWhen(x.at))} · ${esc(x.name||x.art||"")} — ${x.k==="adoff"?"остановлена реклама":x.k==="adon"?"реклама запущена снова":x.k==="down"?"нет продаж — цена "+(x.prev?Math.round(x.prev)+" → ":"")+Math.round(x.ap)+" ₽":x.k==="price"?"цена "+(x.prev?Math.round(x.prev)+" → ":"")+Math.round(x.ap)+" ₽":x.k==="min"?"защита: не ниже "+Math.round(x.ap)+" ₽":x.k==="off"?"убран из акции «"+esc(x.title||"")+"»":"добавлен в акцию «"+esc(x.title||"")+"»"}</small>`).join("")}</div>`:""}</div></div></div>`; }
+function ozwAgOpen(){ try{ return localStorage.getItem("frudom-ozwag")==="1"; }catch(e){ return false; } }
 function ozwHtml(hasKey){ if(!hasKey) return `<div class="ozw-empty">Подключите Озон API (кнопка «⋯» сверху) — тогда здесь будут цены, остатки и деньги с каждой штуки.</div>`;
   if(!ozmOk()) return `<div class="ozw-empty">Нужен новый скрипт таблицы (Code.gs ≥ 57) — «Как обновить» в жёлтой плашке сверху.</div>`;
   if(!OZW.L) return `<div class="ozw-empty">${OZW.err?`<span class="ozerr">Не получилось: ${esc(OZW.err)}</span> <button type="button" class="btn sm" data-ozwre>Ещё раз</button>`:`<span class="spin"></span> ${esc(OZW.busy||"Загружаю цены и остатки из Озона…")}`}</div>`;
@@ -337,6 +339,7 @@ async function ozwFixGo(b){ if(!armed(b, "Точно? Нажмите ещё ра
   b.innerHTML=bad?"Готово, с ошибками":"Готово"; toast(bad?"err":"ok", "Исправлено: "+ok+(bad?" · не получилось: "+bad:""), "Озон обновит витрину за несколько минут"); ozwCacheSave(); OZW.H=null; ozwPaint(); if(typeof ozAgTick==="function") ozAgTick(); }
 function ozwClick(t){ if(!t.closest("#ozw")) return false;
   const oh=t.closest("[data-osh]"); if(oh){ ozshOpen(oh.dataset.osh); return true; }
+  const af=t.closest("[data-ozwagf]"); if(af){ const box=af.closest(".ozw-ag"), op=!box.classList.contains("open"); box.classList.toggle("open",op); af.setAttribute("aria-expanded",op); af.querySelector(".ozw-agt").firstChild.nodeValue=op?"Свернуть":"Подробнее"; try{ localStorage.setItem("frudom-ozwag",op?"1":"0"); }catch(e){} return true; }
   if(ozwsClick(t)) return true;
   if(t.closest("[data-ozwre]")){ ozwLoad(true); return true; }
   const f=t.closest("[data-ozwf]"); if(f){ OZW.f=f.dataset.ozwf; ozwPaint(); return true; }

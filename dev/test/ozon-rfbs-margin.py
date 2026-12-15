@@ -28,7 +28,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=os.environ.get("BROWSER_EXECUTABLE_PATH"))
         pg=await b.new_page(viewport={'width':vw[0],'height':vw[1]}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-        await pg.goto(BASE+'/page'); await pg.evaluate("try{indexedDB.deleteDatabase('frudom-ozon');localStorage.removeItem('frudom-oz-prc');localStorage.removeItem('frudom-ozrfz')}catch(e){}")
+        await pg.goto(BASE+'/page'); await pg.evaluate("localStorage.setItem('frudom-ozwag','1')"); await pg.evaluate("try{indexedDB.deleteDatabase('frudom-ozon');localStorage.removeItem('frudom-oz-prc');localStorage.removeItem('frudom-ozrfz')}catch(e){}")
         await pg.click('#fd-who [data-who="Даниил"]'); await pg.fill('#fd-pass','1111'); await pg.click('#fd-enter'); await pg.wait_for_timeout(2500)
         await pg.evaluate("document.querySelector('nav.tabs button[data-tab=ozon]').click()"); await pg.wait_for_timeout(1200)
         await pg.click('#oz .ozmore>summary'); await pg.click('#oz [data-oz="keys"]'); await pg.wait_for_timeout(400)
