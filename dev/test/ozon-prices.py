@@ -71,6 +71,17 @@ async def main():
         await pg.click('#ozw [data-ozwo="9002"]'); await pg.wait_for_timeout(300)
         await pg.fill('#ozw [data-ozwcost="курага"]','300'); await pg.press('#ozw [data-ozwcost="курага"]','Tab'); await pg.wait_for_timeout(400)
         ok(await pg.evaluate("__oz.prefs().ozCost[\"курага\"]")==300, 'себестоимость кураги сохранилась (мой товар)')
+        # как продаётся и чей товар — по схеме
+        t=await pg.inner_text('#ozw [data-ozwid="9002"]'); ok('Как продаётся' in t and 'FBO · склад Озона' in t and 'realFBS · свой склад' in t, 'в карточке выбор «Как продаётся»')
+        await pg.click('#ozw [data-ozwid="9002"] [data-ozwsch="R"]'); await pg.wait_for_timeout(400)
+        ok(await pg.evaluate("__oz.prefs().ozSch[\"курага\"]")=='R', 'отмечено realFBS')
+        await pg.click('#ozw [data-ozwid="9002"] [data-ozwown="t"]'); await pg.wait_for_timeout(400)
+        pr=await pg.evaluate("__oz.prefs().ozOwn"); ok(pr.get('R:курага')=='t' and pr.get('курага')!='t', f'на realFBS товар Тани (ключ R:) {pr}')
+        await pg.click('#ozw [data-ozwid="9002"] [data-ozwsch="F"]'); await pg.wait_for_timeout(400)
+        t=await pg.inner_text('#ozw [data-ozwid="9002"]'); ok('Чей товар на FBO' in t, 'на FBO — свой выбор')
+        await pg.click('#ozw [data-ozwid="9002"] [data-ozwown="m"]'); await pg.click('#ozw [data-ozwid="9002"] [data-ozwsch=""]'); await pg.wait_for_timeout(400)
+        p2=await pg.evaluate("__oz.prefs()"); ok('курага' not in (p2.get('ozSch') or {}), '«определять само» снимает отметку')
+        await pg.evaluate("(()=>{const p=__oz.prefs(); delete p.ozOwn['R:курага']; __oz.setPref('ozOwn', p.ozOwn);})()"); await pg.wait_for_timeout(300)
         # исправить всё
         await pg.click('#ozw [data-ozwfix]'); await pg.wait_for_timeout(400)
         d=await pg.inner_text('#fd-dcard'); ok('Финики 1 кг' in d and '906' in d and 'Чёрная пятница' in d, f'окно «Исправить»: новая цена и акция')
