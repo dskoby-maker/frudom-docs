@@ -109,7 +109,9 @@ const OZWS=(()=>{ let s=null; try{ s=JSON.parse(localStorage.getItem(OZWS_LS)||"
 function ozwsSave(){ try{ localStorage.setItem(OZWS_LS, JSON.stringify({d:OZWS.d, w:OZWS.w, o:OZWS.o, all:OZWS.all})); }catch(e){} }
 /* что уже едет на склад Озона: заявки на поставку из «Поставок», которые ещё не завершены */
 function ozwTransit(){ const M={}; if(typeof OZS==="undefined") return M;
-  (OZS.orders||[]).forEach(o=>{ if(OZS_END.includes(o.state)) return; (o.sup||[]).forEach(s=>{ if(OZS_END.includes(s.state)) return;
+  /* 15.12.2026: на приёмке и согласовании акта товар уже лежит на складе Озона (виден в остатке) — «в пути» только до приёмки, иначе считается дважды */
+  const gone=st=>OZS_END.includes(st)||OZS_ACT.includes(st);
+  (OZS.orders||[]).forEach(o=>{ if(gone(o.state)) return; (o.sup||[]).forEach(s=>{ if(gone(s.state)) return;
     (s.items||[]).forEach(x=>{ const a=String(x.art||""); if(!a||!(x.q>0)) return; const e=M[a]=M[a]||{q:0, n:[]}; e.q+=x.q; if(e.n.indexOf(o.num)<0) e.n.push(o.num); }); }); });
   return M; }
 function ozwStk(g, T){ const present=Math.max(0, g.st.fbo[0]||0), res=Math.max(0, g.st.fbo[1]||0), av=Math.max(0, present-res);
