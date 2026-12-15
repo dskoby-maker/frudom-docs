@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 81;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 82;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -637,6 +637,47 @@ function ozDataGet_() { const id = PropertiesService.getScriptProperties().getPr
 function ozDataPut_(o) { const pr = PropertiesService.getScriptProperties(), old = pr.getProperty('OZ_FILE');
   const f = ozFolder_().createFile(Utilities.newBlob(JSON.stringify(o), 'application/json', 'ozon-data.json'));
   pr.setProperty('OZ_FILE', f.getId()); if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} } }
+/* ===== Хранение по товарам (Code.gs ≥ 82, 15.12.2026, просьба Даниила: «16 935 ₽ за хранение — это мой изюм малаяр, нечестно делить на Таню») =====
+   Озон отдаёт «Отчёт о стоимости размещения по товарам» за даты: строка = день × товар × склад, «Начисленная стоимость размещения».
+   Скрипт заказывает отчёт (/v1/report/placement/by-products/create), ждёт его (/v1/report/info), читает файл (Excel → Google Таблица → строки)
+   и отдаёт сайту сумму по артикулам. Сайт начисляет хранение на того, чей товар лежал. Кэш — ozon-placement.json в папке «Документы ФД — Озон»:
+   прошедшие недели — навсегда, свежие (до позавчера) — 6 часов. */
+function ozPlGet_() { const id = PropertiesService.getScriptProperties().getProperty('OZ_PL_FILE'); if (!id) return {};
+  try { return JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString('UTF-8')) || {}; } catch (e) { return {}; } }
+function ozPlPut_(o) { const pr = PropertiesService.getScriptProperties(), old = pr.getProperty('OZ_PL_FILE');
+  const f = ozFolder_().createFile(Utilities.newBlob(JSON.stringify(o), 'application/json', 'ozon-placement.json'));
+  pr.setProperty('OZ_PL_FILE', f.getId()); if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} } }
+/* файл отчёта → строки таблицы (Excel превращается в Google Таблицу, читается и удаляется) */
+function ozPlRows_(url) {
+  const tmp = DriveApp.createFile(UrlFetchApp.fetch(url).getBlob().setName('ozon-placement.xlsx')); let cid = '';
+  try { const cp = JSON.parse(UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + tmp.getId() + '/copy', { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, payload: JSON.stringify({ name: 'ozon-placement', mimeType: 'application/vnd.google-apps.spreadsheet' }) }).getContentText());
+    cid = cp.id; const out = []; SpreadsheetApp.openById(cid).getSheets().forEach(sh => { sh.getDataRange().getDisplayValues().forEach(r => out.push(r)); }); return out; }
+  finally { try { tmp.setTrashed(true); } catch (e) {} if (cid) { try { DriveApp.getFileById(cid).setTrashed(true); } catch (e) {} } } }
+function ozPlace_(p) {
+  const a = String(p.from || '').slice(0, 10), b = String(p.to || '').slice(0, 10), rx = /^\d{4}-\d\d-\d\d$/;
+  if (!rx.test(a) || !rx.test(b) || b < a) return { ok: false, error: 'нет дат' };
+  if ((Date.parse(b) - Date.parse(a)) / 864e5 > 62) return { ok: false, error: 'период больше 2 месяцев' };
+  const k = a + '|' + b, S0 = ozPlGet_(), c0 = S0[k];
+  if (c0 && !p.force && (c0.fin || Date.now() - c0.at < 6 * 36e5)) return { ok: true, ver: CODE_VER, pl: c0 };
+  const key = ozAgKey_(ozAgCfg_()); if (!key) return { ok: false, error: 'не подключён ключ Озона' };
+  const post = (path, body) => ozRes_(UrlFetchApp.fetch(OZ_URL + path, ozOpt_(key.K, body)));
+  const cr = post('/v1/report/placement/by-products/create', { date_from: a, date_to: b });
+  const code = cr.body && (cr.body.code || (cr.body.result && cr.body.result.code));
+  if (!code) return { ok: false, error: ozAgErr_(cr, 'отчёт о размещении') };
+  let file = '';
+  for (let i = 0; i < 30 && !file; i++) { Utilities.sleep(i ? 4000 : 2000); const r = post('/v1/report/info', { code: code }), R = (r.body && r.body.result) || {};
+    if (R.status === 'failed') return { ok: false, error: 'Озон не смог сделать отчёт о размещении' + (R.error ? ': ' + R.error : '') }; if (R.file) file = R.file; }
+  if (!file) return { ok: false, error: 'Озон долго готовит отчёт о размещении — попробую позже' };
+  const rows = ozPlRows_(file); let ia = -1, is = -1, h = -1;
+  for (let i = 0; i < Math.min(rows.length, 15) && h < 0; i++) { const r = rows[i].map(x => String(x).toLowerCase());
+    const x1 = r.findIndex(x => /^артикул/.test(x)), x2 = r.findIndex(x => /стоимость размещения/.test(x)); if (x1 >= 0 && x2 >= 0) { h = i; ia = x1; is = x2; } }
+  if (h < 0) return { ok: false, error: 'в отчёте о размещении не нашлись столбцы «Артикул» и «Стоимость размещения»' };
+  const arts = {}; let tot = 0, n = 0;
+  rows.slice(h + 1).forEach(r => { const art = String(r[ia] || '').trim(), v = +String(r[is] || '').replace(/\s/g, '').replace(',', '.'); if (!art || !isFinite(v)) return; n++; if (!v) return; arts[art] = Math.round(((arts[art] || 0) + v) * 100) / 100; tot += v; });
+  const fin = b < ozSumMsk_(new Date(Date.now() - 2 * 864e5)), c = { at: Date.now(), a: a, b: b, tot: Math.round(tot * 100) / 100, arts: arts, n: n, fin: fin };
+  const lock = LockService.getScriptLock();
+  if (lock.tryLock(20000)) { try { const S = ozPlGet_(); S[k] = c; const ks = Object.keys(S).sort((x, y) => (S[y].at || 0) - (S[x].at || 0)); ks.slice(150).forEach(x => delete S[x]); ozPlPut_(S); } finally { lock.releaseLock(); } }
+  return { ok: true, ver: CODE_VER, pl: c }; }
 function ozMerge_(cur, inc) { /* день из Excel (s:"x") не заменяется днём из API (s:"a"); иначе — более свежий; null — удалить день */
   cur.days = cur.days || {}; ['names', 'sku', 'types'].forEach(k => { cur[k] = cur[k] || {}; const v = inc[k] || {};
     Object.keys(v).forEach(x => { if (k === 'types' && v[x] && typeof v[x] === 'object') cur.types[x] = Object.assign(cur.types[x] || {}, v[x]); else if (v[x] != null) cur[k][x] = v[x]; }); });
@@ -741,6 +782,7 @@ function ozon_(p, me) {
       } finally { lock.releaseLock(); }
     }
     if (op === 'hist') return ozHist_();
+    if (op === 'placement') return ozPlace_(p);
     if (op === 'bankOz') {   /* выплаты Озона из «Поступлений» — чтобы Склад видел, какие выплаты пришли (только платежи Озона) */
       const rx = /интернет[\s-]*решени|\bИР-\d+\/\d+|на складе озон|ozon|озон/i;
       const rows = read_('bankops').filter(o => !/перевод\s+собственных/i.test(o.purpose || '') && (String(o.payerInn || '').replace(/\D/g, '') === '7704217370' || rx.test(String(o.payerName || '') + ' ' + String(o.purpose || ''))))
