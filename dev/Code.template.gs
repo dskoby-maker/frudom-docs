@@ -653,31 +653,77 @@ function ozPlRows_(url) {
   try { const cp = JSON.parse(UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + tmp.getId() + '/copy', { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, payload: JSON.stringify({ name: 'ozon-placement', mimeType: 'application/vnd.google-apps.spreadsheet' }) }).getContentText());
     cid = cp.id; const out = []; SpreadsheetApp.openById(cid).getSheets().forEach(sh => { sh.getDataRange().getDisplayValues().forEach(r => out.push(r)); }); return out; }
   finally { try { tmp.setTrashed(true); } catch (e) {} if (cid) { try { DriveApp.getFileById(cid).setTrashed(true); } catch (e) {} } } }
+/* 15.12.2026: реклама и поставки тоже на того, чей товар (просьба Даниила). Реклама — Performance API: расход кампании за период делится поровну между её товарами;
+   поставки (приёмка, кросс-докинг) — штуки в заявках на поставку FBO с датой таймслота за 3 дня до начала периода … конец периода. Возвращают {arts:{артикул: доля}, tot} или {none} / {err}. */
+const OZ_SP_ST_ = ['DATA_FILLING', 'READY_TO_SUPPLY', 'ACCEPTED_AT_SUPPLY_WAREHOUSE', 'IN_TRANSIT', 'ACCEPTANCE_AT_STORAGE_WAREHOUSE', 'REPORTS_CONFIRMATION_AWAITING', 'REPORT_REJECTED', 'COMPLETED', 'REJECTED_AT_SUPPLY_WAREHOUSE', 'OVERDUE', 'CANCELLED'];
+function ozSkuArts_(K, skus) { const out = {}, L = []; skus = skus.filter(Boolean).map(String); for (let i = 0; i < skus.length; i += 200) L.push(skus.slice(i, i + 200)); if (!L.length) return out;
+  UrlFetchApp.fetchAll(L.map(ch => Object.assign({ url: OZ_URL + '/v3/product/info/list' }, ozOpt_(K, { sku: ch })))).forEach(r => { const j = ozRes_(r);
+    ((j.body && (j.body.items || (j.body.result && j.body.result.items))) || []).forEach(it => { const art = String(it.offer_id || ''); if (!art) return;
+      [it.sku, it.fbo_sku, it.fbs_sku].concat((it.sources || []).map(x => x.sku)).forEach(x => { if (x != null && x !== '' && +x) out[String(x)] = art; }); }); });
+  return out; }
+function ozAdArts_(K, a, b) {
+  if (!ozPerfKey_()) return { none: 1 };
+  const L = ozPerfReq_('get', '/api/client/campaign'); if (L.code !== 200 || !L.body) return { err: 'кампании: ' + ozAgErr_(L, '/api/client/campaign') };
+  const D = ozPerfReq_('get', '/api/client/statistics/daily/json?dateFrom=' + a + '&dateTo=' + b);
+  if (D.code !== 200 || !D.body) return { err: 'статистика рекламы: ' + ozAgErr_(D, '/api/client/statistics/daily/json') };
+  const sp = {}; (D.body.rows || D.body.list || []).forEach(r => { const id = String(r.id != null ? r.id : r.campaignId); sp[id] = (sp[id] || 0) + ozPerfN_(r.moneySpent != null ? r.moneySpent : r.expense); });
+  const ids = Object.keys(sp).filter(id => sp[id] > 0); if (!ids.length) return { arts: {}, tot: 0 };
+  const sk = {}, all = {}; let lost = 0;
+  ids.forEach(id => { const r = ozPerfReq_('get', '/api/client/campaign/' + encodeURIComponent(id) + '/objects');
+    const l = r.code === 200 && r.body ? (r.body.list || r.body.objects || r.body.items || []) : []; const s = l.map(x => String(x && (x.id != null ? x.id : x.sku) || '')).filter(x => +x);
+    if (!s.length) { lost += sp[id]; return; } sk[id] = s; s.forEach(x => { all[x] = 1; }); });
+  const map = ozSkuArts_(K, Object.keys(all)), arts = {}; let tot = 0;
+  Object.keys(sk).forEach(id => { const s = sk[id], v = sp[id] / s.length; s.forEach(x => { const art = map[x]; if (!art) { lost += v; return; } arts[art] = (arts[art] || 0) + v; tot += v; }); });
+  Object.keys(arts).forEach(x => { arts[x] = Math.round(arts[x] * 100) / 100; });
+  return { arts: arts, tot: Math.round(tot * 100) / 100, lost: Math.round(lost * 100) / 100, n: ids.length }; }
+function ozSpArts_(K, a, b) {
+  const post = (path, body) => ozRes_(UrlFetchApp.fetch(OZ_URL + path, ozOpt_(K, body)));
+  const ids = []; let last = '';
+  for (let i = 0; i < 3; i++) { const r = post('/v3/supply-order/list', { filter: { states: OZ_SP_ST_ }, last_id: last, limit: 100, sort_by: 'ORDER_CREATION', sort_dir: 'DESC' });
+    if (r.code !== 200 || !r.body) return { err: 'заявки на поставку: ' + ozAgErr_(r, '/v3/supply-order/list') };
+    (r.body.order_ids || []).forEach(x => ids.push(x)); if (!r.body.last_id || (r.body.order_ids || []).length < 100) break; last = r.body.last_id; }
+  if (!ids.length) return { arts: {}, tot: 0, n: 0 };
+  const from = ozSumMsk_(new Date(Date.parse(a) - 3 * 864e5)), msk = x => { const d = new Date(x); return isNaN(d) ? '' : ozSumMsk_(d); };
+  const B = []; const ch = []; for (let i = 0; i < ids.length; i += 50) ch.push(ids.slice(i, i + 50));
+  UrlFetchApp.fetchAll(ch.map(c => Object.assign({ url: OZ_URL + '/v3/supply-order/get' }, ozOpt_(K, { order_ids: c })))).forEach(r => { const j = ozRes_(r);
+    ((j.body && j.body.orders) || []).forEach(o => { if (/CANCEL/.test(String(o.state || ''))) return; const ts = o.timeslot && o.timeslot.timeslot, d = msk((ts && ts.from) || o.created_date);
+      if (!d || d < from || d > b) return; (o.supplies || []).forEach(s => { if (s.bundle_id && !/CANCEL/.test(String(s.state || ''))) B.push(String(s.bundle_id)); }); }); });
+  const arts = {}; let tot = 0;
+  for (let i = 0; i < B.length; i += 20) UrlFetchApp.fetchAll(B.slice(i, i + 20).map(id => Object.assign({ url: OZ_URL + '/v1/supply-order/bundle' }, ozOpt_(K, { bundle_ids: [id], limit: 100, last_id: '', sort_field: 'SKU', is_asc: true })))).forEach(r => { const j = ozRes_(r);
+    ((j.body && j.body.items) || []).forEach(x => { const art = String(x.offer_id || x.contractor_item_code || ''), q = +x.quantity || 0; if (!art || !q) return; arts[art] = (arts[art] || 0) + q; tot += q; }); });
+  return { arts: arts, tot: tot, n: B.length }; }
 function ozPlace_(p) {
   const a = String(p.from || '').slice(0, 10), b = String(p.to || '').slice(0, 10), rx = /^\d{4}-\d\d-\d\d$/;
   if (!rx.test(a) || !rx.test(b) || b < a) return { ok: false, error: 'нет дат' };
   if ((Date.parse(b) - Date.parse(a)) / 864e5 > 62) return { ok: false, error: 'период больше 2 месяцев' };
   const k = a + '|' + b, S0 = ozPlGet_(), c0 = S0[k];
-  if (c0 && !p.force && (c0.fin || Date.now() - c0.at < 6 * 36e5)) return { ok: true, ver: CODE_VER, pl: c0 };
+  if (c0 && c0.v === 2 && !p.force && (c0.fin || Date.now() - c0.at < 6 * 36e5)) return { ok: true, ver: CODE_VER, pl: c0 };
   const key = ozAgKey_(ozAgCfg_()); if (!key) return { ok: false, error: 'не подключён ключ Озона' };
-  const post = (path, body) => ozRes_(UrlFetchApp.fetch(OZ_URL + path, ozOpt_(key.K, body)));
-  const cr = post('/v1/report/placement/by-products/create', { date_from: a, date_to: b });
-  const code = cr.body && (cr.body.code || (cr.body.result && cr.body.result.code));
-  if (!code) return { ok: false, error: ozAgErr_(cr, 'отчёт о размещении') };
-  let file = '';
-  for (let i = 0; i < 30 && !file; i++) { Utilities.sleep(i ? 4000 : 2000); const r = post('/v1/report/info', { code: code }), R = (r.body && r.body.result) || {};
-    if (R.status === 'failed') return { ok: false, error: 'Озон не смог сделать отчёт о размещении' + (R.error ? ': ' + R.error : '') }; if (R.file) file = R.file; }
-  if (!file) return { ok: false, error: 'Озон долго готовит отчёт о размещении — попробую позже' };
-  const rows = ozPlRows_(file); let ia = -1, is = -1, h = -1;
-  for (let i = 0; i < Math.min(rows.length, 15) && h < 0; i++) { const r = rows[i].map(x => String(x).toLowerCase());
-    const x1 = r.findIndex(x => /^артикул/.test(x)), x2 = r.findIndex(x => /стоимость размещения/.test(x)); if (x1 >= 0 && x2 >= 0) { h = i; ia = x1; is = x2; } }
-  if (h < 0) return { ok: false, error: 'в отчёте о размещении не нашлись столбцы «Артикул» и «Стоимость размещения»' };
-  const arts = {}; let tot = 0, n = 0;
-  rows.slice(h + 1).forEach(r => { const art = String(r[ia] || '').trim(), v = +String(r[is] || '').replace(/\s/g, '').replace(',', '.'); if (!art || !isFinite(v)) return; n++; if (!v) return; arts[art] = Math.round(((arts[art] || 0) + v) * 100) / 100; tot += v; });
-  const fin = b < ozSumMsk_(new Date(Date.now() - 2 * 864e5)), c = { at: Date.now(), a: a, b: b, tot: Math.round(tot * 100) / 100, arts: arts, n: n, fin: fin };
+  const fin = b < ozSumMsk_(new Date(Date.now() - 2 * 864e5));
+  let pl = c0 && c0.fin && c0.arts ? { tot: c0.tot, arts: c0.arts, n: c0.n } : null;
+  if (!pl) { try { pl = ozPlCalc_(key.K, a, b); } catch (e) { pl = { err: String(e.message || e).slice(0, 200) }; } }
+  let ad, sp; try { ad = ozAdArts_(key.K, a, b); } catch (e) { ad = { err: String(e.message || e).slice(0, 200) }; }
+  try { sp = ozSpArts_(key.K, a, b); } catch (e) { sp = { err: String(e.message || e).slice(0, 200) }; }
+  const c = { v: 2, at: Date.now(), a: a, b: b, tot: pl.tot || 0, arts: pl.arts || {}, n: pl.n || 0, err: pl.err || '', ad: ad, sp: sp, fin: fin && !pl.err && !ad.err && !sp.err };
   const lock = LockService.getScriptLock();
   if (lock.tryLock(20000)) { try { const S = ozPlGet_(); S[k] = c; const ks = Object.keys(S).sort((x, y) => (S[y].at || 0) - (S[x].at || 0)); ks.slice(150).forEach(x => delete S[x]); ozPlPut_(S); } finally { lock.releaseLock(); } }
   return { ok: true, ver: CODE_VER, pl: c }; }
+function ozPlCalc_(K, a, b) {
+  const post = (path, body) => ozRes_(UrlFetchApp.fetch(OZ_URL + path, ozOpt_(K, body)));
+  const cr = post('/v1/report/placement/by-products/create', { date_from: a, date_to: b });
+  const code = cr.body && (cr.body.code || (cr.body.result && cr.body.result.code));
+  if (!code) return { err: ozAgErr_(cr, 'отчёт о размещении') };
+  let file = '';
+  for (let i = 0; i < 30 && !file; i++) { Utilities.sleep(i ? 4000 : 2000); const r = post('/v1/report/info', { code: code }), R = (r.body && r.body.result) || {};
+    if (R.status === 'failed') return { err: 'Озон не смог сделать отчёт о размещении' + (R.error ? ': ' + R.error : '') }; if (R.file) file = R.file; }
+  if (!file) return { err: 'Озон долго готовит отчёт о размещении — попробую позже' };
+  const rows = ozPlRows_(file); let ia = -1, is = -1, h = -1;
+  for (let i = 0; i < Math.min(rows.length, 15) && h < 0; i++) { const r = rows[i].map(x => String(x).toLowerCase());
+    const x1 = r.findIndex(x => /^артикул/.test(x)), x2 = r.findIndex(x => /стоимость размещения/.test(x)); if (x1 >= 0 && x2 >= 0) { h = i; ia = x1; is = x2; } }
+  if (h < 0) return { err: 'в отчёте о размещении не нашлись столбцы «Артикул» и «Стоимость размещения»' };
+  const arts = {}; let tot = 0, n = 0;
+  rows.slice(h + 1).forEach(r => { const art = String(r[ia] || '').trim(), v = +String(r[is] || '').replace(/\s/g, '').replace(',', '.'); if (!art || !isFinite(v)) return; n++; if (!v) return; arts[art] = Math.round(((arts[art] || 0) + v) * 100) / 100; tot += v; });
+  return { tot: Math.round(tot * 100) / 100, arts: arts, n: n }; }
 function ozMerge_(cur, inc) { /* день из Excel (s:"x") не заменяется днём из API (s:"a"); иначе — более свежий; null — удалить день */
   cur.days = cur.days || {}; ['names', 'sku', 'types'].forEach(k => { cur[k] = cur[k] || {}; const v = inc[k] || {};
     Object.keys(v).forEach(x => { if (k === 'types' && v[x] && typeof v[x] === 'object') cur.types[x] = Object.assign(cur.types[x] || {}, v[x]); else if (v[x] != null) cur[k][x] = v[x]; }); });

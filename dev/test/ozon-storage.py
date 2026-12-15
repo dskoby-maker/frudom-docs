@@ -49,9 +49,9 @@ async def main():
             await pg.click('#oz [data-ozpm="-1"]'); await pg.wait_for_timeout(600)
         await pg.click(f'#oz .ozpr[data-ozpay="{k}"]'); await pg.wait_for_timeout(600)
         await pg.click('#fd-dcard >> text=Как посчитано Тане'); await pg.wait_for_timeout(400)
-        t=await pg.inner_text('#fd-dcard'); ok('хранение — только её товара' in t, 'в окне выплаты — «хранение — только её товара»'+('' if 'хранение — только её товара' in t else t[-700:]))
+        t=await pg.inner_text('#fd-dcard'); ok('по товарам: хранение' in t, 'в окне выплаты — «по товарам: хранение…»'+('' if 'по товарам: хранение' in t else t[-700:]))
         rep=await pg.evaluate(f"__ozTRep('{k}')")
-        ok('Хранение её товара' in rep and 'по отчёту Озона о размещении' in rep, 'в отчёте для Тани — хранение её товара отдельно')
+        ok('за её товар' in rep and 'по отчёту Озона о размещении' in rep, 'в отчёте для Тани — хранение её товара отдельно')
         # старая настройка «все на мне» — Тане ничего общего
         await pg.evaluate("__oz.setPref('ozTgen','me')"); await pg.wait_for_timeout(300)
         y=await pg.evaluate(f"__oz.pay('{k}').X.tg"); ok(abs(y)<0.01, '«Все на мне» — общие расходы Тане не идут')

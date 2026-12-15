@@ -32,6 +32,7 @@ const ctx={ SpreadsheetApp:{getActive:()=>ss, openById:id=>{ const X=ctx.__ext&&
       if(((o&&o.headers)||{}).Authorization!=='Bearer tok1') return R(401,{error:'unauthorized'});
       if(pth==='/api/client/campaign') return R(200,{list:z.camps||[]});
       if(/^\/api\/client\/statistics\/daily\/json/.test(pth)) return R(200,{rows:z.rows||[]});
+      { const mo=pth.match(/^\/api\/client\/campaign\/(\d+)\/objects$/); if(mo) return R(200,(z.objs||{})[mo[1]]||{list:[]}); }
       const m=pth.match(/^\/api\/client\/campaign\/(\d+)\/(activate|deactivate)$/); if(m){ const c=(z.camps||[]).find(x=>String(x.id)===m[1]); if(!c) return R(404,{}); c.state=m[2]==='activate'?'CAMPAIGN_STATE_RUNNING':'CAMPAIGN_STATE_INACTIVE'; return R(200,{}); }
       return R(404,{message:'not found'}); }
     if(/api-seller\.ozon\.ru/.test(url)){ const z=ctx.__oz||{}, h=(o&&o.headers)||{}, R=(c,b)=>({getResponseCode:()=>c,getContentText:()=>JSON.stringify(b)});   /* тестовый Озон: ctx.__oz = {keys:{clientId:apiKey}, types, days:{дата:[начисления]}, products, page} */
