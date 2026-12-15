@@ -3477,6 +3477,13 @@ html.fd-dark #fd-app .pvdtip{background:rgba(255,253,239,.97)}
 #fd-app .pfv-fin .pvacts{gap:6px}#fd-app .pfv-fin .pvacts .pvadd{padding:8px 13px 8px 9px}#fd-app .pfv-fin .pvacts .btn.ghost.sm{padding:6px 8px}
 #fd-app .pvdch-h .btn{display:inline-flex;align-items:center;white-space:nowrap;flex:none}
 @media (max-width:600px){#fd-app .pvdch.pvdcard .pvdch-h{flex-wrap:wrap}#fd-app .pvdch .pvdch-h>.pvdseg{width:100%}}
+/* день сбоку — ровно высотой календаря, строки в одну линию (16.12.2026: панель растягивала блок, под календарём оставалась пустота) */
+@media (min-width:981px){#fd-app .pvdcw{align-items:stretch;grid-template-columns:minmax(0,1fr) 340px}#fd-app .pvdcw>.pvdp{position:relative;top:auto;contain:size;max-height:none;min-height:0}}
+#fd-app .pvdp .pvit{gap:9px;padding:6px 6px}#fd-app .pvdp .pvit .pvb{width:30px;height:30px;flex:none}
+#fd-app .pvdp .pvitn{min-width:0}#fd-app .pvdp .pvitn b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fd-app .pvdp .pvitn small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fd-app .pvdp .pvitn small .pvst{padding:0 5px}
+#fd-app .pvdp .pvits{font-size:13px;white-space:nowrap;flex:none}
+@media (max-width:980px){#fd-app .pvdp .pvdp-l{max-height:55vh}}
 #fd-app .pvdcalcn{font-size:11.5px;color:#8a6a1f;margin:6px 0 2px;line-height:1.35}
 
 #fd-app .pvadd:hover{transform:translateY(-1px);filter:brightness(1.06)}#fd-app .pvadd:active{transform:scale(.97)}
