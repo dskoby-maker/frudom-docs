@@ -28,9 +28,12 @@ function ozwHist(){ if(OZW.H&&Date.now()-OZW.Hat<60e3) return OZW.H; const t=tod
   const gq=Object.values(M).reduce((s,m)=>s+Math.max(0,m.qa),0), gs=Object.values(M).reduce((s,m)=>s+m.sh,0); med.gen=gq>0?-gs/gq:0;
   OZW.H={M, med, rate:A.rate}; OZW.Hat=Date.now(); return OZW.H; }
 /* ---- экономика одного товара: x — строка из Озона (или из кэша) {art, price, mkt, pFbo, pFbs, st, acts} ---- */
-function ozwEcon(x){ const H=ozwHist(), rate=H.rate, m=H.M[x.art], P=getPrefs(), own=(P.ozOwn||{})[x.art]==="t";
+/* как продаётся товар: FBO (склад Озона) или realFBS (свой склад) — сам по продажам/остаткам, или как отметили (prefs.ozSch, общее с Даниилом) */
+function ozwSchAuto(x, m){ return m&&(m.F.q||m.R.q)?(m.F.q>=m.R.q?"F":"R"):((x.stF||0)>0?"F":(x.stR||0)>0?"R":"F"); }
+function ozwEcon(x){ const H=ozwHist(), rate=H.rate, m=H.M[x.art], P=getPrefs(), schSet=((P.ozSch||{})[x.art]||"");
+  let s=x.sch?x.sch:(schSet==="F"||schSet==="R")?schSet:ozwSchAuto(x, m); const h=m?m[s]:null;
+  const ownKey=s==="R"?"R:"+x.art:x.art, own=(P.ozOwn||{})[ownKey]==="t";
   const cRaw=((own?P.ozTp:P.ozCost)||{})[x.art], cost=cRaw==null||cRaw===""||!isFinite(+cRaw)?null:+cRaw;
-  let s=x.sch?x.sch:m&&(m.F.q||m.R.q)?(m.F.q>=m.R.q?"F":"R"):((x.stF||0)>0?"F":(x.stR||0)>0?"R":"F"); const h=m?m[s]:null;
   let a, fix, approx=false;
   if(h&&h.q>=1&&h.rev>0){ a=Math.max(0,-h.pct/h.rev); fix=-(h.net-h.rev-h.pct)/h.q; }
   else { const md=H.med[s]||H.med.F||H.med.R; a=md?md.a:0.015; fix=md?md.f:0; approx=true; }
@@ -51,7 +54,7 @@ function ozwEcon(x){ const H=ozwHist(), rate=H.rate, m=H.M[x.art], P=getPrefs(),
   /* факт: сколько в среднем пришло с 1 шт за 30 дней (после налога, с долей общих) */
   const fq=m?m.F.q+m.R.q:0, fnet=m?m.F.net+m.R.net:0, fact=fq>0?{q:fq, acc:(fnet+(m.sh||0))/fq*(1-rate)}:null;
   if(fact&&cost!=null) fact.u=fact.acc-cost;
-  return {own, cost, s, cp, csrc, a, fix, gen, fx, k, rate, approx, comSeen, pe, amin, acc, unit, u, mg, p0, p15, p20, st, fact, q30:fq, acts}; }
+  return {own, ownKey, schSet, schAuto:ozwSchAuto(x, m), cost, s, cp, csrc, a, fix, gen, fx, k, rate, approx, comSeen, pe, amin, acc, unit, u, mg, p0, p15, p20, st, fact, q30:fq, acts}; }
 /* ---- загрузка: товары, остатки, цены (ozmGoodsLoad) + в каких акциях товар ---- */
 async function ozwActs(){ const A={}; let L=[];
   const r=await ozmApi("/v1/actions", {}, {get:true}); L=ozmA(r,"result").filter(a=>a&&a.id!=null&&(!a.date_end||!(Date.parse(a.date_end)<Date.now()))&&a.participating_products_count!==0).slice(0,30);
@@ -103,7 +106,7 @@ function ozwCard(x){ const g=x.g, e=x.e, op=OZW.open===g.id, cls={loss:"loss", l
   const promo=e.amin!=null&&e.amin<(g.mkt>0?g.mkt:g.price)-0.5;
   return `<div class="ozw-it ${cls}${op?" open":""}" data-ozwid="${esc(g.id)}">
     <div class="ozw-h" data-ozwo="${esc(g.id)}" role="button" tabindex="0" aria-expanded="${op}">
-      <div class="ozw-n"><b>${esc(g.name)}</b><small>${esc(g.art)} · <span class="ozw-own ${e.own?"t":""}">${e.own?"Таня":"Мой"}</span> · ${ozwStock(g)}</small></div>
+      <div class="ozw-n"><b>${esc(g.name)}</b><small>${esc(g.art)} · <span class="ozw-own ${e.own?"t":""}">${e.own?"Таня":"Мой"}</span> · ${e.s==="R"?"realFBS":"FBO"} · ${ozwStock(g)}</small></div>
       <div class="ozw-k"><span><small>Продаётся по</small><b>${ozwR(e.pe)}</b>${promo?`<em>в акции · на витрине ${ozwR(g.mkt>0?g.mkt:g.price)}</em>`:""}</span>
         <span><small>На р/с с 1 шт</small><b>${e.pe>0?ozwR(e.acc(e.pe)):"—"}</b><em>после налога</em></span>
         <span class="ozw-pr"><small>Прибыль с 1 шт</small><b class="${e.u==null?"":e.u<-0.5?"neg":e.st==="low"?"amb":"pos"}">${e.u==null?"—":(e.u>0.5?"+":"")+ozwR(e.u).replace("-","−")}</b><em>${e.mg==null?(e.st==="nocost"?"впишите себестоимость":""):"маржа "+ozwPct(e.mg).replace("-","−")}</em></span></div>
@@ -134,9 +137,11 @@ function ozwBody(x){ const g=x.g, e=x.e, P=e.pe, np=OZW.np[g.id]!=null?OZW.np[g.
       <div class="ozw-prev" id="ozw-prev-${esc(g.id)}">${prev}</div>
       <label class="ozw-prot"><input type="checkbox" data-ozwprot="${esc(g.id)}"${prot?" checked":""}> Не давать акциям Озона опускать цену ниже «без убытка»${e.p0?" ("+ozwR(e.p0)+")":""}</label>
       <small class="muted">Сейчас на Озоне: цена ${ozwR(g.price)}${g.old>g.price?" · зачёркнутая "+ozwR(g.old):""}${g.min>0?" · минимальная "+ozwR(g.min):""}. Озон обновит витрину за несколько минут.</small></div>`}
-    <div class="ozw-sec ozw-ow"><div class="ozw-sh">Чей товар и себестоимость</div>
-      <div class="pfchips ozseg ozw-owc">${ozChips([["m","Мой"],["t","Тани"]], e.own?"t":"m", "ozwown")}</div>
-      <label class="ozw-cost">Себестоимость 1 шт${e.own?" (Таня)":""}, ₽<input type="text" inputmode="decimal" data-ozwcost="${esc(g.art)}" value="${e.cost==null?"":esc(String(e.cost))}" placeholder="впишите" autocomplete="off"></label></div></div>`; }
+    <div class="ozw-sec ozw-ow"><div class="ozw-sh">Как продаётся, чей товар и себестоимость</div>
+      <div class="ozw-owl"><small>Как продаётся</small><div class="pfchips ozseg ozw-owc">${ozChips([["F","FBO · склад Озона"],["R","realFBS · свой склад"]], e.s, "ozwsch")}</div>
+        <small class="muted">${e.schSet?"отмечено вручную · <button type=\"button\" class=\"linkbtn\" data-ozwsch=\"\">определять само</button>":"определено само — по продажам и остаткам"}</small></div>
+      <div class="ozw-owl"><small>Чей товар на ${e.s==="R"?"realFBS":"FBO"}</small><div class="pfchips ozseg ozw-owc">${ozChips([["m","Мой"],["t","Тани"]], e.own?"t":"m", "ozwown")}</div></div>
+      <label class="ozw-cost">Себестоимость 1 шт${e.own?" (Таня)":""}, ₽<input type="text" inputmode="decimal" data-ozwcost="${esc(g.art)}" data-ozwt="${e.own?1:""}" value="${e.cost==null?"":esc(String(e.cost))}" placeholder="впишите" autocomplete="off"></label></div></div>`; }
 function ozwPrev(e, p){ const u=e.unit(p), a=e.acc(p), mg=u!=null?u/p:null;
   return `По ${ozwR(p)}: на р/с <b>${ozwR(a)}</b> с 1 шт${u!=null?` · прибыль <b class="${u<-0.5?"neg":"pos"}">${(u>0.5?"+":"")+ozwR(u).replace("-","−")}</b> · маржа ${ozwPct(mg).replace("-","−")}`:""}${e.p0&&p<e.p0?` <span class="neg">— ниже «без убытка»</span>`:""}`; }
 /* realFBS: маржа 25–30% (что прислал сайт последний раз) */
@@ -233,7 +238,9 @@ function ozwClick(t){ if(!t.closest("#ozw")) return false;
   const it=t.closest("[data-ozwid]"), id=it&&it.dataset.ozwid;
   const o=t.closest("[data-ozwo]"); if(o&&!t.closest("input,button:not([data-ozwo])")){ OZW.open=OZW.open===id?"":id; ozwPaint(); if(OZW.open){ const n=$(`#ozw [data-ozwid="${CSS.escape(id)}"]`); if(n) n.scrollIntoView({block:"nearest", behavior:"smooth"}); } return true; }
   const st=t.closest("[data-ozwset]"); if(st&&id){ OZW.np[id]=st.dataset.ozwset; ozwPaint(); return true; }
-  const ow=t.closest("[data-ozwown]"); if(ow&&id){ const x=ozwFind(id); if(x){ const on=ow.dataset.ozwown==="t"; if(on!==x.e.own){ ozOwnSet(x.g.art, on); OZW.H=null; ozwCacheSave(); } ozwPaint(); } return true; }
+  const ow=t.closest("[data-ozwown]"); if(ow&&id){ const x=ozwFind(id); if(x){ const on=ow.dataset.ozwown==="t"; if(on!==x.e.own){ ozOwnSet(x.e.ownKey||x.g.art, on); OZW.H=null; ozwCacheSave(); } ozwPaint(); } return true; }
+  const sc=t.closest("[data-ozwsch]"); if(sc&&id){ const x=ozwFind(id); if(x){ const v=sc.dataset.ozwsch, p=getPrefs(); p.ozSch=Object.assign({}, p.ozSch||{}); if(v) p.ozSch[x.g.art]=v; else delete p.ozSch[x.g.art]; setPrefs(p,true); OZW.H=null; ozwCacheSave(); ozwPaint();
+    toast("ok", v?"Отмечено: "+(v==="R"?"realFBS · свой склад":"FBO · склад Озона"):"Как продаётся — сайт определит сам"); } return true; }
   const go=t.closest("[data-ozwgo]"); if(go&&id){ const x=ozwFind(id); if(!x) return true; const p=+String(OZW.np[id]||"").replace(/\s/g,"").replace(",",".");
     if(!(p>0)){ toast("err","Впишите цену"); const i=$(`#ozw [data-ozwp="${CSS.escape(id)}"]`); if(i) i.focus(); return true; }
     if(x.e.p0&&p<x.e.p0&&!armed(go, "Ниже «без убытка» — точно?")) return true;
@@ -248,7 +255,7 @@ document.addEventListener("input", e=>{ const t=e.target; if(!t||!t.closest||!t.
   if(t.dataset.ozwprot){ OZW.prot[t.dataset.ozwprot]=t.checked; } });
 document.addEventListener("change", e=>{ const t=e.target; if(!t||!t.closest||!t.closest("#ozw")) return;
   if(t.dataset.ozwprot){ OZW.prot[t.dataset.ozwprot]=t.checked; return; }
-  if(t.dataset.ozwcost){ const art=t.dataset.ozwcost, v=String(t.value).replace(/\s/g,"").replace(",","."), P=getPrefs(), own=(P.ozOwn||{})[art]==="t", f=own?"ozTp":"ozCost";
+  if(t.dataset.ozwcost){ const art=t.dataset.ozwcost, v=String(t.value).replace(/\s/g,"").replace(",","."), P=getPrefs(), own=t.dataset.ozwt==="1", f=own?"ozTp":"ozCost";
     if(v!==""&&!(+v>=0)){ toast("err","Себестоимость — число"); return; } P[f]=Object.assign({}, P[f]||{}); if(v==="") delete P[f][art]; else P[f][art]=+v; setPrefs(P,true); OZW.H=null; ozwPaint(); if(typeof ozAgTick==="function") ozAgTick(); } });
 document.addEventListener("keydown", e=>{ const t=e.target; if(!t||!t.closest||!t.closest("#ozw")) return;
   if((e.key==="Enter"||e.key===" ")&&t.matches("[data-ozwo],[data-ozwf]")){ e.preventDefault(); ozwClick(t); return; }
