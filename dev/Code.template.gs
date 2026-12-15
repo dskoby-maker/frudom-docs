@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 77;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 78;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -391,7 +391,7 @@ function out_(o)   { return ContentService.createTextOutput(JSON.stringify(o)).s
 /* кто вошёл: имя + пароль; старые версии страницы присылают только пароль администратора */
 function auth_(p) {
   const name = String(p.user || ''), key = String(p.key || '');
-  const mk = n => ({ name: n, role: USERS[n].role, admin: USERS[n].role === 'admin', docs: USERS[n].docs === true });
+  const mk = n => ({ name: n, role: USERS[n].role, admin: USERS[n].role === 'admin', docs: USERS[n].docs === true, oz: USERS[n].role !== 'admin' && (USERS[n].oz === true || OZ_VIEW_.indexOf(n) >= 0) });
   if (name) { const u = USERS[name]; return (u && key === u.pass) ? mk(name) : null; }
   for (const n in USERS) if (USERS[n].role === 'admin' && key === USERS[n].pass) return mk(n);
   return null;
@@ -641,9 +641,23 @@ function ozMerge_(cur, inc) { /* день из Excel (s:"x") не заменяе
       C[d] = x; n++; }); });
   return n; }
 const OZ_RFZ_DEF_ = '1zIpjnYnpmJoGqmQLwTan7fpGcoqD-xCT1tRlj91sGkU';   /* «Склад Мелитопольская» */
+/* Вкладку «Озон» смотрит и Склад (Таня, просьба Даниила 15.12.2026) — только смотреть: ключи, общие данные, чтение из Озона.
+   Менять цены, акции, рекламу, ключи и настройки помощника может только admin. */
+const OZ_VIEW_ = ['Склад'];
+const OZ_RO_ = 'Только просмотр — менять в Озоне может только Даниил';
+function ozReadPath_(path) {
+  path = String(path || '');
+  if (/(import|update|set|activate|deactivate|archive|delete|create|ship|cancel|send|start|add|remove|upload|approve|decline|change|move|confirm|reply|read$|pause|resume|enable|disable)/i.test(path)) return false;
+  return /(\/list|\/info|\/get|stock|price|analytics|report|types|by-day|postings|totals|count|search|summary|history|statistics|campaign|balance|actions)/i.test(path);
+}
 function ozon_(p, me) {
-  if (!me.admin) return { ok: false, error: 'forbidden' };
   const op = String(p.op || 'keys');
+  if (!me.admin) {
+    if (!me.oz) return { ok: false, error: 'forbidden' };
+    const ro = ['keys', 'data', 'save', 'call', 'rfz', 'agStatus', 'prefs'];
+    if (op === 'api') { if (p.w || (String(p.method || '').toLowerCase() !== 'get' && !ozReadPath_(p.path))) return { ok: false, error: OZ_RO_ }; }
+    else if (ro.indexOf(op) < 0) return { ok: false, error: OZ_RO_ };
+  }
   try {
     if (op === 'keys') { try { if (Object.keys(ozKeys_()).length) ozSumAuto_(); } catch (e) {} return { ok: true, ver: CODE_VER, keys: ozView_() }; }
     if (op === 'key') {   /* сохранить ключ магазина: сначала пробный запрос — Озон должен принять Client-Id и Api-Key */
@@ -660,6 +674,12 @@ function ozon_(p, me) {
     }
     if (op === 'del') { const keys = ozKeys_(); delete keys[String(p.id || '')]; ozKeysSet_(keys); return { ok: true, keys: ozView_() }; }
     if (op === 'data') return { ok: true, ver: CODE_VER, data: ozDataGet_() || { days: {} } };
+    if (op === 'prefs') {   /* настройки Озона Даниила (себестоимость, товар Тани, выплаты…) — чтобы Склад видел те же цифры */
+      const adm = Object.keys(USERS).filter(n => USERS[n].role === 'admin'), who = adm.indexOf('Даниил') >= 0 ? 'Даниил' : adm[0];
+      let pr = {}; try { pr = JSON.parse((read_('uprefs').find(r => r.id === who) || {}).data || '{}') || {}; } catch (e) { pr = {}; }
+      const out = {}; Object.keys(pr).forEach(k => { if (/^oz/.test(k)) out[k] = pr[k]; });
+      return { ok: true, ver: CODE_VER, prefs: out };
+    }
     if (op === 'save' || op === 'wipe') { const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { ok: false, error: 'таблица занята, повторю позже' };
       try { const cur = ozDataGet_() || { days: {} }; let n = 0;
         let wat = 0; if (op === 'wipe') { const id = String(p.id || ''); if (cur.days && cur.days[id]) { delete cur.days[id]; n = 1; } wat = Date.now(); cur.wiped = cur.wiped || {}; cur.wiped[id] = wat; }
