@@ -304,7 +304,7 @@ function pvdAiLoad(){ try{ return JSON.parse(localStorage.getItem("frudom-pvai")
 function pvdAiOpen(run){ const FR=pvFinR(), k=pvdAiKey(), saved=pvdAiLoad()[k];
   CARD_RE=()=>pvdAiOpen(false);
   openCard(`<div class="dc-head"><div><div class="dc-kicker">ИИ-анализ · ${esc(FR.R.lab)}</div><h3>Анализ финансов</h3><div class="dc-sub">Claude смотрит реальные данные периода: прибыль, расходы, заказчиков, товары, долги, кредиты и прогноз денег. Только советует — данные не меняет.</div></div><button class="dc-x" data-dc="close" aria-label="Закрыть">×</button></div>
-    <div id="pvd-ai" class="pvdai"></div>`, true, ()=>{});
+    <div id="pvd-ai" class="pvdaib"></div>`, true, ()=>{});
   const d=$("#fd-dcard"); d.classList.add("pvd-d","pvdai-d");
   d.addEventListener("click", e=>{ if(e.target.closest("[data-pvdai=run]")){ pvdAiRun(); return; }
     const a=e.target.closest("[data-acdoc]"); if(a){ const j=D.journal.find(y=>y.id===a.dataset.acdoc); if(j) docCard(j,false); return; }
