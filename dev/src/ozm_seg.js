@@ -23,7 +23,8 @@ function ozmErrTxt(r, path){ const m=r&&r.body&&(r.body.message||r.body.error&&r
   return "Озон ответил "+(r&&r.code||"нет связи")+(m?" — "+m:""); }
 /* один запрос; o: {get, w — что меняем (для «Событий»), bodies — несколько тел, all — вернуть все ответы} */
 async function ozmApi(path, body, o){ o=o||{}; const sid=ozmSid(); if(!sid) throw new Error("не подключён ключ Озона");
-  if(ozViewer() && (o.w || !o.get && !/(\/list|\/info|\/get|stock|price|analytics|report|types|by-day|postings|totals|count|search|summary|history|statistics|campaign|balance|actions)/i.test(path) || /(import|update|set|activate|deactivate|archive|delete|create|ship|cancel|send|start|add|remove|upload|approve|decline|change|move|confirm|reply|read$|pause|resume|enable|disable)/i.test(path))) throw new Error(OZ_RO_TXT);
+  const ozTP=()=>path==='/v1/product/import/prices' && [].concat(o.bodies||[body||{}]).every(b=>((b&&b.prices)||[]).length && b.prices.every(r=>{ const P=getPrefs().ozOwn||{}; return P[r.offer_id]==='t'||P['R:'+r.offer_id]==='t'; }));
+  if(ozViewer() && !ozTP() && (o.w || !o.get && !/(\/list|\/info|\/get|stock|price|analytics|report|types|by-day|postings|totals|count|search|summary|history|statistics|campaign|balance|actions)/i.test(path) || /(import|update|set|activate|deactivate|archive|delete|create|ship|cancel|send|start|add|remove|upload|approve|decline|change|move|confirm|reply|read$|pause|resume|enable|disable)/i.test(path))) throw new Error(OZ_RO_TXT);
   if(!ozmOk()) throw new Error("нужен новый скрипт таблицы (Code.gs ≥ 57) — «Как обновить» в жёлтой плашке сверху");
   const j=await api({action:"ozon", op:"api", id:sid, path, method:o.get?"get":"post", body:body||{}, bodies:o.bodies, w:o.w||""});
   if(!j||j.ok===false) throw new Error(j&&(j.error||j.err)||"нет связи с таблицей");

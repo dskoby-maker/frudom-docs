@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 78;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 79;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -641,8 +641,8 @@ function ozMerge_(cur, inc) { /* день из Excel (s:"x") не заменяе
       C[d] = x; n++; }); });
   return n; }
 const OZ_RFZ_DEF_ = '1zIpjnYnpmJoGqmQLwTan7fpGcoqD-xCT1tRlj91sGkU';   /* «Склад Мелитопольская» */
-/* Вкладку «Озон» смотрит и Склад (Таня, просьба Даниила 15.12.2026) — только смотреть: ключи, общие данные, чтение из Озона.
-   Менять цены, акции, рекламу, ключи и настройки помощника может только admin. */
+/* Вкладку «Озон» смотрит и Склад (Таня, просьба Даниила 15.12.2026) — смотреть: ключи, общие данные, чтение из Озона;
+   менять — только цены своих товаров (ozTanyaPrices_). Акции, рекламу, ключи и настройки помощника меняет только admin. */
 const OZ_VIEW_ = ['Склад'];
 const OZ_RO_ = 'Только просмотр — менять в Озоне может только Даниил';
 function ozReadPath_(path) {
@@ -650,12 +650,32 @@ function ozReadPath_(path) {
   if (/(import|update|set|activate|deactivate|archive|delete|create|ship|cancel|send|start|add|remove|upload|approve|decline|change|move|confirm|reply|read$|pause|resume|enable|disable)/i.test(path)) return false;
   return /(\/list|\/info|\/get|stock|price|analytics|report|types|by-day|postings|totals|count|search|summary|history|statistics|campaign|balance|actions)/i.test(path);
 }
+/* товары Тани — отметки «Тани» в настройках Озона Даниила (ozOwn: артикул или «R:артикул» → 't') */
+function ozAdminPrefs_() { const adm = Object.keys(USERS).filter(n => USERS[n].role === 'admin'), who = adm.indexOf('Даниил') >= 0 ? 'Даниил' : adm[0];
+  try { return JSON.parse((read_('uprefs').find(r => r.id === who) || {}).data || '{}') || {}; } catch (e) { return {}; } }
+function ozTanyaArts_() { const o = ozAdminPrefs_().ozOwn || {}, S = {}; Object.keys(o).forEach(k => { if (o[k] === 't') S[String(k).replace(/^R:/, '')] = 1; }); return S; }
+/* Склад может менять цену только товаров Тани: каждый товар запроса проверяется у самого Озона (product_id → артикул) */
+function ozTanyaPrices_(p) {
+  const K = ozKeys_()[String(p.id || '')]; if (!K) return 'у этого магазина не подключён ключ Озона';
+  const B = (Array.isArray(p.bodies) ? p.bodies : [p.body || {}]), L = [];
+  B.forEach(b => { let x = b; if (typeof x === 'string') { try { x = JSON.parse(x); } catch (e) { x = {}; } } ((x && x.prices) || []).forEach(r => L.push(r)); });
+  if (!L.length || L.length > 50) return OZ_RO_;
+  const T = ozTanyaArts_(); if (!Object.keys(T).length) return 'Даниил ещё не отметил товары Тани';
+  if (L.some(r => !r.product_id || !T[String(r.offer_id || '')])) return 'Менять можно только цены товаров Тани';
+  const R = ozRes_(UrlFetchApp.fetch(OZ_URL + '/v3/product/info/list', ozOpt_(K, { product_id: L.map(r => String(r.product_id)) })));
+  const items = (R.body && (R.body.items || (R.body.result && R.body.result.items))) || [], M = {};
+  items.forEach(i => { M[String(i.id)] = String(i.offer_id || ''); });
+  if (L.some(r => M[String(r.product_id)] !== String(r.offer_id || ''))) return 'Менять можно только цены товаров Тани';
+  return '';
+}
 function ozon_(p, me) {
   const op = String(p.op || 'keys');
   if (!me.admin) {
     if (!me.oz) return { ok: false, error: 'forbidden' };
     const ro = ['keys', 'data', 'save', 'call', 'rfz', 'agStatus', 'prefs'];
-    if (op === 'api') { if (p.w || (String(p.method || '').toLowerCase() !== 'get' && !ozReadPath_(p.path))) return { ok: false, error: OZ_RO_ }; }
+    if (op === 'api') {
+      if (String(p.path || '') === '/v1/product/import/prices') { const why = ozTanyaPrices_(p); if (why) return { ok: false, error: why }; }   /* Таня меняет цены своих товаров (Code.gs ≥ 79) */
+      else if (p.w || (String(p.method || '').toLowerCase() !== 'get' && !ozReadPath_(p.path))) return { ok: false, error: OZ_RO_ }; }
     else if (ro.indexOf(op) < 0) return { ok: false, error: OZ_RO_ };
   }
   try {
@@ -675,9 +695,7 @@ function ozon_(p, me) {
     if (op === 'del') { const keys = ozKeys_(); delete keys[String(p.id || '')]; ozKeysSet_(keys); return { ok: true, keys: ozView_() }; }
     if (op === 'data') return { ok: true, ver: CODE_VER, data: ozDataGet_() || { days: {} } };
     if (op === 'prefs') {   /* настройки Озона Даниила (себестоимость, товар Тани, выплаты…) — чтобы Склад видел те же цифры */
-      const adm = Object.keys(USERS).filter(n => USERS[n].role === 'admin'), who = adm.indexOf('Даниил') >= 0 ? 'Даниил' : adm[0];
-      let pr = {}; try { pr = JSON.parse((read_('uprefs').find(r => r.id === who) || {}).data || '{}') || {}; } catch (e) { pr = {}; }
-      const out = {}; Object.keys(pr).forEach(k => { if (/^oz/.test(k)) out[k] = pr[k]; });
+      const pr = ozAdminPrefs_(), out = {}; Object.keys(pr).forEach(k => { if (/^oz/.test(k)) out[k] = pr[k]; });
       return { ok: true, ver: CODE_VER, prefs: out };
     }
     if (op === 'save' || op === 'wipe') { const lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { ok: false, error: 'таблица занята, повторю позже' };
