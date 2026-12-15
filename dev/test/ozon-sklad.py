@@ -34,6 +34,8 @@ async def main():
         pr=await pg.evaluate("window.__oz.prefs()"); ok((pr.get('ozCost') or {}).get('ART1')==123 and (pr.get('ozOwn') or {}).get('ART2')=='t', 'настройки Озона — как у Даниила')
         await pg.reload(); await pg.wait_for_timeout(3500)
         ok(await pg.evaluate("!document.querySelector('#tab-ozon').hidden"), 'после обновления страницы остаётся на «Озоне»')
+        await pg.wait_for_timeout(5000)
+        pr=await pg.evaluate("window.__oz.prefs()"); ok((pr.get('ozOwn') or {}).get('ART2')=='t', 'после обновления страницы и загрузки своих настроек — товары Тани на месте')
         ok(not errs, 'без ошибок на странице: '+'; '.join(errs[:3]))
         # сервер: Склад не может менять
         r=pg  # noqa
