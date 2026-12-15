@@ -1359,10 +1359,10 @@ function oz2Cache_() { const id = PropertiesService.getScriptProperties().getPro
 function oz2CachePut_(o) { const pr = PropertiesService.getScriptProperties(), id = pr.getProperty('OZ2_FILE'), s = JSON.stringify(o);
   if (id) { try { DriveApp.getFileById(id).setContent(s); return; } catch (e) {} }
   pr.setProperty('OZ2_FILE', ozFolder_().createFile(Utilities.newBlob(s, 'application/json', 'ozon-supplies.json')).getId()); }
-/* запросы пачками по 8; на 429 Озон просит подождать — ждём 20 с, до 3 кругов */
+/* запросы пачками по 3 с паузой ~1 с (Озон строго ограничивает поставки); на 429 — ждём 20 с, до 3 кругов */
 function oz2Many_(K, path, bodies, errs) { const out = bodies.map(() => null); let todo = bodies.map((b, i) => i);
   for (let round = 0; round < 3 && todo.length; round++) { if (round) Utilities.sleep(20000); const again = [];
-    for (let i = 0; i < todo.length; i += 8) { const part = todo.slice(i, i + 8); let R;
+    for (let i = 0; i < todo.length; i += 3) { const part = todo.slice(i, i + 3); let R; if (i) Utilities.sleep(1200);
       try { R = UrlFetchApp.fetchAll(part.map(k => Object.assign({ url: OZ_URL + path }, ozOpt_(K, bodies[k])))).map(ozRes_); } catch (e) { again.push.apply(again, part); continue; }
       part.forEach((k, j) => { const r = R[j]; if (r.code === 200) out[k] = r.body || {}; else if (r.code === 429) again.push(k); else errs.push(ozAgErr_(r, path)); }); }
     todo = again; }
@@ -1385,11 +1385,12 @@ function oz2Supplies_(K, errs) {
       x.sup[sid] = { id: sid, state: s.state || o.state || '', wh: (s.storage_warehouse || {}).name || '', bundle: s.bundle_id || '',
         items: p.bundle === (s.bundle_id || '') ? p.items || null : null, act: p.act && p.act.fin ? p.act : null, actAt: p.actAt || '', actOk: !!p.actOk }; });
     O[id] = x; });
-  const all = []; Object.keys(O).forEach(k => Object.keys(O[k].sup).forEach(s => all.push(O[k].sup[s])));
-  const needB = all.filter(s => !s.items && s.bundle);
+  /* сначала свежие поставки; за один запуск — не больше 40 составов и 40 актов, остальное догрузится в следующие разы (кэш) */
+  const all = []; Object.keys(O).map(k => O[k]).sort((a, b) => String(b.slot || b.created).localeCompare(String(a.slot || a.created))).forEach(o => Object.keys(o.sup).forEach(s => all.push(o.sup[s])));
+  const needB = all.filter(s => !s.items && s.bundle).slice(0, 40);
   oz2Many_(K, '/v1/supply-order/bundle', needB.map(s => ({ bundle_ids: [s.bundle], limit: 100, last_id: '', sort_field: 'SKU', is_asc: true })), errs).forEach((r, i) => {
     if (r) needB[i].items = (r.items || []).map(x => ({ sku: String(x.sku || ''), art: x.offer_id || x.contractor_item_code || '', name: x.name || '', q: +x.quantity || 0 })); });
-  const needA = all.filter(s => !s.act && OZ2_ACT.indexOf(s.state) >= 0);
+  const needA = all.filter(s => !s.act && OZ2_ACT.indexOf(s.state) >= 0).slice(0, 40);
   oz2Many_(K, '/v1/supply-order/act/product/get', needA.map(s => ({ supply_id: +s.id })), errs).forEach((r, i) => { if (!r) return; const s = needA[i], it = {};
     (r.supply_acts || []).forEach(a => (a.items || []).forEach(x => { const si = x.sku_info || {}, k = String(si.sku || '');
       const e = it[k] = it[k] || { sku: k, art: si.offer_id || '', name: si.name || '', d: 0, f: 0 }; e.d = Math.max(e.d, +x.declared_quantity || 0); e.f = Math.max(e.f, +x.fact_quantity || 0); }));
@@ -1444,6 +1445,7 @@ function oz2Tick(force) {
       Object.keys(o.sup).forEach(sid => { const s = o.sup[sid], M = {};
         (s.items || []).forEach(x => { const e = M[x.sku] = M[x.sku] || { sku: x.sku, art: x.art, name: x.name, d: 0, f: '' }; e.d += x.q; });
         if (s.act) Object.keys(s.act.items).forEach(k => { const x = s.act.items[k], e = M[k] = M[k] || { sku: k, art: x.art, name: x.name, d: x.d, f: '' }; if (!e.art) e.art = x.art; if (!e.name) e.name = x.name; e.f = (+e.f || 0) + x.f; });
+        if (!Object.keys(M).length) rows.push([String(o.num), sid, s.wh, OZ2_ST[s.state] || s.state, oz2D_(o.slot || o.created), oz2D_(s.actAt), '', '', 'состав ещё не загружен — догрузится в следующий раз', '', '', 'нет', '', '']);
         Object.keys(M).forEach(k => { const e = M[k], act = !!(s.act && s.act.n);
           rows.push([String(o.num), sid, s.wh, OZ2_ST[s.state] || s.state, oz2D_(o.slot || o.created), oz2D_(s.actAt), e.art, e.sku, e.name, e.d, act ? (+e.f || 0) : '', act ? 'да' : 'нет', (s.act && s.act.def && s.act.def[k]) || '', who(e.art)]); }); }); });
     oz2Block_(sh, 1, ['№ заявки', '№ поставки', 'Склад Озона', 'Статус', 'Отгрузка', 'Дата акта', 'Артикул', 'SKU', 'Товар', 'Заявлено', 'Принято', 'Акт есть', 'Брак', 'Чей'], rows);
