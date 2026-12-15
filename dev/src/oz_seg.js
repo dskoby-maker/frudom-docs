@@ -261,11 +261,18 @@ async function ozSync(force, rng, quiet){ if(OZ.busy||!online()) return; await o
 /* ---- сам обновляется из Озона раз в 5 минут, пока сайт открыт у Даниила (просьба 25.11.2026) ---- */
 const OZ_AUTO=5*60e3;
 function ozAutoTxt(){ const el=$("#oz-auto"); if(el) el.textContent=OZ.at?"обновлено в "+new Date(OZ.at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}):""; }
+/* лист «Озон2» в таблице «Склад Мелитопольская» (Code.gs ≥ 84, 15.12.2026): раз в час, пока сайт открыт у Даниила, он присылает выплаты Озона по неделям и долю Тани —
+   скрипт пишет их на вкладку «Озон2 · данные» (X–AF), лист «Озон2» берёт их формулами. Поставки и остатки скрипт берёт из Озона сам. */
+async function oz2PayPush(){ try{ if(!me().admin||(D.srvVer||0)<84||!OZ.d||!(OZ.keys||[]).length) return;
+    const k="frudom-oz2pay", t=+localStorage.getItem(k)||0; if(Date.now()-t<36e5) return; localStorage.setItem(k, String(Date.now()));
+    const used=new Set(), rows=ozPers(Math.max(ozPayN(), 12)).map(per=>{ const x=ozPay(per); if(x.none) return null; const f=x.open?null:ozPayFact(per, x.W, used), pd=x.paid;
+      return [per.a, per.b, per.pay, r2(x.W), f?r2(f.s):"", f&&f.d?f.d:"", r2(x.tanya), pd?r2(+pd.s||0):"", pd&&pd.at?String(pd.at).slice(0,10):""]; }).filter(Boolean);
+    if(rows.length) await api({action:"ozon", op:"oz2Pay", rows:JSON.stringify(rows)}); }catch(e){} }
 async function ozAutoTick(){ try{ if(!me||!me()||!ozCan()||document.hidden||!online()||OZ.busy) return; ozRoPrefs();
     if(!OZ.d){ await ozLoad(); if(!OZ.d) return; }
     if(OZ.keys==null){ await ozKeysLoad(); if(curTab==="ozon") ozDraw(); }
     if(!(OZ.keys||[]).length || Date.now()-OZ.at<OZ_AUTO-5e3) return;
-    const t=todayISO(); await ozSync(false, [ozAdd(t,-3), t], true); try{ if(typeof ozwBg==="function") ozwBg(); }catch(e){} ozAgTick(); }catch(e){} }   /* ozAgTick — свежая экономика товаров для помощника (маржа 15–20%), с любой вкладки */
+    const t=todayISO(); await ozSync(false, [ozAdd(t,-3), t], true); try{ if(typeof ozwBg==="function") ozwBg(); }catch(e){} ozAgTick(); oz2PayPush(); }catch(e){} }   /* ozAgTick — свежая экономика товаров для помощника (маржа 15–20%), с любой вкладки */
 setInterval(ozAutoTick, 60e3);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) setTimeout(ozAutoTick, 3000); });
 async function ozNames(sid){ const DD=OZ.d.days[sid]||{}, need=new Set();
