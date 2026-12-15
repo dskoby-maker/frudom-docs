@@ -261,7 +261,7 @@ async function ozSync(force, rng, quiet){ if(OZ.busy||!online()) return; await o
 /* ---- сам обновляется из Озона раз в 5 минут, пока сайт открыт у Даниила (просьба 25.11.2026) ---- */
 const OZ_AUTO=5*60e3;
 function ozAutoTxt(){ const el=$("#oz-auto"); if(el) el.textContent=OZ.at?"обновлено в "+new Date(OZ.at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}):""; }
-async function ozAutoTick(){ try{ if(!me||!me()||!ozCan()||document.hidden||!online()||OZ.busy) return;
+async function ozAutoTick(){ try{ if(!me||!me()||!ozCan()||document.hidden||!online()||OZ.busy) return; ozRoPrefs();
     if(!OZ.d){ await ozLoad(); if(!OZ.d) return; }
     if(OZ.keys==null){ await ozKeysLoad(); if(curTab==="ozon") ozDraw(); }
     if(!(OZ.keys||[]).length || Date.now()-OZ.at<OZ_AUTO-5e3) return;
@@ -324,8 +324,9 @@ const ozPN=v=>v==null?"—":v.toLocaleString("ru-RU");
 /* ---- вкладка ---- */
 /* Склад (Таня) смотрит вкладку с настройками Даниила: себестоимость, товар Тани, выплаты — берутся у него (Code.gs ≥ 78, op prefs) */
 const OZRO={at:0, busy:false};
-async function ozRoPrefs(){ if(!ozViewer()||OZRO.busy||!online()||Date.now()-OZRO.at<5*60e3) return; OZRO.busy=true; OZRO.at=Date.now();
-  try{ const j=await api({action:"ozon", op:"prefs"}); if(j&&j.ok&&j.prefs){ const p=getPrefs(); Object.keys(p).forEach(k=>{ if(/^oz/.test(k)) delete p[k]; }); Object.assign(p, j.prefs); setPrefs(p,false); if(curTab==="ozon"&&OZ.d) ozDraw(); } }
+async function ozRoPrefs(){ if(!ozViewer()||OZRO.busy||!online()||Date.now()-OZRO.at<60e3) return; OZRO.busy=true; OZRO.at=Date.now();
+  try{ const j=await api({action:"ozon", op:"prefs"}); if(j&&j.ok&&j.prefs){ const was=JSON.stringify(window.__ozroP||null); window.__ozroP=j.prefs;
+      if(was!==JSON.stringify(j.prefs) && curTab==="ozon" && OZ.d){ ozDraw(); try{ if(typeof ozwPaint==="function") ozwPaint(); }catch(e){} } } }
   catch(e){} OZRO.busy=false; }
 const OZ_RO_TXT="Только просмотр — менять в Озоне может только Даниил";
 function renderOzon(){ if(!ozCan()) return; const box=$("#oz"); if(!box) return; ozRoPrefs(); if(OZU.v!=="own"&&OZU.v!=="price") OZU.v="pay";

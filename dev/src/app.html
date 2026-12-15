@@ -11540,7 +11540,8 @@ document.querySelectorAll("#fd-app table.stack").forEach(t=>{ stackify(t); new M
 const PREFKEY = () => "frudom-docs-prefs:"+(curUser()||"-");
 const DEFAULT_TABS = [...document.querySelectorAll("#fd-app nav.tabs button[data-tab]")].map(b=>b.dataset.tab);
 let prefsDirty=false, prefsT=null;
-const getPrefs = () => { try{ return JSON.parse(lsGet(PREFKEY())||"{}")||{}; }catch(e){ return {}; } };
+/* Склад смотрит «Озон» с настройками Даниила: они держатся в памяти поверх своих (window.__ozroP) — загрузка своих настроек их не затирает */
+const getPrefs = () => { let p; try{ p=JSON.parse(lsGet(PREFKEY())||"{}")||{}; }catch(e){ p={}; } const o=window.__ozroP; if(o && typeof ozViewer==="function" && ozViewer()) Object.assign(p, o); return p; };
 function setPrefs(p, push){ lsSet(PREFKEY(), JSON.stringify(p)); if(push){ prefsDirty=true; clearTimeout(prefsT); prefsT=setTimeout(pushPrefs,800); } }
 async function pushPrefs(){ if(!prefsDirty || !online()) return; try{ await api({action:"setPrefs", data:JSON.stringify(getPrefs())}); prefsDirty=false; }catch(e){ if(!/unknown action/.test(e.message)) { clearTimeout(prefsT); prefsT=setTimeout(pushPrefs,15000); } else prefsDirty=false; } }
 /* «Мои задачи» живут в личных настройках, а их пишут целиком с нескольких устройств — поэтому задачи сливаются, а не затираются:
