@@ -220,7 +220,7 @@ function ozwBody(x){ const g=x.g, e=x.e, P=e.pe, np=OZW.np[g.id]!=null?OZW.np[g.
   const acts=e.acts.length?`<div class="ozw-sec"><div class="ozw-sh">В акциях</div>${e.acts.map(y=>{ const u=e.unit(y.ap); return `<div class="ozw-l"><span>${esc(y.title)}<small>по ${ozwR(y.ap)} → ${u==null?"на р/с "+ozwR(e.acc(y.ap)):"прибыль "+(u>0.5?"+":"")+ozwR(u).replace("-","−")+" с 1 шт"}${y.end?" · до "+fd(y.end.slice(0,10)):""}</small></span>${u!=null&&u<-0.5?`<button type="button" class="btn sm ozw-off" data-ozwoff="${esc(y.aid)}">Убрать из акции</button>`:`<b class="${u!=null&&u<-0.5?"neg":""}">${ozwR(y.ap)}</b>`}</div>`; }).join("")}</div>`:"";
   const ch=(v,l)=>v?`<button type="button" class="ozw-chip" data-ozwset="${v}">${l} · ${ozwR(v)}</button>`:"";
   const pv=+String(np).replace(/\s/g,"").replace(",","."), prev=pv>0?ozwPrev(e, pv):"";
-  return `<div class="ozw-body">${fact}${ozwsBody(g)}${ozwMgHtml(x)}${calc}${acts}
+  return `<div class="ozw-body"><div class="osh-fr">${fact}<button type="button" class="osh-open" data-osh="${esc(g.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L20 7"/></svg>История продаж<i aria-hidden="true">›</i></button></div>${ozwsBody(g)}${ozwMgHtml(x)}${calc}${acts}
     ${false?``:`<div class="ozw-sec ozw-set"><div class="ozw-sh">Поставить цену на Озоне</div>
       <div class="ozw-chips">${e.tgt!=null&&e.ptg?ch(e.ptg,"Своя маржа "+ozwPct(e.tgt)):""}${ch(e.p0,"Без убытка")}${ch(e.p15,"Маржа 15%")}${ch(e.p20,"Маржа 20%")}</div>
       <div class="ozw-pin"><label>Цена, ₽<input type="text" inputmode="decimal" data-ozwp="${esc(g.id)}" value="${esc(String(np))}" placeholder="сейчас ${Math.round(g.price||0)}" autocomplete="off"></label>
@@ -336,6 +336,7 @@ async function ozwFixGo(b){ if(!armed(b, "Точно? Нажмите ещё ра
   logEv("Озон", "Цены: исправил товары в минус — "+ok+(bad?", не получилось "+bad:""));
   b.innerHTML=bad?"Готово, с ошибками":"Готово"; toast(bad?"err":"ok", "Исправлено: "+ok+(bad?" · не получилось: "+bad:""), "Озон обновит витрину за несколько минут"); ozwCacheSave(); OZW.H=null; ozwPaint(); if(typeof ozAgTick==="function") ozAgTick(); }
 function ozwClick(t){ if(!t.closest("#ozw")) return false;
+  const oh=t.closest("[data-osh]"); if(oh){ ozshOpen(oh.dataset.osh); return true; }
   if(ozwsClick(t)) return true;
   if(t.closest("[data-ozwre]")){ ozwLoad(true); return true; }
   const f=t.closest("[data-ozwf]"); if(f){ OZW.f=f.dataset.ozwf; ozwPaint(); return true; }
@@ -418,3 +419,115 @@ function ozwRfGuard(){ const out={M:{}, meta:null, why:""}, c=ozwCache();
   out.meta={at:new Date().toISOString(), a, b:t, Z:Math.round(Z), R:Math.round(Rn), rho:Math.round(rho*1e4)/1e4, mg:Rn>0?Math.round(P/Rn*1e4)/1e4:null, n:Object.keys(out.M).length, lo:OZRFM.lo, hi:OZRFM.hi};
   return out; }
 window.__ozw={OZW, items:()=>ozwItems().map(x=>({id:x.g.id, art:x.g.art, e:Object.assign({}, x.e, {acc:null, unit:null})})), guard:()=>ozwGuard(), stock:()=>ozwsAll().map(x=>({g:{id:x.g.id, art:x.g.art}, k:Object.assign({}, x.k, {tr:null})})), rfGuard:()=>ozwRfGuard(), load:()=>ozwLoad(true), prefs:o=>{ const p=getPrefs(); Object.assign(p,o); setPrefs(p,true); }, sync30:()=>ozSync(false, [ozAdd(todayISO(),-29), todayISO()], true)};   /* для тестов (dev/test/ozon-prices.py) */
+/* ---- История продаж товара (15.12.2026, просьба Даниила): когда заказали, по какой цене, куда, статус; как цена влияет на продажи ---- */
+const OSH={c:{}, busy:"", err:"", id:"", d:30, s:"all", f:"all", day:"", n:60, req:0};
+const OSH_ST={awaiting_registration:"Оформляется", acceptance_in_progress:"Принимается", awaiting_approve:"Ждёт подтверждения", awaiting_packaging:"Ждёт сборки", awaiting_verification:"Проверяется",
+  awaiting_deliver:"Ждёт отгрузки", sent_by_seller:"Отправлен продавцом", driver_pickup:"У водителя", delivering:"Доставляется", last_mile:"Последняя миля", arbitration:"Спор", client_arbitration:"Спор",
+  delivered:"Доставлен", cancelled:"Отменён", cancelled_from_split_pending:"Отменён", not_accepted:"Не принят"};
+const oshKind=st=>/cancel|not_accepted/i.test(st)?"cancel":/^delivered$/i.test(st)?"done":"way";
+const oshMsk=t=>new Date(t+3*36e5);
+const oshDay=t=>oshMsk(t).toISOString().slice(0,10);
+const oshTime=t=>oshMsk(t).toISOString().slice(11,16);
+const OSH_WD=["вс","пн","вт","ср","чт","пт","сб"], OSH_WDF=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"], OSH_WDA=["воскресенье","понедельник","вторник","среду","четверг","пятницу","субботу"];
+async function oshLoad(days){ const now=Date.now(), since=new Date(now-days*864e5).toISOString(), to=new Date(now).toISOString(), out=[];
+  for(const [path, s] of [["/v3/posting/fbo/list","F"],["/v4/posting/fbs/list","R"]]){ let cur="", wf=2;
+    for(let i=0;i<80;i++){ const q={cursor:cur, filter:{since, to}, limit:100, sort_dir:"DESC"}; if(wf===2) q.with={analytics_data:true, financial_data:true}; else if(wf===1) q.with={financial_data:true};
+      let b; try{ b=await ozmApi(path, q); }catch(e){ if(wf&&/400/.test(e.message||"")){ wf--; i--; continue; } throw e; }
+      const R=b.result&&!Array.isArray(b.result)&&Array.isArray(b.result.postings)?b.result:b, L=ozmA(R,"postings","result");
+      L.forEach(po=>{ const fp=ozmA(po.financial_data||{},"products"), an=po.analytics_data||{}, ts=Date.parse(po.in_process_at||po.created_at||"")||0; if(!ts) return;
+        ozmA(po,"products").forEach((x,k)=>{ const f=fp[k]||{}, a=String(x.offer_id||""); if(!a) return;
+          out.push({a, n:String(po.posting_number||""), s, st:String(po.status||""), t:ts, q:+x.quantity||1, p:ozmN(x.price), op:ozmN(f.old_price), pay:ozmN(f.payout),
+            city:String(an.city||an.region||""), wh:String(an.warehouse_name||(po.delivery_method&&po.delivery_method.warehouse)||""), act:ozmA(f,"actions").map(String).filter(Boolean).slice(0,2)}); }); });
+      const nx=String(R.cursor||""); if(!L.length||R.has_next===false||!nx||nx===cur) break; cur=nx; } }
+  return out; }
+/* заказы за N дней: из памяти, если загружали не раньше 15 минут назад (или есть более длинный период) */
+function oshGet(d){ const fresh=Object.keys(OSH.c).map(Number).filter(k=>k>=d&&Date.now()-OSH.c[k].at<15*60e3).sort((a,b)=>a-b)[0]; return fresh?OSH.c[fresh]:null; }
+async function oshFetch(d){ if(OSH.busy) return; OSH.busy="Загружаю заказы из Озона за "+d+" "+plural(d,["день","дня","дней"])+"…"; OSH.err=""; oshDraw(); const rq=++OSH.req;
+  try{ const L=await oshLoad(d); OSH.c[d]={at:Date.now(), L}; }catch(e){ OSH.err=e.message||String(e); }
+  if(rq===OSH.req){ OSH.busy=""; oshDraw(); } }
+function ozshOpen(id){ const x=ozwFind(id); if(!x) return; OSH.id=id; OSH.s="all"; OSH.f="all"; OSH.day=""; OSH.n=60; if(![7,30,90].includes(OSH.d)) OSH.d=30;
+  const g=x.g, e=x.e;
+  openCard(ozHead("Озон · история продаж", esc(g.name), `${esc(g.art)} · <span class="ozw-own ${e.own?"t":""}">${e.own?"Таня":"Мой"}</span> · ${e.s==="R"?"realFBS":"FBO"} · сейчас ${ozwR(e.pe)}`)+`<div class="osh" id="osh-b"></div>`, true, ()=>{});
+  const d=$("#fd-dcard"); if(d) d.classList.add("oshwin");
+  oshDraw(); if(!oshGet(OSH.d)) oshFetch(OSH.d); }
+function oshData(){ const x=ozwFind(OSH.id), c=oshGet(OSH.d); if(!x||!c) return null; const art=x.g.art, since=Date.now()-OSH.d*864e5;
+  const A=c.L.filter(o=>o.a===art&&o.t>=since).sort((p,q)=>q.t-p.t), S=A.filter(o=>OSH.s==="all"||o.s===OSH.s);
+  return {x, A, S, both:A.some(o=>o.s==="F")&&A.some(o=>o.s==="R")}; }
+const oshQ=L=>L.reduce((s,o)=>s+o.q,0);
+const oshSum=L=>L.reduce((s,o)=>s+o.p*o.q,0);
+/* периоды цены: подряд идущие заказы с почти той же ценой (±2%) */
+function oshRuns(L){ const R=[]; L.slice().sort((p,q)=>p.t-q.t).forEach(o=>{ const r=R[R.length-1]; if(r&&Math.abs(o.p-r.p)/Math.max(1,r.p)<=0.02){ r.q+=o.q; r.sum+=o.p*o.q; r.p=r.sum/r.q; r.b=o.t; } else R.push({a:o.t, b:o.t, q:o.q, sum:o.p*o.q, p:o.p}); });
+  R.forEach((r,i)=>{ const end=i<R.length-1?R[i+1].a:Date.now(); r.days=Math.max(1, (end-r.a)/864e5); r.pd=r.q/r.days; }); return R; }
+function oshChart(D, d0){ const days=[], idx={}; for(let i=OSH.d-1;i>=0;i--){ const k=oshDay(Date.now()-i*864e5); idx[k]=days.length; days.push({k, q:0, c:0, s:0, sq:0}); }
+  D.S.forEach(o=>{ const j=idx[oshDay(o.t)]; if(j==null) return; const r=days[j]; if(oshKind(o.st)==="cancel") r.c+=o.q; else { r.q+=o.q; r.s+=o.p*o.q; r.sq+=o.q; } });
+  const W=720, H=150, pl=4, pr=58, pt=12, pb=4, n=days.length, bw=(W-pl-pr)/n, mq=Math.max(1, ...days.map(r=>r.q+r.c));
+  const pz=days.filter(r=>r.sq).map(r=>r.s/r.sq), pmin=pz.length?Math.min(...pz):0, pmax=pz.length?Math.max(...pz):0, pspan=Math.max(1, pmax-pmin);
+  const py=v=>pt+(H-pt-pb)*(pmax===pmin?0.4:1-(v-pmin)/pspan*0.85-0.075);
+  const bars=days.map((r,i)=>{ const x=pl+i*bw, h1=(H-pt-pb)*r.q/mq, h2=(H-pt-pb)*r.c/mq, y1=H-pb-h1, sel=OSH.day===r.k, dt=new Date(r.k+"T12:00:00Z");
+    const tip=`${dt.getUTCDate()} ${MON[dt.getUTCMonth()]}, ${OSH_WD[dt.getUTCDay()]}: ${r.q} шт${r.sq?" · средняя цена "+ozwR(r.s/r.sq):""}${r.c?" · отменено "+r.c+" шт":""}`;
+    return `<g class="osh-bar${sel?" sel":""}${OSH.day&&!sel?" dim":""}" data-oshday="${r.k}"><title>${tip}</title><rect class="hit" x="${x}" y="${pt}" width="${bw}" height="${H-pt-pb}"/>`+
+      (r.q?`<rect class="q" x="${x+bw*0.16}" y="${y1}" width="${bw*0.68}" height="${Math.max(1.5,h1)}" rx="${Math.min(3,bw*0.2)}"/>`:"")+
+      (r.c?`<rect class="c" x="${x+bw*0.16}" y="${y1-h2}" width="${bw*0.68}" height="${Math.max(1.5,h2)}" rx="${Math.min(3,bw*0.2)}"/>`:"")+`</g>`; }).join("");
+  const pts=days.map((r,i)=>r.sq?[pl+i*bw+bw/2, py(r.s/r.sq)]:null).filter(Boolean), line=pts.length>1?`<polyline class="pl" points="${pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")}"/>`:"";
+  const dots=pts.map(p=>`<circle class="pd" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6"/>`).join("");
+  const ax=[0, Math.floor((n-1)/2), n-1].map(i=>{ const dt=new Date(days[i].k+"T12:00:00Z"); return `<span>${dt.getUTCDate()} ${MON[dt.getUTCMonth()]}</span>`; }).join("");
+  return `<div class="osh-chw2"><svg class="osh-ch" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Заказы и цена по дням">${bars}${line}${dots}</svg>${pz.length?`<em class="osh-pmax" style="top:${(py(pmax)/H*100).toFixed(1)}%">${ozwR(pmax)}</em>`+(pmax!==pmin?`<em class="osh-pmin" style="top:${(py(pmin)/H*100).toFixed(1)}%">${ozwR(pmin)}</em>`:""):""}<div class="osh-ax">${ax}</div></div>`; }
+function oshHtml(){ if(!OSH.id) return ""; const D=oshData();
+  const per=`<div class="pfchips ozseg osh-per">${ozChips([["7","7 дней"],["30","30 дней"],["90","90 дней"]], String(OSH.d), "oshd")}</div>`;
+  if(!D){ return `<div class="osh-top">${per}</div>`+(OSH.err?`<div class="osh-err">Не получилось загрузить заказы: ${esc(OSH.err)} <button type="button" class="btn sm" data-oshre>Ещё раз</button></div>`
+      :`<div class="osh-load"><span class="spin"></span> ${esc(OSH.busy||"Загружаю заказы из Озона…")}<small>Первый раз — до минуты, дальше быстро</small></div>`); }
+  const S=D.S, ok=S.filter(o=>oshKind(o.st)!=="cancel"), can=S.filter(o=>oshKind(o.st)==="cancel"), done=S.filter(o=>oshKind(o.st)==="done"), way=S.filter(o=>oshKind(o.st)==="way");
+  const q=oshQ(ok), cq=oshQ(can), sum=oshSum(ok), avg=q?sum/q:null, ps=ok.map(o=>o.p), pmin=ps.length?Math.min(...ps):null, pmax=ps.length?Math.max(...ps):null;
+  const payL=ok.filter(o=>o.pay>0), payU=oshQ(payL)?payL.reduce((s,o)=>s+o.pay,0)/oshQ(payL):null;
+  const sch=D.both?`<div class="pfchips ozseg osh-sch">${ozChips([["all","Все"],["F","FBO"],["R","realFBS"]], OSH.s, "oshs")}</div>`:"";
+  const tile=(k, lab, v, sub)=>`<button type="button" class="osh-t${OSH.f===k?" on":""}" data-oshf="${k}"><small>${lab}</small><b>${v}</b>${sub?`<span>${sub}</span>`:""}</button>`;
+  const tiles=`<div class="osh-ts">${tile("ok","Заказали", q+" шт", ok.length+" "+plural(ok.length,["заказ","заказа","заказов"])+" · "+(Math.round(q/OSH.d*10)/10).toLocaleString("ru-RU")+" шт в день")}
+    ${tile("ok","Средняя цена", avg==null?"—":ozwR(avg), pmin==null?"":pmin===pmax?"одна цена":"от "+ozwR(pmin)+" до "+ozwR(pmax))}
+    ${tile("ok","На сумму", ozwR(sum), payU!=null?"Озон перечислит ≈ "+ozwR(payU)+" с 1 шт":"по цене продажи")}
+    ${tile("done","Доставлено", oshQ(done)+" шт", way.length?"в пути "+oshQ(way)+" шт":"всё доставлено")}
+    ${tile("cancel","Отменили", cq+" шт", q+cq?Math.round(cq/(q+cq)*100)+"% заказов":"")}</div>`;
+  /* цена и продажи: как менялась цена и сколько в день продавалось при каждой */
+  const runs=oshRuns(ok), rr=runs.slice(-6).reverse(), mpd=Math.max(0.01, ...rr.map(r=>r.pd));
+  let tip=""; if(runs.length>=2){ const a=runs[runs.length-2], b=runs[runs.length-1]; if(b.days>=2&&a.days>=2){ const k=b.pd/a.pd, up=b.p>a.p;
+      if(up&&k<0.7) tip=`После подъёма цены ${ozwR(a.p)} → ${ozwR(b.p)} заказывают в ${(Math.round(1/k*10)/10).toLocaleString("ru-RU")} раза реже.`;
+      else if(!up&&k>1.3) tip=`После снижения цены ${ozwR(a.p)} → ${ozwR(b.p)} заказывают в ${(Math.round(k*10)/10).toLocaleString("ru-RU")} раза чаще.`;
+      else if(up&&k>=0.9) tip=`Цену подняли ${ozwR(a.p)} → ${ozwR(b.p)} — заказывают не реже, чем раньше.`; } }
+  const e=D.x.e, runRow=r=>{ const u=e.unit?e.unit(r.p):null, a=new Date(r.a+3*36e5), b=new Date(Math.min(Date.now(), r.b)+3*36e5), f=d=>d.getUTCDate()+" "+MON[d.getUTCMonth()];
+    return `<div class="osh-r"><span><b>${ozwR(r.p)}</b><small>${f(a)===f(b)?f(a):f(a)+" – "+f(b)} · ${r.q} шт${u!=null?` · прибыль сейчас ${(u>0.5?"+":"")+ozwR(u).replace("-","−")} с 1 шт`:""}</small></span>
+      <i class="osh-rb"><i style="width:${Math.max(4, r.pd/mpd*100)}%"></i></i><em>${(Math.round(r.pd*10)/10).toLocaleString("ru-RU")} шт/день</em></div>`; };
+  const price=ok.length?`<div class="osh-sec"><div class="osh-h">Цена и продажи<small>по какой цене заказывали и как быстро продавалось</small></div>${tip?`<div class="osh-tip">${tip}</div>`:""}${rr.map(runRow).join("")}</div>`:"";
+  /* куда и когда */
+  const grp=(L, key)=>{ const M={}; L.forEach(o=>{ const k=o[key]; if(k) M[k]=(M[k]||0)+o.q; }); return Object.entries(M).sort((a,b)=>b[1]-a[1]); };
+  const cities=grp(ok,"city").slice(0,6), whs=grp(ok.filter(o=>o.s==="F"),"wh").slice(0,4), mc=cities.length?cities[0][1]:1;
+  const wd=[0,0,0,0,0,0,0]; ok.forEach(o=>{ wd[oshMsk(o.t).getUTCDay()]+=o.q; }); const mw=Math.max(1,...wd), best=wd.indexOf(Math.max(...wd));
+  const hr=[0,0,0,0]; ok.forEach(o=>{ hr[Math.floor(oshMsk(o.t).getUTCHours()/6)]+=o.q; }); const bh=hr.indexOf(Math.max(...hr)), HRL=["ночью","утром","днём","вечером"];
+  const where=ok.length?`<div class="osh-sec osh-2"><div><div class="osh-h">Когда заказывают<small>${q>=5?"чаще всего — "+(best===2?"во ":"в ")+OSH_WDA[best]+", "+HRL[bh]+" (по Москве)":"мало заказов, чтобы судить"}</small></div>
+      <div class="osh-wd">${[1,2,3,4,5,6,0].map(i=>`<span title="${OSH_WDF[i]}: ${wd[i]} шт"><i style="height:${Math.max(4, wd[i]/mw*100)}%"${i===best&&q>=5?' class="b"':""}></i><small>${OSH_WD[i]}</small></span>`).join("")}</div></div>
+    ${cities.length?`<div><div class="osh-h">Куда везут<small>${whs.length?"со склада: "+whs.map(([w,n])=>esc(w.replace(/_/g," "))+" · "+n).join(", "):"города покупателей"}</small></div>
+      ${cities.map(([c,n])=>`<div class="osh-c"><span>${esc(c)}</span><i class="osh-rb"><i style="width:${n/mc*100}%"></i></i><em>${n} шт</em></div>`).join("")}</div>`:""}</div>`:"";
+  /* список заказов */
+  let L=S; if(OSH.f==="done") L=done; else if(OSH.f==="cancel") L=can; else if(OSH.f==="way") L=way; else if(OSH.f==="ok") L=ok;
+  if(OSH.day) L=L.filter(o=>oshDay(o.t)===OSH.day);
+  const flab={all:"Все заказы",ok:"Заказы без отменённых",done:"Доставленные",way:"В пути",cancel:"Отменённые"}[OSH.f];
+  const shown=L.slice(0, OSH.n); let lastD="", rows="";
+  shown.forEach(o=>{ const dk=oshDay(o.t); if(dk!==lastD){ lastD=dk; const dt=new Date(dk+"T12:00:00Z"), dl=L.filter(z=>oshDay(z.t)===dk);
+      rows+=`<div class="osh-dh"><b>${dk===oshDay(Date.now())?"Сегодня · ":dk===oshDay(Date.now()-864e5)?"Вчера · ":""}${dt.getUTCDate()} ${MON[dt.getUTCMonth()]}, ${OSH_WD[dt.getUTCDay()]}</b><small>${oshQ(dl)} шт · ${ozwR(oshSum(dl))}</small></div>`; }
+    const k=oshKind(o.st), disc=o.op>o.p+0.5?`<s>${ozwR(o.op)}</s>`:"";
+    rows+=`<div class="osh-o ${k}"><span class="osh-tm">${oshTime(o.t)}</span><span class="osh-on"><b>${o.q} шт × ${ozwR(o.p)}</b>${disc}<small>№ ${esc(o.n)} · ${o.s==="R"?"realFBS":"FBO"}${o.city?" · "+esc(o.city):""}${o.act.length?" · "+o.act.map(esc).join(", "):""}${o.pay>0?" · Озон перечислит "+ozwR(o.pay):""}</small></span><span class="osh-sst ${k}">${esc(OSH_ST[o.st]||o.st||"—")}</span></div>`; });
+  const more=L.length>shown.length?`<button type="button" class="btn sm ghost osh-more" data-oshmore>Показать ещё ${Math.min(60, L.length-shown.length)} из ${L.length-shown.length}</button>`:"";
+  const dayChip=OSH.day?`<button type="button" class="osh-dc" data-oshday="">${new Date(OSH.day+"T12:00:00Z").getUTCDate()} ${MON[new Date(OSH.day+"T12:00:00Z").getUTCMonth()]} ×</button>`:"";
+  const list=`<div class="osh-sec"><div class="osh-h">${flab}${dayChip}<small>${L.length} ${plural(L.length,["заказ","заказа","заказов"])} · ${oshQ(L)} шт</small></div>${rows||`<div class="muted">Заказов нет.</div>`}${more}</div>`;
+  const c=oshGet(OSH.d), ago=c?Math.max(0, Math.round((Date.now()-c.at)/60e3)):0;
+  return `<div class="osh-top">${per}${sch}<span class="osh-upd">${OSH.busy?`<span class="spin"></span> обновляю…`:`обновлено ${ago?ago+" мин назад":"только что"} · <button type="button" class="linkbtn" data-oshre>Обновить</button>`}</span></div>
+    ${S.length?tiles+`<div class="osh-sec osh-chw"><div class="osh-h">По дням<small><i class="osh-lq"></i>заказали · <i class="osh-lc"></i>отменили · <i class="osh-lp"></i>средняя цена · нажмите на день</small></div>${oshChart(D)}</div>`+price+where+list
+      :`<div class="osh-empty">За ${OSH.d} ${plural(OSH.d,["день","дня","дней"])} заказов этого товара не было${OSH.d<90?` · <button type="button" class="linkbtn" data-oshd="90">посмотреть за 90 дней</button>`:""}.</div>`}
+    <p class="osh-note">Здесь — заказы: когда покупатель оформил и по какой цене. В «Выплатах» Озон засчитывает продажу позже, когда товар выкупили, — поэтому числа за период могут немного отличаться.</p>`; }
+function oshDraw(){ const b=$("#osh-b"); if(!b||!b.isConnected) return; const sc=b.closest("dialog"), y=sc?sc.scrollTop:0; b.innerHTML=oshHtml(); if(sc) sc.scrollTop=y; }
+document.addEventListener("click", ev=>{ const t=ev.target; if(!t.closest||!t.closest("#osh-b")) return;
+  const d=t.closest("[data-oshd]"); if(d){ OSH.d=+d.dataset.oshd; OSH.day=""; OSH.n=60; oshDraw(); if(!oshGet(OSH.d)) oshFetch(OSH.d); return; }
+  const s=t.closest("[data-oshs]"); if(s){ OSH.s=s.dataset.oshs; OSH.n=60; oshDraw(); return; }
+  const f=t.closest("[data-oshf]"); if(f){ OSH.f=OSH.f===f.dataset.oshf?"all":f.dataset.oshf; OSH.n=60; oshDraw(); return; }
+  const dy=t.closest("[data-oshday]"); if(dy){ const v=dy.dataset.oshday; OSH.day=OSH.day===v?"":v; OSH.n=60; oshDraw(); return; }
+  if(t.closest("[data-oshmore]")){ OSH.n+=60; oshDraw(); return; }
+  if(t.closest("[data-oshre]")){ delete OSH.c[OSH.d]; Object.keys(OSH.c).forEach(k=>{ if(+k>=OSH.d) delete OSH.c[k]; }); oshFetch(OSH.d); return; } });
+window.__osh={open:ozshOpen, st:OSH, data:oshData};
