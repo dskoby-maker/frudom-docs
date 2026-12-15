@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 79;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 80;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -406,6 +406,13 @@ function lim_(me) { return me.role === 'staff' && !me.docs; }
    Водитель (staff без docs) видит и меняет только свои; остальные — все. Последняя запись побеждает. Старше 90 дней — удаляются при записи. */
 /* личные настройки пишутся целиком с разных устройств — «Мои задачи» сливаем, чтобы старое устройство их не стёрло
    (у задачи u — время правки, удаление — отметка tdel {id: время}); то же правило, что tkMerge на сайте */
+/* новый сайт (метка _ozs) меняет настройки Озона только через ozon/prefsSet — при сохранении всех настроек берём Озон из таблицы */
+function prefsOzKeep_(oldS, newS) {
+  let a, b; try { a = JSON.parse(newS || '{}') || {}; b = JSON.parse(oldS || '{}') || {}; } catch (e) { return newS; }
+  if (!a._ozs) return newS;
+  Object.keys(a).forEach(k => { if (/^oz/.test(k)) delete a[k]; }); Object.keys(b).forEach(k => { if (/^oz/.test(k)) a[k] = b[k]; });
+  return JSON.stringify(a).slice(0, 45000);
+}
 function prefsMerge_(oldS, newS) {
   let a, b; try { a = JSON.parse(newS || '{}') || {}; b = JSON.parse(oldS || '{}') || {}; } catch (e) { return String(newS || '').slice(0, 45000); }
   const del = Object.assign({}, b.tdel || {}); Object.keys(a.tdel || {}).forEach(k => { if (!(del[k] >= a.tdel[k])) del[k] = a.tdel[k]; });
@@ -671,12 +678,7 @@ function ozTanyaPrices_(p) {
 function ozon_(p, me) {
   const op = String(p.op || 'keys');
   if (!me.admin) {
-    if (!me.oz) return { ok: false, error: 'forbidden' };
-    const ro = ['keys', 'data', 'save', 'call', 'rfz', 'agStatus', 'prefs'];
-    if (op === 'api') {
-      if (String(p.path || '') === '/v1/product/import/prices') { const why = ozTanyaPrices_(p); if (why) return { ok: false, error: why }; }   /* Таня меняет цены своих товаров (Code.gs ≥ 79) */
-      else if (p.w || (String(p.method || '').toLowerCase() !== 'get' && !ozReadPath_(p.path))) return { ok: false, error: OZ_RO_ }; }
-    else if (ro.indexOf(op) < 0) return { ok: false, error: OZ_RO_ };
+    if (!me.oz) return { ok: false, error: 'forbidden' };   /* Склад (Таня) — в Озоне всё то же, что Даниил (Code.gs ≥ 80) */
   }
   try {
     if (op === 'keys') { try { if (Object.keys(ozKeys_()).length) ozSumAuto_(); } catch (e) {} return { ok: true, ver: CODE_VER, keys: ozView_() }; }
@@ -694,6 +696,25 @@ function ozon_(p, me) {
     }
     if (op === 'del') { const keys = ozKeys_(); delete keys[String(p.id || '')]; ozKeysSet_(keys); return { ok: true, keys: ozView_() }; }
     if (op === 'data') return { ok: true, ver: CODE_VER, data: ozDataGet_() || { days: {} } };
+    if (op === 'prefsSet') {   /* общие настройки Озона: меняются по одному ключу у Даниила — правки Даниила и Склада не затирают друг друга (Code.gs ≥ 80) */
+      const lock = LockService.getScriptLock(); lock.waitLock(20000);
+      try {
+        const adm = Object.keys(USERS).filter(n => USERS[n].role === 'admin'), who = adm.indexOf('Даниил') >= 0 ? 'Даниил' : adm[0];
+        const row = read_('uprefs').find(r => r.id === who) || {}; let pr = {}; try { pr = JSON.parse(row.data || '{}') || {}; } catch (e) { pr = {}; }
+        let set = {}; try { set = JSON.parse(String(p.data || '{}')) || {}; } catch (e) { set = {}; }
+        Object.keys(set).forEach(k => { if (!/^oz/.test(k)) return; if (set[k] === null) delete pr[k]; else pr[k] = set[k]; });
+        const s = JSON.stringify(pr); if (s.length > 45000) return { ok: false, error: 'настройки Озона слишком большие' };
+        upsertList_('uprefs', { upsert: [{ id: who, data: s, updated: new Date().toISOString() }] });
+        const out = {}; Object.keys(pr).forEach(k => { if (/^oz/.test(k)) out[k] = pr[k]; });
+        return { ok: true, ver: CODE_VER, prefs: out };
+      } finally { lock.releaseLock(); }
+    }
+    if (op === 'bankOz') {   /* выплаты Озона из «Поступлений» — чтобы Склад видел, какие выплаты пришли (только платежи Озона) */
+      const rx = /интернет[\s-]*решени|\bИР-\d+\/\d+|на складе озон|ozon|озон/i;
+      const rows = read_('bankops').filter(o => !/перевод\s+собственных/i.test(o.purpose || '') && (String(o.payerInn || '').replace(/\D/g, '') === '7704217370' || rx.test(String(o.payerName || '') + ' ' + String(o.purpose || ''))))
+        .map(o => ({ id: o.id, date: o.date, sum: o.sum, payerInn: o.payerInn, payerName: o.payerName, purpose: o.purpose, status: o.status, supplierId: o.supplierId }));
+      return { ok: true, ops: rows };
+    }
     if (op === 'prefs') {   /* настройки Озона Даниила (себестоимость, товар Тани, выплаты…) — чтобы Склад видел те же цифры */
       const pr = ozAdminPrefs_(), out = {}; Object.keys(pr).forEach(k => { if (/^oz/.test(k)) out[k] = pr[k]; });
       return { ok: true, ver: CODE_VER, prefs: out };
@@ -1720,7 +1741,7 @@ function handle_(p) {
     }
     if (p.action === 'login')   { log_(me, [{ action: 'Вход', text: 'Вход в систему' + (p.device ? ' (' + String(p.device).slice(0, 60) + ')' : '') }]); return { ok: true, me: me }; }
     if (p.action === 'profit')  { if (!me.admin) return { ok: false, error: 'forbidden' }; return { ok: true, costs: read_('costs'), doccosts: read_('doccosts'), psettings: read_('psettings'), purchases: read_('purchases'), pother: read_('pother'), debts: read_('debts'), mboard: read_('mboard'), credits: read_('credits') }; }
-    if (p.action === 'setPrefs') { upsertList_('uprefs', { upsert: [{ id: me.name, data: prefsMerge_((read_('uprefs').find(r => r.id === me.name) || {}).data, String(p.data || '')), updated: new Date().toISOString() }] }); return { ok: true }; }
+    if (p.action === 'setPrefs') { const old = (read_('uprefs').find(r => r.id === me.name) || {}).data; upsertList_('uprefs', { upsert: [{ id: me.name, data: prefsOzKeep_(old, prefsMerge_(old, String(p.data || ''))), updated: new Date().toISOString() }] }); return { ok: true }; }
     if (p.action === 'events')  { if (!me.admin) return { ok: false, error: 'forbidden' }; return { ok: true, events: readEvents_(+p.limit || 1000) }; }
     if (p.action === 'sync') { const g = guardChanges_(p.changes, p.base, p.protocol, me); if (g.error) return g; syncIn_(g.changes, me); return { ok: true, concurrency: 1, accepted: syncState_(g.changes, me) }; }
     if (p.action === 'plist')    { if (me.role === 'staff') return { ok: false, error: 'forbidden' }; return plist_(p, me); }

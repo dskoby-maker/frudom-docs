@@ -4306,7 +4306,6 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
   #fd-app #oz .ozprods,#fd-app #oz .ozexp,#fd-app #oz .ozguard,#fd-app #oz .ozag{padding:14px;border-radius:16px}
 }
 /* Склад смотрит «Озон» — без кнопок, которые что-то меняют (15.12.2026) */
-#fd-app.ozro #oz .ozmore,#fd-app.ozro #oz .ozw-fix,#fd-app.ozro #oz .ozw-off,#fd-app.ozro #oz .ozw-ow{display:none!important}
 /* Озон — только выплаты на р/с (03.12.2026) */
 #fd-app #oz .ozacts{align-items:center}#fd-app #oz .ozmore{position:relative}#fd-app #oz .ozmore>summary{list-style:none;min-width:38px;justify-content:center}#fd-app #oz .ozmore>summary::-webkit-details-marker{display:none}
 #fd-app #oz .ozmore>div{position:absolute;right:0;top:calc(100% + 6px);z-index:5;display:grid;gap:4px;padding:6px;background:#fff;border:1px solid var(--ozl);border-radius:12px;box-shadow:0 10px 30px rgba(28,34,32,.12);min-width:220px}
@@ -5320,7 +5319,7 @@ const isStaff = () => role()==="staff";
 const docLimited = () => isStaff() && !me().docs;
 const STAFF_HIDE = ["invoices","archive","customers","products","suppliers","data","profit","ozon","purchase","events","tasks"];
 const ADMIN_TABS = ["events","profit","ozon","purchase","tasks","contracts","ai"];
-/* вкладку «Озон» смотрит и Склад (Таня, 15.12.2026) — только смотреть; на сервере то же правило (OZ_VIEW_ в Code.gs ≥ 78) */
+/* вкладку «Озон» видит и Склад (Таня, 15.12.2026) — с 15.12.2026 всё как у Даниила, настройки Озона общие (Code.gs ≥ 80) */
 const OZ_VIEW = ["Склад"];
 const ozViewer = () => { const u=curUser(), m=me(); return !!u && !m.admin && (!!m.oz || OZ_VIEW.includes(u)); };
 const ozCan = () => !!me().admin || ozViewer();
@@ -5578,7 +5577,6 @@ function applyRole(){
   if(typeof renderMobileNav==="function") renderMobileNav();
   document.querySelector('#fd-app nav.tabs').hidden = !!API_URL && !logged;
   if(!adm && ADMIN_TABS.includes(curTab) && !(curTab==="ozon" && logged && ozViewer())) showTab("doc");
-  document.getElementById("fd-app").classList.toggle("ozro", logged && ozViewer());
 }
 $("#fd-enter").onclick=async()=>{
   const p=FD_PASS.value.trim(), u=whoSel;
@@ -11542,7 +11540,20 @@ const DEFAULT_TABS = [...document.querySelectorAll("#fd-app nav.tabs button[data
 let prefsDirty=false, prefsT=null;
 /* Склад смотрит «Озон» с настройками Даниила: они держатся в памяти поверх своих (window.__ozroP) — загрузка своих настроек их не затирает */
 const getPrefs = () => { let p; try{ p=JSON.parse(lsGet(PREFKEY())||"{}")||{}; }catch(e){ p={}; } const o=window.__ozroP; if(o && typeof ozViewer==="function" && ozViewer()) Object.assign(p, o); return p; };
-function setPrefs(p, push){ lsSet(PREFKEY(), JSON.stringify(p)); if(push){ prefsDirty=true; clearTimeout(prefsT); prefsT=setTimeout(pushPrefs,800); } }
+/* общие настройки Озона (oz*): изменённые ключи уходят по одному в ozon/prefsSet — у Даниила и Склада одни и те же (Code.gs ≥ 80) */
+const OZSP={q:{}, t:0, busy:false};
+const ozSpOn=()=>typeof ozCan==="function" && ozCan() && (+D.srvVer||0)>=80;
+const ozSpPend=()=>OZSP.busy || Object.keys(OZSP.q).length>0;
+async function ozSpSend(){ if(OZSP.busy||!online()){ clearTimeout(OZSP.t); OZSP.t=setTimeout(ozSpSend,5000); return; } const q=OZSP.q; if(!Object.keys(q).length) return; OZSP.q={}; OZSP.busy=true;
+  try{ const j=await api({action:"ozon", op:"prefsSet", data:JSON.stringify(q)}); if(!j||j.ok===false) throw new Error(j&&j.error||"нет ответа"); if(j.prefs && typeof ozViewer==="function" && ozViewer() && !Object.keys(OZSP.q).length) window.__ozroP=j.prefs; }
+  catch(e){ OZSP.q=Object.assign(q, OZSP.q); clearTimeout(OZSP.t); OZSP.t=setTimeout(ozSpSend,15000); }
+  OZSP.busy=false; }
+function setPrefs(p, push){
+  if(push && ozSpOn()){ const old=getPrefs(), J=JSON.stringify, ks=new Set(Object.keys(old).concat(Object.keys(p)).filter(k=>/^oz/.test(k)));
+    ks.forEach(k=>{ if(J(old[k])!==J(p[k])){ OZSP.q[k]=p[k]===undefined?null:p[k]; if(window.__ozroP && ozViewer()){ if(p[k]===undefined) delete window.__ozroP[k]; else window.__ozroP[k]=p[k]; } } });
+    if(Object.keys(OZSP.q).length){ clearTimeout(OZSP.t); OZSP.t=setTimeout(ozSpSend,400); }
+    if(me().admin) p._ozs=1; }
+  lsSet(PREFKEY(), JSON.stringify(p)); if(push){ prefsDirty=true; clearTimeout(prefsT); prefsT=setTimeout(pushPrefs,800); } }
 async function pushPrefs(){ if(!prefsDirty || !online()) return; try{ await api({action:"setPrefs", data:JSON.stringify(getPrefs())}); prefsDirty=false; }catch(e){ if(!/unknown action/.test(e.message)) { clearTimeout(prefsT); prefsT=setTimeout(pushPrefs,15000); } else prefsDirty=false; } }
 /* «Мои задачи» живут в личных настройках, а их пишут целиком с нескольких устройств — поэтому задачи сливаются, а не затираются:
    у задачи u — время последней правки, удаление — отметка в tdel {id: время}; новее отметки — задача остаётся (так же сливает Code.gs) */
@@ -11555,7 +11566,8 @@ function tkMerge(a, b){ const del=Object.assign({}, (a&&a.tdel)||{}); Object.ent
   const out=[...onlyB, ...ord.filter(id=>!first.has(id))].map(id=>m.get(id)).filter(x=>x && !((del[x.id]||0) > (+x.u||0)));
   return {tasks:out, tdel:del}; }
 function serverPrefs(s){ if(prefsDirty || s==null) return; let p={}; try{ p=JSON.parse(s||"{}")||{}; }catch(e){ return; }
-  const L=getPrefs(), m=tkMerge(L,p), J=JSON.stringify, chSrv=J(m.tasks)!==J(p.tasks||[]) || J(m.tdel)!==J(p.tdel||{}), chLoc=J(m.tasks)!==J(L.tasks||[]);
+  const L=getPrefs(); if(typeof ozSpPend==="function" && ozSpPend()) Object.keys(L).forEach(k=>{ if(/^oz/.test(k)) p[k]=L[k]; });
+  const m=tkMerge(L,p), J=JSON.stringify, chSrv=J(m.tasks)!==J(p.tasks||[]) || J(m.tdel)!==J(p.tdel||{}), chLoc=J(m.tasks)!==J(L.tasks||[]);
   p.tasks=m.tasks; p.tdel=m.tdel; if(L.tkSeed) p.tkSeed=1;
   lsSet(PREFKEY(), J(p)); applyTabOrder();
   if(chSrv){ prefsDirty=true; clearTimeout(prefsT); prefsT=setTimeout(pushPrefs,800); }

@@ -1,4 +1,4 @@
-"""Склад (Таня) видит вкладку «Озон» — только смотреть, с настройками Даниила (15.12.2026)."""
+"""Склад (Таня) видит вкладку «Озон» — всё как у Даниила, настройки общие (15.12.2026)."""
 import asyncio, os, json, urllib.request, datetime
 from playwright.async_api import async_playwright
 BASE=f"http://localhost:{os.environ.get('PORT','8787')}"; fails=[]
@@ -29,7 +29,7 @@ async def main():
         vis=await pg.evaluate("!document.querySelector('nav.tabs button[data-tab=ozon]').hidden"); ok(vis,'у Склада видна вкладка «Озон»')
         hid=await pg.evaluate("['profit','events','purchase'].every(t=>{ const b=document.querySelector('nav.tabs button[data-tab='+t+']'); return !b||b.hidden; })"); ok(hid,'«Прибыль», «События», «Закупка» по-прежнему скрыты')
         await pg.evaluate("document.querySelector('nav.tabs button[data-tab=ozon]').click()"); await pg.wait_for_timeout(4000)
-        h=await pg.inner_text('#oz'); ok('только просмотр' in h, 'в шапке «только просмотр»')
+        h=await pg.inner_text('#oz'); ok('общее с Даниилом' in h, 'в шапке «общее с Даниилом»')
         ok('Подключите Озон API' not in h, 'ключ виден (сайт сам обновляется)')
         pr=await pg.evaluate("window.__oz.prefs()"); ok((pr.get('ozCost') or {}).get('ART1')==123 and (pr.get('ozOwn') or {}).get('ART2')=='t', 'настройки Озона — как у Даниила')
         await pg.reload(); await pg.wait_for_timeout(3500)
@@ -37,23 +37,19 @@ async def main():
         await pg.wait_for_timeout(5000)
         pr=await pg.evaluate("window.__oz.prefs()"); ok((pr.get('ozOwn') or {}).get('ART2')=='t', 'после обновления страницы и загрузки своих настроек — товары Тани на месте')
         ok(not errs, 'без ошибок на странице: '+'; '.join(errs[:3]))
-        # сервер: Склад не может менять
-        r=pg  # noqa
+        # Склад меняет себестоимость на сайте → у Даниила то же
+        await pg.evaluate("window.__oz.setPref('ozCost', Object.assign({}, window.__oz.prefs().ozCost||{}, {ART9:77}))")
+        await pg.wait_for_timeout(2500)
+        d=call({'action':'ozon','user':'Даниил','key':'1111','op':'prefs'}).get('prefs',{})
+        ok((d.get('ozCost') or {}).get('ART9')==77 and (d.get('ozCost') or {}).get('ART1')==123, 'себестоимость, вписанная Таней, — у Даниила: '+json.dumps(d.get('ozCost')))
+        # Даниил (новый сайт) сохраняет все настройки со старым Озоном — Танина правка не пропадает
+        call({'action':'setPrefs','user':'Даниил','key':'1111','data':json.dumps({'_ozs':1,'ozCost':{'ART1':123},'tabs':['doc']})})
+        d=call({'action':'ozon','user':'Даниил','key':'1111','op':'prefs'}).get('prefs',{})
+        ok((d.get('ozCost') or {}).get('ART9')==77, 'сохранение всех настроек Даниила не затирает Танину себестоимость')
         login_ok=call({'action':'login','user':'Склад','key':'4444'}); ok(login_ok.get('me',{}).get('oz') is True, 'сервер: у Склада отметка oz')
-        for d,ok_exp in [({'op':'keys'},True),({'op':'data'},True),({'op':'prefs'},True),({'op':'del','id':'x'},False),({'op':'agCfg'},False),
-                         ({'op':'api','id':'x','path':'/v1/product/import/prices','method':'post'},False),({'op':'api','id':'x','path':'/v3/product/info/list','method':'post','w':'Цена'},False)]:
-            j=call(dict({'action':'ozon','user':'Склад','key':'4444'},**d))
-            e_=str(j.get('error','')); ro=('Только просмотр' in e_) or ('Тани' in e_) or ('ключ' in e_)
-            ok((not ro and j.get('error')!='forbidden') if ok_exp else ro, f"сервер: {d.get('op')} {d.get('path','')} — {'можно' if ok_exp else 'нельзя'}")
-        ev("__oz.api={'/v3/product/info/list':{items:[{id:111,offer_id:'ART2'},{id:222,offer_id:'MY1'},{id:333,offer_id:'TAN3'}]},'/v1/product/import/prices':{result:[{updated:true}]}}; 1")
-        kid=(call({'action':'ozon','user':'Склад','key':'4444','op':'keys'}).get('keys') or [{}])[0].get('id','')
-        pr=lambda pid,art:{'prices':[{'product_id':pid,'offer_id':art,'price':'500','currency_code':'RUB'}]}
-        S={'action':'ozon','user':'Склад','key':'4444','op':'api','path':'/v1/product/import/prices','w':'Цена'}
-        j=call(dict(S,id=kid,body=pr(111,'ART2'))); ok(j.get('ok') is True, 'Склад меняет цену товара Тани (FBO): '+str(j.get('error','')))
-        j=call(dict(S,id=kid,body=pr(333,'TAN3'))); ok(j.get('ok') is True, 'Склад меняет цену товара Тани (realFBS): '+str(j.get('error','')))
-        j=call(dict(S,id=kid,body=pr(222,'MY1'))); ok('только цены товаров Тани' in str(j.get('error','')), 'чужой товар — нельзя')
-        j=call(dict(S,id=kid,body=pr(222,'ART2'))); ok('только цены товаров Тани' in str(j.get('error','')), 'подмена артикула — нельзя')
-        j=call(dict(S,id=kid,path='/v1/actions/products/deactivate',body={})); ok('Только просмотр' in str(j.get('error','')), 'акции — по-прежнему нельзя')
+        for d_ in [{'op':'agCfg'},{'op':'bankOz'},{'op':'api','id':'x','path':'/v1/actions/products/deactivate','method':'post','w':'акция'}]:
+            j=call(dict({'action':'ozon','user':'Склад','key':'4444'},**d_)); e_=str(j.get('error',''))
+            ok(j.get('error')!='forbidden' and 'Только просмотр' not in e_, f"сервер: {d_.get('op')} {d_.get('path','')} — можно ({e_[:60]})")
         j=call({'action':'ozon','user':'Гриша','key':'3333','op':'data'}); ok(j.get('error')=='forbidden','Гриша Озон не видит')
         await b.close()
     print('ИТОГ:', 'всё ок' if not fails else f'ошибок {len(fails)}'); exit(1 if fails else 0)

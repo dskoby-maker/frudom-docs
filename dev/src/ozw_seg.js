@@ -127,7 +127,7 @@ function ozwBody(x){ const g=x.g, e=x.e, P=e.pe, np=OZW.np[g.id]!=null?OZW.np[g.
   const ch=(v,l)=>v?`<button type="button" class="ozw-chip" data-ozwset="${v}">${l} · ${ozwR(v)}</button>`:"";
   const pv=+String(np).replace(/\s/g,"").replace(",","."), prev=pv>0?ozwPrev(e, pv):"";
   return `<div class="ozw-body">${fact}${calc}${acts}
-    ${typeof ozViewer==="function"&&ozViewer()&&!e.own?`<div class="ozw-sec"><small class="muted">Цену этого товара меняет Даниил — вы можете менять цены только своих товаров.</small></div>`:`<div class="ozw-sec ozw-set"><div class="ozw-sh">Поставить цену на Озоне</div>
+    ${false?``:`<div class="ozw-sec ozw-set"><div class="ozw-sh">Поставить цену на Озоне</div>
       <div class="ozw-chips">${ch(e.p0,"Без убытка")}${ch(e.p15,"Маржа 15%")}${ch(e.p20,"Маржа 20%")}</div>
       <div class="ozw-pin"><label>Цена, ₽<input type="text" inputmode="decimal" data-ozwp="${esc(g.id)}" value="${esc(String(np))}" placeholder="сейчас ${Math.round(g.price||0)}" autocomplete="off"></label>
         <button type="button" class="btn pri" data-ozwgo="${esc(g.id)}">Поставить</button></div>
