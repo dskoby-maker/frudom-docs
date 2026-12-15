@@ -20,9 +20,12 @@ async def main():
       '/v3/posting/fbo/list':{'result':{'postings':[po(3,'курага',14),po(20,'курага',16),po(20,'финики',9),po(20,'рис',6),po(2,'рис',3,'cancelled'),po(10,'миндаль',3)],'has_next':False,'cursor':''}},
       '/v4/posting/fbs/list':{'result':{'postings':[],'has_next':False}},
       '/v1/actions':{'result':[]},
-      '/v3/supply-order/list':{'order_ids':[77],'last_id':''},
+      '/v3/supply-order/list':{'order_ids':[77,78],'last_id':''},
       '/v3/supply-order/get':{'orders':[{'order_id':77,'order_number':'2000123','created_date':iso(1),'state':'READY_TO_SUPPLY','timeslot':{},'dropoff_warehouse':{'name':'Ногинск'},
-                                         'supplies':[{'supply_id':5,'bundle_id':'b1','state':'READY_TO_SUPPLY','storage_warehouse':{'name':'Ногинск'}}]}]},
+                                         'supplies':[{'supply_id':5,'bundle_id':'b1','state':'READY_TO_SUPPLY','storage_warehouse':{'name':'Ногинск'}}]},
+                                        # уже принята, акт ждёт согласования — товар в остатке, «в пути» не считается (15.12.2026)
+                                        {'order_id':78,'order_number':'2000124','created_date':iso(12),'state':'REPORTS_CONFIRMATION_AWAITING','timeslot':{},'dropoff_warehouse':{'name':'Ногинск'},
+                                         'supplies':[{'supply_id':6,'bundle_id':'b2','state':'REPORTS_CONFIRMATION_AWAITING','storage_warehouse':{'name':'Ногинск'}}]}]},
       '/v1/supply-order/bundle':{'items':[{'sku':444,'offer_id':'курага','name':'Курага 1 кг','quantity':10}]},
     }
     ev("__oz="+json.dumps({'keys':{'123456':'aaaa-bbbb-cccc-dddd-eeee-ffff'},'types':{'types':[]},'days':{},'api':api,'products':[]}, ensure_ascii=False)+"; __ozCalls=[]; 1")
@@ -72,7 +75,7 @@ async def main():
         await pg.click('#ozws [data-ozwsgo="9003"]'); await pg.wait_for_timeout(600)
         bt=await pg.inner_text('#ozw [data-ozwid="9003"]'); ok('склад озона · fbo' in bt.lower() and 'закончился' in bt and 'Привезти' in bt and '8 шт' in bt, 'нажатие на строку открывает товар с блоком склада')
         await pg.click('#ozw [data-ozwo="9002"]'); await pg.wait_for_timeout(400)
-        bt=await pg.inner_text('#ozw [data-ozwid="9002"]'); ok('Уже едет' in bt and '2000123' in bt and '6 шт' in bt, 'в карточке кураги — едет 10 шт по заявке № 2000123')
+        bt=await pg.inner_text('#ozw [data-ozwid="9002"]'); ok('Уже едет' in bt and '2000123' in bt and '2000124' not in bt and '6 шт' in bt, 'в карточке кураги — едет 10 шт по заявке № 2000123')
         # свернуть блок — помнится
         await pg.click('#ozws .ozws-h'); await pg.wait_for_timeout(300)
         ok(await pg.evaluate("JSON.parse(localStorage.getItem('frudom-ozw-stk')).o")==0 and await pg.locator('#ozws .ozws-b').count()==0, 'блок сворачивается и это помнится')
