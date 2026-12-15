@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 83;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 84;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -856,6 +856,8 @@ function ozon_(p, me) {
       const v = sh.getDataRange().getDisplayValues().slice(0, 6000).map(r => r.slice(0, 4).map(x => String(x).slice(0, 200)));
       return { ok: true, ver: CODE_VER, name: ss2.getName(), tab: tab, rows: v };
     }
+    if (op === 'oz2Run') { if (!me.admin) return { ok: false, error: 'forbidden' }; return { ok: true, ver: CODE_VER, msg: oz2Tick(true) }; }   /* лист «Озон2» (Code.gs ≥ 84) */
+    if (op === 'oz2Pay') { if (!me.admin) return { ok: false, error: 'forbidden' }; return oz2Pay_(p); }
     if (/^ag[A-Z]/.test(op)) return ozAgent_(p, me, op);   /* Озон-помощник */
     if (op === 'api') return ozApi_(p, me);               /* управление магазином (Code.gs ≥ 57) */
     if (op === 'call') {  /* bodies — до 40 запросов одного вида, идут параллельно */
@@ -1330,7 +1332,8 @@ function ozSumPut_(o) { const pr = PropertiesService.getScriptProperties(), old 
   const f = ozFolder_().createFile(Utilities.newBlob(JSON.stringify(o), 'application/json', 'ozon-summary.json'));
   pr.setProperty('OZ_SUM_FILE', f.getId()); if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (e) {} } return f; }
 function ozSumTick() { let o; try { o = ozSumBuild_(); } catch (e) { o = { at: new Date().toISOString(), yesterday: ozSumMsk_(new Date(Date.now() - 864e5)), names: {}, orders: [], money: {}, accruals: [], stocks: [], cost: {}, errs: [String(e.message || e).slice(0, 300)] }; }
-  ozSumPut_(o); return 'ozon-summary.json обновлён: заказов ' + o.orders.length + ', остатков ' + o.stocks.length + (o.errs.length ? ', ошибки: ' + o.errs.join('; ') : ''); }
+  ozSumPut_(o); try { o.oz2 = oz2Tick(); } catch (e) { o.oz2 = 'Озон2: ' + String(e.message || e).slice(0, 200); }
+  return (o.oz2 ? o.oz2 + ' · ' : '') + 'ozon-summary.json обновлён: заказов ' + o.orders.length + ', остатков ' + o.stocks.length + (o.errs.length ? ', ошибки: ' + o.errs.join('; ') : ''); }
 /* ставит триггер ozSumTick раз в час и сразу делает первый файл; можно запустить вручную в Apps Script */
 function ozSumSetup() { ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'ozSumTick') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('ozSumTick').timeBased().everyHours(1).create(); PropertiesService.getScriptProperties().setProperty('OZ_SUM_T', String(Date.now()));
@@ -1339,6 +1342,128 @@ function ozSumSetup() { ScriptApp.getProjectTriggers().forEach(t => { if (t.getH
 function ozSumAuto_() { const pr = PropertiesService.getScriptProperties(), t = +pr.getProperty('OZ_SUM_T') || 0; if (Date.now() - t < 864e5) return;
   pr.setProperty('OZ_SUM_T', String(Date.now()));
   try { if (!ScriptApp.getProjectTriggers().some(x => x.getHandlerFunction() === 'ozSumTick')) ozSumSetup(); } catch (e) { pr.setProperty('OZ_SUM_T', String(Date.now() - 864e5 + 36e5)); } }
+/* ===== Лист «Озон2» в таблице «Склад Мелитопольская» (Code.gs ≥ 84, 15.12.2026, просьба Даниила) =====
+   Скрипт сам пишет вкладку «Озон2 · данные» в таблице OZ_RFZ_DEF_ (её же читает «realFBS · заработок»):
+   поставки FBO из Озона — заявка, поставка, склад, статус, отгрузка, дата акта, артикул, заявлено, принято, брак (раз в 3 часа, из ozSumTick);
+   остатки на складе Озона и продажи FBO за 7 и 30 дней по артикулам, чей товар (Таня/Даня — по настройкам Озона Даниила) (раз в час);
+   выплаты Озона по неделям и доля Тани — их считает сайт и присылает (op oz2Pay, когда сайт открыт у Даниила).
+   Лист «Озон2» ведут руками, цифры из Озона он берёт отсюда формулами. Из Озона — только чтение. */
+const OZ2_TAB = 'Озон2 · данные';
+const OZ2_ST = { DATA_FILLING: 'Заполняется', READY_TO_SUPPLY: 'Готова к отгрузке', ACCEPTED_AT_SUPPLY_WAREHOUSE: 'Принята на точке отгрузки', IN_TRANSIT: 'В пути',
+  ACCEPTANCE_AT_STORAGE_WAREHOUSE: 'Приёмка на складе', REPORTS_CONFIRMATION_AWAITING: 'Согласование акта', REPORT_REJECTED: 'Спор по акту', COMPLETED: 'Завершена',
+  REJECTED_AT_SUPPLY_WAREHOUSE: 'Отказано в приёмке', CANCELLED: 'Отменена', OVERDUE: 'Просрочена' };
+const OZ2_ACT = ['ACCEPTANCE_AT_STORAGE_WAREHOUSE', 'REPORTS_CONFIRMATION_AWAITING', 'REPORT_REJECTED', 'COMPLETED'];
+function oz2Ss_() { return SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('OZ_RFZ_SHEET') || OZ_RFZ_DEF_); }
+function oz2Cache_() { const id = PropertiesService.getScriptProperties().getProperty('OZ2_FILE'); if (!id) return { orders: {} };
+  try { return JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString()) || { orders: {} }; } catch (e) { return { orders: {} }; } }
+function oz2CachePut_(o) { const pr = PropertiesService.getScriptProperties(), id = pr.getProperty('OZ2_FILE'), s = JSON.stringify(o);
+  if (id) { try { DriveApp.getFileById(id).setContent(s); return; } catch (e) {} }
+  pr.setProperty('OZ2_FILE', ozFolder_().createFile(Utilities.newBlob(s, 'application/json', 'ozon-supplies.json')).getId()); }
+/* запросы пачками по 8; на 429 Озон просит подождать — ждём 20 с, до 3 кругов */
+function oz2Many_(K, path, bodies, errs) { const out = bodies.map(() => null); let todo = bodies.map((b, i) => i);
+  for (let round = 0; round < 3 && todo.length; round++) { if (round) Utilities.sleep(20000); const again = [];
+    for (let i = 0; i < todo.length; i += 8) { const part = todo.slice(i, i + 8); let R;
+      try { R = UrlFetchApp.fetchAll(part.map(k => Object.assign({ url: OZ_URL + path }, ozOpt_(K, bodies[k])))).map(ozRes_); } catch (e) { again.push.apply(again, part); continue; }
+      part.forEach((k, j) => { const r = R[j]; if (r.code === 200) out[k] = r.body || {}; else if (r.code === 429) again.push(k); else errs.push(ozAgErr_(r, path)); }); }
+    todo = again; }
+  if (todo.length) errs.push(path + ': Озон просит подождать — догружу в следующий раз');
+  return out; }
+function oz2Post_(K, path, body) { try { return ozRes_(UrlFetchApp.fetch(OZ_URL + path, ozOpt_(K, body))); } catch (e) { return { code: 0, body: null, text: String(e.message || e).slice(0, 200) }; } }
+/* поставки FBO: список заявок → заявки → состав (заявлено) → акт приёмки (принято, брак) → дата акта; завершённые с актом второй раз не запрашиваются */
+function oz2Supplies_(K, errs) {
+  const C = oz2Cache_(), ids = []; let last = '';
+  for (let g = 0; g < 4; g++) { const r = oz2Post_(K, '/v3/supply-order/list', { filter: { states: Object.keys(OZ2_ST) }, last_id: last, limit: 100, sort_by: 'ORDER_CREATION', sort_dir: 'DESC' });
+    if (r.code !== 200 || !r.body) { errs.push(ozAgErr_(r, 'список поставок')); return C; }
+    (r.body.order_ids || []).forEach(x => ids.push(x)); if (!r.body.last_id || (r.body.order_ids || []).length < 100) break; last = r.body.last_id; }
+  const G = []; for (let i = 0; i < ids.length; i += 50) G.push({ order_ids: ids.slice(i, i + 50) });
+  const orders = []; oz2Many_(K, '/v3/supply-order/get', G, errs).forEach(b => ((b && b.orders) || []).forEach(o => orders.push(o)));
+  const old = C.orders || {}, O = {};
+  orders.forEach(o => { const id = String(o.order_id), po = old[id] || { sup: {} };
+    const slot = (o.timeslot && o.timeslot.timeslot) || {};
+    const x = { id: id, num: o.order_number || id, created: o.created_date || '', state: o.state || '', slot: slot.from || '', sup: {} };
+    (o.supplies || []).forEach(s => { const sid = String(s.supply_id || ''), p = (po.sup || {})[sid] || {};
+      x.sup[sid] = { id: sid, state: s.state || o.state || '', wh: (s.storage_warehouse || {}).name || '', bundle: s.bundle_id || '',
+        items: p.bundle === (s.bundle_id || '') ? p.items || null : null, act: p.act && p.act.fin ? p.act : null, actAt: p.actAt || '', actOk: !!p.actOk }; });
+    O[id] = x; });
+  const all = []; Object.keys(O).forEach(k => Object.keys(O[k].sup).forEach(s => all.push(O[k].sup[s])));
+  const needB = all.filter(s => !s.items && s.bundle);
+  oz2Many_(K, '/v1/supply-order/bundle', needB.map(s => ({ bundle_ids: [s.bundle], limit: 100, last_id: '', sort_field: 'SKU', is_asc: true })), errs).forEach((r, i) => {
+    if (r) needB[i].items = (r.items || []).map(x => ({ sku: String(x.sku || ''), art: x.offer_id || x.contractor_item_code || '', name: x.name || '', q: +x.quantity || 0 })); });
+  const needA = all.filter(s => !s.act && OZ2_ACT.indexOf(s.state) >= 0);
+  oz2Many_(K, '/v1/supply-order/act/product/get', needA.map(s => ({ supply_id: +s.id })), errs).forEach((r, i) => { if (!r) return; const s = needA[i], it = {};
+    (r.supply_acts || []).forEach(a => (a.items || []).forEach(x => { const si = x.sku_info || {}, k = String(si.sku || '');
+      const e = it[k] = it[k] || { sku: k, art: si.offer_id || '', name: si.name || '', d: 0, f: 0 }; e.d = Math.max(e.d, +x.declared_quantity || 0); e.f = Math.max(e.f, +x.fact_quantity || 0); }));
+    const def = {}; (r.skus_defects || []).forEach(d => { const k = String(d.sku || ''); def[k] = (def[k] ? def[k] + ', ' : '') + (d.defect_reasons || []).join(', '); });
+    s.act = { items: it, def: def, n: (r.supply_acts || []).length, fin: s.state === 'COMPLETED' && (r.supply_acts || []).length > 0 }; });
+  const needS = Object.keys(O).map(k => O[k]).filter(o => Object.keys(o.sup).some(s => o.sup[s].act && o.sup[s].act.n && !o.sup[s].actAt));
+  oz2Many_(K, '/v1/supply-order/act/summary/get', needS.map(o => ({ order_id: +o.id })), errs).forEach((r, i) => { if (!r) return; const o = needS[i];
+    (r.supplies_acts || []).forEach(sa => { const s = o.sup[String(sa.supply_id)]; if (!s) return; const ds = (sa.supply_acts || []).map(a => a.created_date).filter(Boolean).sort();
+      if (ds.length) s.actAt = ds[0]; s.actOk = !!sa.is_agreement_completed; }); });
+  const out = { at: new Date().toISOString(), orders: O }; oz2CachePut_(out); return out; }
+/* остатки FBO (свободно = на складе − резерв) и продажи FBO за 30 дней по артикулам */
+function oz2Stock_(K, errs) {
+  const S = {}, names = {}; let cur = '';
+  for (let g = 0; g < 10; g++) { const r = oz2Post_(K, '/v4/product/info/stocks', { filter: { visibility: 'ALL' }, limit: 1000, cursor: cur });
+    if (r.code !== 200 || !r.body) { errs.push(ozAgErr_(r, 'остатки')); break; }
+    const L = Array.isArray(r.body.items) ? r.body.items : ozSumArr_(r.body);
+    L.forEach(it => { const a = String(it.offer_id || ''); if (!a) return; const e = S[a] = S[a] || { p: 0, r: 0, own: 0, q30: 0, q7: 0 };
+      (it.stocks || []).forEach(s => { if (String(s.type).toLowerCase() === 'fbo') { e.p += +s.present || 0; e.r += +s.reserved || 0; } else e.own += +s.present || 0; }); });
+    cur = r.body.cursor || ''; if (!cur || !L.length) break; }
+  const now = Date.now(), since = new Date(now - 30 * 864e5).toISOString(), w7 = ozSumMsk_(new Date(now - 7 * 864e5));
+  let cur2 = '', withF = true;
+  for (let g = 0; g < 80; g++) { const q = { cursor: cur2, filter: { since: since, to: new Date(now).toISOString() }, limit: 100, sort_dir: 'ASC' };
+    if (withF) q.with = { analytics_data: false, financial_data: false };
+    let r = oz2Post_(K, '/v3/posting/fbo/list', q); if (r.code === 400 && withF) { withF = false; delete q.with; r = oz2Post_(K, '/v3/posting/fbo/list', q); }
+    if (r.code !== 200 || !r.body) { errs.push(ozAgErr_(r, 'продажи FBO')); break; }
+    const b = r.body.result && !Array.isArray(r.body.result) && Array.isArray(r.body.result.postings) ? r.body.result : r.body;
+    const L = Array.isArray(b.postings) ? b.postings : ozSumArr_(r.body);
+    L.forEach(p => { if (/cancel/i.test(String(p.status || ''))) return; const d = ozSumMsk_(p.created_at || p.in_process_at || now);
+      (p.products || []).forEach(x => { const a = String(x.offer_id || ''); if (!a) return; if (x.name) names[a] = x.name;
+        const e = S[a] = S[a] || { p: 0, r: 0, own: 0, q30: 0, q7: 0 }; e.q30 += +x.quantity || 0; if (d >= w7) e.q7 += +x.quantity || 0; }); });
+    const nx = String(b.cursor || ''); if (!L.length || b.has_next === false || !nx || nx === cur2) break; cur2 = nx; }
+  return { S: S, names: names }; }
+function oz2D_(x) { if (!x) return ''; const d = new Date(x); return isNaN(d) ? '' : new Date(ozSumMsk_(d) + 'T00:00:00'); }
+/* запись на вкладку «Озон2 · данные»: A–M поставки, O–V товары, X–AF выплаты (их пишет op oz2Pay) */
+function oz2Sheet_() { const ss = oz2Ss_(); let sh = ss.getSheetByName(OZ2_TAB);
+  if (!sh) { sh = ss.insertSheet(OZ2_TAB); sh.setTabColor('#9e9e9e'); }
+  if (sh.getMaxColumns() < 32) sh.insertColumnsAfter(sh.getMaxColumns(), 32 - sh.getMaxColumns());
+  sh.getRange('A1:C1').setValues([['Не редактировать — эту вкладку заполняет сайт «Документы ФД» из Озона', '', '']]).setFontWeight('bold');
+  return sh; }
+function oz2Block_(sh, col, head, rows) { const w = head.length, max = Math.max(sh.getLastRow(), 3);
+  if (sh.getMaxRows() < rows.length + 4) sh.insertRowsAfter(sh.getMaxRows(), rows.length + 4 - sh.getMaxRows());
+  sh.getRange(3, col, Math.max(max - 2, 1), w).clearContent();
+  sh.getRange(3, col, 1, w).setValues([head]).setFontWeight('bold').setBackground('#eeeeee');
+  if (rows.length) sh.getRange(4, col, rows.length, w).setValues(rows); }
+function oz2Tick(force) {
+  const key = ozAgKey_(ozAgCfg_()); if (!key) return 'Озон2: не подключён ключ Озона';
+  const K = key.K, errs = [], pr = PropertiesService.getScriptProperties(), sh = oz2Sheet_(), msg = [];
+  const own = ozAdminPrefs_().ozOwn || {}, who = a => own[a] === 't' ? 'Таня' : 'Даня';
+  if (force || Date.now() - (+pr.getProperty('OZ2_SUP_T') || 0) > 3 * 36e5) {
+    const C = oz2Supplies_(K, errs), rows = [];
+    Object.keys(C.orders || {}).map(k => C.orders[k]).sort((a, b) => String(b.slot || b.created).localeCompare(String(a.slot || a.created))).forEach(o => {
+      Object.keys(o.sup).forEach(sid => { const s = o.sup[sid], M = {};
+        (s.items || []).forEach(x => { const e = M[x.sku] = M[x.sku] || { sku: x.sku, art: x.art, name: x.name, d: 0, f: '' }; e.d += x.q; });
+        if (s.act) Object.keys(s.act.items).forEach(k => { const x = s.act.items[k], e = M[k] = M[k] || { sku: k, art: x.art, name: x.name, d: x.d, f: '' }; if (!e.art) e.art = x.art; if (!e.name) e.name = x.name; e.f = (+e.f || 0) + x.f; });
+        Object.keys(M).forEach(k => { const e = M[k], act = !!(s.act && s.act.n);
+          rows.push([String(o.num), sid, s.wh, OZ2_ST[s.state] || s.state, oz2D_(o.slot || o.created), oz2D_(s.actAt), e.art, e.sku, e.name, e.d, act ? (+e.f || 0) : '', act ? 'да' : 'нет', (s.act && s.act.def && s.act.def[k]) || '', who(e.art)]); }); }); });
+    oz2Block_(sh, 1, ['№ заявки', '№ поставки', 'Склад Озона', 'Статус', 'Отгрузка', 'Дата акта', 'Артикул', 'SKU', 'Товар', 'Заявлено', 'Принято', 'Акт есть', 'Брак', 'Чей'], rows);
+    pr.setProperty('OZ2_SUP_T', String(Date.now())); msg.push('поставок (строк) ' + rows.length); }
+  const T = oz2Stock_(K, errs), D = ozDataGet_() || {}, nm = Object.assign({}, D.names || {}, T.names), rows2 = [];
+  Object.keys(T.S).forEach(a => { const e = T.S[a]; if (!e.p && !e.r && !e.q30) return; rows2.push([a, typeof nm[a] === 'string' ? nm[a] : '', e.p, e.r, Math.max(0, e.p - e.r), e.q30, e.q7, who(a)]); });
+  rows2.sort((x, y) => y[5] - x[5] || String(x[1]).localeCompare(String(y[1])));
+  oz2Block_(sh, 16, ['Артикул', 'Товар', 'На складе Озона', 'В резерве', 'Свободно', 'Продано FBO 30 дн', 'Продано FBO 7 дн', 'Чей'], rows2);
+  sh.getRange('E1:H1').setValues([['Обновлено:', new Date(), errs.length ? 'Ошибки: ' + errs.join('; ').slice(0, 450) : '', '']]);
+  sh.getRange('F1').setNumberFormat('dd.MM.yyyy HH:mm'); sh.getRange('E4:F').setNumberFormat('dd.MM.yyyy');
+  msg.push('товаров ' + rows2.length); return 'Озон2: ' + msg.join(', ') + (errs.length ? '; ошибки: ' + errs.join('; ') : ''); }
+/* выплаты Озона по неделям и доля Тани — присылает сайт (rows: [с, по, плановая дата, начислено, пришло, дата прихода, Тане, отдано Тане, когда отдано]) */
+function oz2Pay_(p) { let R = p.rows; if (typeof R === 'string') { try { R = JSON.parse(R); } catch (e) { return { ok: false, error: 'данные не прочитались' }; } }
+  if (!Array.isArray(R)) return { ok: false, error: 'нет данных' };
+  const num = v => v === '' || v == null || !isFinite(+v) ? '' : Math.round(+v * 100) / 100, dt = v => v ? new Date(String(v).slice(0, 10) + 'T00:00:00') : '';
+  const rows = R.slice(0, 200).map(r => [dt(r[0]), dt(r[1]), dt(r[2]), num(r[3]), num(r[4]), dt(r[5]), num(r[6]), num(r[7]), dt(r[8])]);
+  const sh = oz2Sheet_(); oz2Block_(sh, 24, ['Неделя с', 'по', 'Озон заплатит ≈', 'Начислено', 'Пришло на р/с', 'Когда пришло', 'Тане за её товар', 'Отдано Тане', 'Когда отдано'], rows);
+  sh.getRange('X4:Z').setNumberFormat('dd.MM.yyyy'); sh.getRange('AC4:AC').setNumberFormat('dd.MM.yyyy'); sh.getRange('AF4:AF').setNumberFormat('dd.MM.yyyy');
+  sh.getRange('J1:K1').setValues([['Выплаты обновлены:', new Date()]]); sh.getRange('K1').setNumberFormat('dd.MM.yyyy HH:mm');
+  return { ok: true, ver: CODE_VER, n: rows.length }; }
 function bank_(p, me) {
   if (!me.admin) return { ok: false, error: 'forbidden' };
   const op = String(p.op || 'list');
