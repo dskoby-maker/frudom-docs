@@ -4305,6 +4305,8 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
   #fd-app #oz .ozsp{grid-template-columns:1fr 1fr}#fd-app #oz .ozsp>.ozspc+.ozspc{box-shadow:none}
   #fd-app #oz .ozprods,#fd-app #oz .ozexp,#fd-app #oz .ozguard,#fd-app #oz .ozag{padding:14px;border-radius:16px}
 }
+/* Склад смотрит «Озон» — без кнопок, которые что-то меняют (15.12.2026) */
+#fd-app.ozro #oz .ozmore,#fd-app.ozro #oz .ozw-fix{display:none!important}
 /* Озон — только выплаты на р/с (03.12.2026) */
 #fd-app #oz .ozacts{align-items:center}#fd-app #oz .ozmore{position:relative}#fd-app #oz .ozmore>summary{list-style:none;min-width:38px;justify-content:center}#fd-app #oz .ozmore>summary::-webkit-details-marker{display:none}
 #fd-app #oz .ozmore>div{position:absolute;right:0;top:calc(100% + 6px);z-index:5;display:grid;gap:4px;padding:6px;background:#fff;border:1px solid var(--ozl);border-radius:12px;box-shadow:0 10px 30px rgba(28,34,32,.12);min-width:220px}
@@ -5318,6 +5320,10 @@ const isStaff = () => role()==="staff";
 const docLimited = () => isStaff() && !me().docs;
 const STAFF_HIDE = ["invoices","archive","customers","products","suppliers","data","profit","ozon","purchase","events","tasks"];
 const ADMIN_TABS = ["events","profit","ozon","purchase","tasks","contracts","ai"];
+/* вкладку «Озон» смотрит и Склад (Таня, 15.12.2026) — только смотреть; на сервере то же правило (OZ_VIEW_ в Code.gs ≥ 78) */
+const OZ_VIEW = ["Склад"];
+const ozViewer = () => { const u=curUser(), m=me(); return !!u && !m.admin && (!!m.oz || OZ_VIEW.includes(u)); };
+const ozCan = () => !!me().admin || ozViewer();
 if(pass() && !curUser()){ lsSet(UKEY,"Даниил"); lsSet(MKEY, JSON.stringify({name:"Даниил", admin:true})); }   /* вход, сохранённый до появления пользователей */
 /* журнал событий: очередь отправки (переживает перезагрузку и отсутствие связи) */
 let evq=[]; try{ evq=JSON.parse(lsGet(EKEY)||"[]")||[]; }catch(e){ evq=[]; }
@@ -5565,13 +5571,14 @@ function applyRole(){
   const u=curUser(), m=me(), logged=!!(u && pass()), adm=logged && !!m.admin && m.name===u;
   const chip=$("#fd-user"); chip.hidden=!logged; chip.classList.remove("armed"); chip.innerHTML = logged ? `<b>${esc(u[0])}</b>${esc(u)}` : "";
   const st=logged && isStaff();
-  document.querySelectorAll('#fd-app nav.tabs button[data-tab]').forEach(b=>{ const id=b.dataset.tab; b.hidden = ADMIN_TABS.includes(id) ? !adm : (st && STAFF_HIDE.includes(id)); });
+  document.querySelectorAll('#fd-app nav.tabs button[data-tab]').forEach(b=>{ const id=b.dataset.tab; b.hidden = id==="ozon" ? !(adm || (logged && ozViewer())) : ADMIN_TABS.includes(id) ? !adm : (st && STAFF_HIDE.includes(id)); });
   const curBtn=document.querySelector(`#fd-app nav.tabs button[data-tab="${curTab}"]`); if(curBtn && curBtn.hidden) showTab("doc");
   document.getElementById("fd-app").classList.toggle("staff", st);
   if(typeof tabCols==="function") tabCols();
   if(typeof renderMobileNav==="function") renderMobileNav();
   document.querySelector('#fd-app nav.tabs').hidden = !!API_URL && !logged;
-  if(!adm && ADMIN_TABS.includes(curTab)) showTab("doc");
+  if(!adm && ADMIN_TABS.includes(curTab) && !(curTab==="ozon" && logged && ozViewer())) showTab("doc");
+  document.getElementById("fd-app").classList.toggle("ozro", logged && ozViewer());
 }
 $("#fd-enter").onclick=async()=>{
   const p=FD_PASS.value.trim(), u=whoSel;
