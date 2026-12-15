@@ -995,16 +995,16 @@ function ozMain(){ const R=ozRows(), pm=ozPm(), t=todayISO(), cur=pm===t.slice(0
   ${cur&&wait.length?sec("Ещё придут", "≈ "+fm(wait.reduce((s,x)=>s+x.W,0))+" ₽", wait, ""):""}
   ${sec("Пришли в "+OZ_MNP[m], got.length?fm(S.s)+" ₽":null, got, "В этом месяце пришедших выплат пока нет.")}
   <p class="ozprf">Озон платит раз в неделю — за продажи с понедельника по воскресенье, примерно через месяц. Нажмите на выплату: за какие товары эти деньги и как они делятся между вами и Таней.</p>`; }
-function ozDraw(){ const box=$("#oz"); if(!box||!OZ.d) return; if(OZU.v!=="own"&&OZU.v!=="sup"&&OZU.v!=="price"&&OZU.v!=="rf") OZU.v="pay"; const rfv=OZU.v==="rf", own=OZU.v==="own", sup=OZU.v==="sup", prc=OZU.v==="price", ae=document.activeElement, fq=ae&&ae.id==="oz-oq", fc=ae&&box.contains(ae)&&ae.dataset&&ae.dataset.ozc;
+function ozDraw(){ const box=$("#oz"); if(!box||!OZ.d) return; if(OZU.v!=="own"&&OZU.v!=="sup"&&OZU.v!=="price"&&OZU.v!=="rf"&&OZU.v!=="hist") OZU.v="pay"; const hv=OZU.v==="hist"; const rfv=OZU.v==="rf", own=OZU.v==="own", sup=OZU.v==="sup", prc=OZU.v==="price", ae=document.activeElement, fq=ae&&ae.id==="oz-oq", fc=ae&&box.contains(ae)&&ae.dataset&&ae.dataset.ozc;
   const S=ozStores(), keys=OZ.keys||[], hasKey=keys.length>0, any=Object.values(OZ.d.days).some(x=>Object.keys(x).length);
   const st=OZ.busy?`<span class="spin"></span> ${esc(OZ.busy)}`:OZ.err?`<span class="ozerr">Не получилось загрузить из Озона: ${esc(OZ.err)}</span>`:"";
   box.innerHTML=`<div class="ozhead"><div><h2>Озон <small>выплаты на р/с · ${ozViewer()?"общее с Даниилом":"видно вам и Тане (Склад)"}</small></h2><small class="muted">Сколько Озон перечислил на счёт, за какие товары и сколько из этого ваше, а сколько Танино.</small>
     ${hasKey?`<small class="ozautol"><i aria-hidden="true"></i>Сам обновляется из Озона каждые 5 минут · <span id="oz-auto">${OZ.at?"обновлено в "+new Date(OZ.at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}):""}</span></small>`:OZ.keys==null?`<small class="ozautol off">${OZ.kerr?"Не удалось проверить ключ Озона ("+esc(OZ.kerr)+") — попробую ещё раз через минуту":"Проверяю ключ Озона…"}</small>`:`<small class="ozautol off">Подключите Озон API — тогда данные будут приходить сами.${OZ.kerr?" Ошибка: "+esc(OZ.kerr):""}</small>`}</div>
     <div class="ozacts">${hasKey?`<button type="button" class="btn sm" data-oz="sync"${OZ.busy?" disabled":""}>Обновить</button>`:""}<details class="ozmore"><summary class="btn sm ghost" aria-label="Ещё">⋯</summary><div><label class="btn sm ghost">Загрузить отчёт Excel<input type="file" id="oz-file" accept=".xlsx,.xls" hidden></label><button type="button" class="btn sm ghost" data-oz="keys">${hasKey?"Подключение Озона":"Подключить Озон API"}</button></div></details></div></div>
   ${S.length>1?`<div class="pfchips ozseg ozst">${ozChips([["all","Все магазины"]].concat(S.map(s=>[s.id,s.n])), OZU.st, "ozst")}</div>`:""}
-  <div class="pfchips ozseg ozv2">${ozChips([["pay","Выплаты на р/с"],["rf","realFBS · заработок"],["price","Цены и остатки"],["own","Чьи товары"+(ozOwnN()?" · Тани "+ozOwnN():"")],["sup","Поставки"]], OZU.v, "ozv2")}</div>
+  <div class="pfchips ozseg ozv2">${ozChips([["pay","Выплаты на р/с"],["rf","realFBS · заработок"],["price","Цены и остатки"],["own","Чьи товары"+(ozOwnN()?" · Тани "+ozOwnN():"")],["sup","Поставки"],["hist","История"]], OZU.v, "ozv2")}</div>
   <div class="ozst-line" id="oz-st">${st}</div>
-  ${rfv?ozRfPage():prc?ozwPage(hasKey):sup?ozSupPage(hasKey):own?ozOwnPage():any?ozMain():ozHello(hasKey)}`;
+  ${hv?ozHistPage():rfv?ozRfPage():prc?ozwPage(hasKey):sup?ozSupPage(hasKey):own?ozOwnPage():any?ozMain():ozHello(hasKey)}`;
   if(own){ ozOqApply(); if(fq){ const q=$("#oz-oq"); if(q){ q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
     if(fc){ const i=[...box.querySelectorAll("input[data-ozc]")].find(x=>x.dataset.ozc===fc); if(i){ i.focus(); try{ i.select(); }catch(e){} } } }
   if(sup) ozSupAuto();
@@ -1014,6 +1014,7 @@ function ozPfMark(k, s, d, quiet){ ozPrefSet("ozPf", k, r2(s)); ozPrefSet("ozPfD
   const per=ozPers(ozPayN()+12).find(p=>p.k===k); if(!quiet) logEv("Прибыль", "Озон: пришла выплата за "+(per?ozPerName(per):k)+" — "+fm(s)+" ₽ ("+fd(d)+")"); }
 function ozMainClick(t){
   if(OZU.v==="rf" && ozRfClick(t)) return true;
+  if(OZU.v==="hist" && ozHistClick(t)) return true;
   if(t.closest("[data-oztpo]")){ ozTPOpen(); return true; }
   const v2=t.closest("[data-ozv2]"); if(v2){ OZU.v=v2.dataset.ozv2; ozUiSave(); ozDraw(); if(OZU.v==="pay") ozSync(false); return true; }
   if(ozSupClick(t)) return true;
@@ -1312,3 +1313,56 @@ function ozRfClick(t){ const l=t.closest("[data-ozrf]"); if(l){ ozRfLoad(true); 
   return false; }
 document.addEventListener("change", e=>{ const i=e.target; if(!i.matches||!i.matches("input[data-ozrfx]")) return; ozPrefSet("ozRfx", i.dataset.ozrfx, i.checked?null:1); setTimeout(ozRfPaint, 0); });
 window.__ozRf={rows:ozRfRows, calc:ozRfCalc, load:ozRfLoad};
+
+/* ===== «История» Озона (15.12.2026, просьба Даниила): кто что поменял — пользователи и помощник; у действий помощника — «Отменить» (Code.gs ≥ 81) ===== */
+const OZH={items:null, at:0, busy:false, err:"", who:"all", kind:"all", q:"", n:100, conf:""};
+const OZH_K=[["all","Всё"],["price","Цены"],["act","Акции"],["cost","Себестоимость и чей товар"],["ad","Реклама"],["other","Другое"]];
+function ozHistKind(x){ const t=x.text||"", k=x.kind||"";
+  if(k==="price"||k==="down"||k==="min") return "price"; if(k==="on"||k==="off") return "act"; if(k==="adoff") return "ad";
+  if(k==="price"||k==="down"||k==="min"||/цен[уаы]|Защита от минуса|минимальн/i.test(t)) return "price";
+  if(k==="on"||k==="off"||/акци/i.test(t)) return "act";
+  if(k==="adoff"||/реклам/i.test(t)) return "ad";
+  if(/Себестоимость|товар Тани|ваш товар|продаётся:|Отдал Тане|Как считать Тане|Общие расходы магазина/i.test(t)) return "cost";
+  return "other"; }
+const ozHistWho=w=>w==="Озон-помощник"?"Помощник":w==="Склад"?"Таня (Склад)":w;
+async function ozHistLoad(force){ if(OZH.busy) return; if(!force&&OZH.items&&Date.now()-OZH.at<60e3) return;
+  if((D.srvVer||0)&&(D.srvVer||0)<81){ OZH.err="Нужен новый скрипт таблицы (Code.gs 81) — «Как обновить» в жёлтой плашке сверху"; ozHistPaint(); return; }
+  OZH.busy=true; ozHistPaint();
+  try{ const j=await api({action:"ozon", op:"hist"}); if(!j||j.ok===false) throw new Error(j&&j.error||"нет ответа"); OZH.items=j.items||[]; OZH.run=j.run||null; OZH.at=Date.now(); OZH.err=""; }
+  catch(e){ OZH.err=/неизвестн|unknown/i.test(e.message)?"Нужен новый скрипт таблицы (Code.gs 81)":e.message; }
+  OZH.busy=false; ozHistPaint(); }
+function ozHistRows(){ const q=OZH.q.trim().toLowerCase().replace(/ё/g,"е");
+  return (OZH.items||[]).filter(x=>(OZH.who==="all"||(OZH.who==="bot"?x.who==="Озон-помощник":x.who===OZH.who))&&(OZH.kind==="all"||ozHistKind(x)===OZH.kind)&&(!q||(x.text+" "+x.who).toLowerCase().replace(/ё/g,"е").indexOf(q)>=0)); }
+function ozHistDay(at){ const m=String(at).match(/(\d{2})\.(\d{2})\.(\d{4})/); if(!m) return ""; const iso=m[3]+"-"+m[2]+"-"+m[1], t=todayISO();
+  return (iso===t?"Сегодня · ":iso===ozAdd(t,-1)?"Вчера · ":"")+new Date(iso+"T12:00:00").toLocaleDateString("ru-RU",{weekday:"long", day:"numeric", month:"long"}); }
+function ozHistHtml(){
+  if(OZH.err&&!OZH.items) return `<div class="ozw-empty"><span class="ozerr">${esc(OZH.err)}</span> <button type="button" class="btn sm" data-ozh="re">Ещё раз</button></div>`;
+  if(!OZH.items) return `<div class="ozw-empty"><span class="spin"></span> Загружаю историю…</div>`;
+  const all=OZH.items, who=[...new Set(all.map(x=>x.who))].filter(w=>w!=="Озон-помощник"), L=ozHistRows(), V=L.slice(0,OZH.n);
+  let day="", rows="";
+  V.forEach(x=>{ const d=ozHistDay(x.at); if(d!==day){ day=d; rows+=`<div class="ozh-day">${esc(d)}</div>`; }
+    const bot=x.who==="Озон-помощник", k=ozHistKind(x), tm=(String(x.at).match(/\d{2}:\d{2}/)||[""])[0];
+    rows+=`<div class="ozh-r${bot?" bot":""}${x.undone?" und":""}"><span class="ozh-t">${esc(tm)}</span><span class="ozh-av" style="--h:${bot?210:evHue(x.who)}">${bot?"П":esc((x.who||"?").slice(0,1))}</span>
+      <div class="ozh-b"><b>${esc(ozHistWho(x.who))}</b> <em class="ozh-k k-${k}">${esc((OZH_K.find(z=>z[0]===k)||["",""])[1].split(" ")[0])}</em><div class="ozh-tx">${esc(x.text)}</div>
+      ${x.undone?`<small class="ozh-u">отменено${x.undone.by?" · "+esc(x.undone.by):""}</small>`:x.can?`<button type="button" class="btn sm ghost ozh-x${OZH.conf===x.lid?" warn":""}" data-ozhu="${esc(x.lid)}">${OZH.conf===x.lid?"Точно отменить?":"Отменить"}</button>`:""}</div></div>`; });
+  const wc=[["all","Все"],["bot","Помощник"]].concat(who.map(w=>[w, ozHistWho(w)]));
+  return `<div class="ozh-top"><div><b>История Озона</b><small>Кто что менял: цены, акции, себестоимость, чей товар — и что сделал помощник. Действия помощника можно отменить 7 дней.</small></div><button type="button" class="btn sm ghost" data-ozh="re"${OZH.busy?" disabled":""}>${OZH.busy?`<span class="spin"></span> Обновляю`:"Обновить"}</button></div>
+    <div class="ozh-flt"><div class="pfchips ozseg">${ozChips(wc, OZH.who, "ozhw")}</div><div class="pfchips ozseg">${ozChips(OZH_K, OZH.kind, "ozhk")}</div><input type="search" id="ozh-q" placeholder="Найти товар, артикул или слово" value="${esc(OZH.q)}" autocomplete="off"></div>
+    <small class="muted ozh-meta">${L.length} ${plural(L.length,["запись","записи","записей"])}${OZH.err?` · <span class="ozerr">${esc(OZH.err)}</span>`:""}</small>
+    <div class="ozh-list">${rows||`<div class="ozw-empty">Ничего не нашлось.</div>`}</div>
+    ${L.length>V.length?`<button type="button" class="btn sm ghost ozh-more" data-ozh="more">Показать ещё ${Math.min(100,L.length-V.length)}</button>`:""}`; }
+function ozHistPage(){ if(!OZH.items&&!OZH.busy) setTimeout(()=>ozHistLoad(true),0); else setTimeout(()=>ozHistLoad(false),0); return `<div id="ozh">${ozHistHtml()}</div>`; }
+function ozHistPaint(){ const el=$("#ozh"); if(!el) return; const ae=document.activeElement, fq=ae&&ae.id==="ozh-q"; el.innerHTML=ozHistHtml();
+  if(fq){ const q=$("#ozh-q"); if(q){ q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+}
+document.addEventListener("input", e=>{ if(e.target&&e.target.id==="ozh-q"){ OZH.q=e.target.value; OZH.n=100; ozHistPaint(); } });
+function ozHistClick(t){
+  const b=t.closest("[data-ozh]"); if(b){ const k=b.dataset.ozh; if(k==="re") ozHistLoad(true); if(k==="more"){ OZH.n+=100; ozHistPaint(); } return true; }
+  const w=t.closest("[data-ozhw]"); if(w){ OZH.who=w.dataset.ozhw; OZH.n=100; ozHistPaint(); return true; }
+  const k=t.closest("[data-ozhk]"); if(k){ OZH.kind=k.dataset.ozhk; OZH.n=100; ozHistPaint(); return true; }
+  const u=t.closest("[data-ozhu]"); if(u){ const lid=u.dataset.ozhu; if(OZH.conf!==lid){ OZH.conf=lid; ozHistPaint(); setTimeout(()=>{ if(OZH.conf===lid){ OZH.conf=""; ozHistPaint(); } }, 5000); return true; }
+    OZH.conf=""; u.disabled=true; u.innerHTML=`<span class="spin"></span> Отменяю`;
+    ozAgApi("agUndo",{lid}).then(j=>{ const m=(j.made||[])[0]; toast(m&&m.ok?"ok":"err", m&&m.ok?"Отменено":"Не получилось отменить", m&&!m.ok?m.err:""); return ozHistLoad(true); }).catch(e=>{ toast("err","Не получилось отменить", e.message); ozHistPaint(); });
+    return true; }
+  return false; }
+window.__ozh={OZH, load:()=>ozHistLoad(true), kind:ozHistKind};
