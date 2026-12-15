@@ -1457,6 +1457,8 @@ function oz2Tick(force) {
   sh.getRange('E1:H1').setValues([['Обновлено:', new Date(), errs.length ? 'Ошибки: ' + errs.join('; ').slice(0, 450) : '', '']]);
   sh.getRange('F1').setNumberFormat('dd.MM.yyyy HH:mm'); sh.getRange('E4:F').setNumberFormat('dd.MM.yyyy');
   msg.push('товаров ' + rows2.length); return 'Озон2: ' + msg.join(', ') + (errs.length ? '; ошибки: ' + errs.join('; ') : ''); }
+/* обновить «Озон2 · данные» сразу, со всеми поставками — можно запустить вручную в Apps Script */
+function oz2Now() { const m = oz2Tick(true); try { Logger.log(m); } catch (e) {} return m; }
 /* выплаты Озона по неделям и доля Тани — присылает сайт (rows: [с, по, плановая дата, начислено, пришло, дата прихода, Тане, отдано Тане, когда отдано]) */
 function oz2Pay_(p) { let R = p.rows; if (typeof R === 'string') { try { R = JSON.parse(R); } catch (e) { return { ok: false, error: 'данные не прочитались' }; } }
   if (!Array.isArray(R)) return { ok: false, error: 'нет данных' };
