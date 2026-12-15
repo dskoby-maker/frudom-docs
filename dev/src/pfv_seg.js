@@ -93,6 +93,10 @@ function pvInit(){
   $("#pv-cus").addEventListener("change", e=>{ if(e.target.id==="pv-ms"){ PV().ms=e.target.value; PVMG.n=50; saveLocal(); pvCusDraw(true); } });
   $("#pv-cus").addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.matches && e.target.matches(".pvmr")){ e.preventDefault(); e.target.click(); } }); $("#pv-cus").addEventListener("input", e=>{ if(e.target.id==="pv-q"){ PV().q=e.target.value; pvCusDraw(true); } });
   $("#pv-fin").addEventListener("click", pvFinClick);
+  $("#pv-fin").addEventListener("keydown", e=>pvdKey(e)); $("#pv-fin").addEventListener("focusout", e=>pvdBlur(e));
+  $("#pv-fin").addEventListener("change", e=>{ if(e.target.matches("select[data-pvdti]")) pvdEdSave(e.target); });
+  $("#pv-fin").addEventListener("pointermove", e=>{ if(e.target.closest(".pvdsvgw")) pvdTipMove(e); }); $("#pv-fin").addEventListener("pointerdown", e=>{ if(e.target.closest(".pvdsvgw")) pvdTipMove(e); });
+  $("#pv-fin").addEventListener("pointerout", e=>{ if(e.target.closest(".pvdsvgw") && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".pvdsvgw"))) pvdTipOut(e); });
   $("#pv-fin").addEventListener("input", e=>{ if(e.target.id!=="pv-fsq") return; PVFS.q=e.target.value; PVFS.m=""; PVFS.c=""; clearTimeout(PVFS.t); PVFS.t=setTimeout(pvFsDraw, 120); });
   $("#pv-fin").addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.matches && e.target.matches(".pvfr[data-pvflow]")){ e.preventDefault(); pvFlowCard(e.target.dataset.pvflow); return; } });
   $("#pv-fin").addEventListener("keydown", e=>{ if(e.target.id==="pv-fsq" && e.key==="Escape" && PVFS.q){ e.preventDefault(); e.stopPropagation(); PVFS={q:"", sc:"all", m:"", c:""}; e.target.value=""; pvFsDraw(); } });
@@ -598,35 +602,43 @@ function pvFinDraw(){
   const seg=`<div class="fdseg pvfv" role="group" aria-label="Вид"><i style="--x:${cal?"100%":"0%"}"></i><button type="button" data-pvv="list" class="${cal?"":"on"}" aria-pressed="${!cal}">Список</button><button type="button" data-pvv="cal" class="${cal?"on":""}" aria-pressed="${cal}">Календарь</button></div>`;
   const row=(lbl, v, sub, cls, w, fk)=>`<div class="pvfr ${cls||""}${fk?" go":""}"${fk?` data-pvflow="${fk}" role="button" tabindex="0" title="Подробнее: ${esc(lbl)}"`:""}><span class="pvfl">${lbl}${sub?`<small>${sub}</small>`:""}</span><b>${pvMoney(v,true)}${fk?`<i class="pvfgo" aria-hidden="true">›</i>`:""}</b><i class="pvfb"><i style="--w:${w}%"></i></i></div>`;
   const mx=Math.max(1, Math.abs(T.dp), T.I, T.E, T.P, Math.abs(T.B));
+  /* дашборд (15.12.2026, pfd_seg.js): три прибыли, график, «Требует внимания», бюджет, деньги на 30 дней, день рядом с календарём, таблица */
+  const PR=pvdPrev(d1, d2, mon), WW=W || (PR ? pvFinTot(PR[0], PR[1]) : null), P=pvdProfit(T), WP=WW ? pvdProfit(WW) : null, C=pvdCash();
+  f.fo=f.fo||{}; if(f.fo.calc===undefined) f.fo.calc=true; f.lt=f.lt==="tbl"?"tbl":"feed";
+  const ltSeg=`<div class="fdseg pvdlts" role="group" aria-label="Вид записей"><i style="--x:${f.lt==="tbl"?"100%":"0%"}"></i><button type="button" data-pvdlt="feed" class="${f.lt!=="tbl"?"on":""}" aria-pressed="${f.lt!=="tbl"}">${pvIco("list")}Лента</button><button type="button" data-pvdlt="tbl" class="${f.lt==="tbl"?"on":""}" aria-pressed="${f.lt==="tbl"}">${pvIco("table")}Таблица</button></div>`;
   box.innerHTML = `<div class="pvhead"><div><h2>Расходы и доходы</h2><small class="muted">Всё, что не закупка товара, и отдельно — личные траты</small></div>${rpgBar("pvfin")}</div>
-    <div class="pvacts"><button type="button" class="pvadd exp" data-pva="exp"><span>−</span>Расход</button><button type="button" class="pvadd inc" data-pva="inc"><span>+</span>Доход</button><button type="button" class="pvadd per" data-pva="per"><span>${pvIco("user")}</span>Личное</button><span style="flex:1"></span>${seg}<button type="button" class="btn ghost sm" data-pva="hist" title="Когда и что добавляли — все записи по порядку">${pvIco("clock")}История</button><button type="button" class="btn ghost sm" data-pva="xls" title="Скачать записи месяца в Excel">${pvIco("doc")}Excel</button><button type="button" class="btn ghost sm" data-pva="cats">${pvIco("gear")}Категории</button></div>
+    <div class="pvacts"><button type="button" class="pvadd exp" data-pva="exp"><span>−</span>Расход</button><button type="button" class="pvadd inc" data-pva="inc"><span>+</span>Доход</button><button type="button" class="pvadd per" data-pva="per"><span>${pvIco("user")}</span>Личное</button><button type="button" class="pvadd ai" data-pvdai title="Claude разберёт реальные цифры периода: проблемы, аномалии и что сделать. Данные не меняет.">${pvIco("spark")}ИИ-анализ</button><span style="flex:1"></span>${seg}<button type="button" class="btn ghost sm" data-pva="hist" title="Когда и что добавляли — все записи по порядку">${pvIco("clock")}История</button><button type="button" class="btn ghost sm" data-pva="xls" title="Скачать записи месяца в Excel">${pvIco("doc")}Excel</button><button type="button" class="btn ghost sm" data-pva="cats">${pvIco("gear")}Категории</button></div>
     <div class="pvfsb"><label class="pvsearch pvfsq">${pvIco("search")}<input id="pv-fsq" type="search" placeholder="Найти: бензин, такси, аренда, категория…" value="${esc(PVFS.q)}" autocomplete="off" aria-label="Поиск по расходам и доходам"><button type="button" class="pvfsx" data-pvfs="clear" aria-label="Очистить поиск"${PVFS.q?"":" hidden"}>×</button></label></div>
     <div id="pv-fsr"></div>
     <div id="pv-fmain">
     ${D.poSrv?"":`<p class="note">Пока скрипт таблицы старый, записи хранятся только на этом устройстве. <button type="button" class="btn sm" id="srvOldHow">Как обновить</button></p>`}
     ${pvCatOk()?"":`<p class="note">Категории начнут сохраняться после обновления скрипта таблицы (Code.gs, версия 15). <button type="button" class="btn sm" id="srvOldHow">Как обновить</button></p>`}
-    ${cal ? pvFinCal(all.filter(x=>!f.fk || pvKind(x)===f.fk), mon, !f.fk || f.fk==="inc" ? T.DL : []) : (f.fv==="cal" ? `<p class="muted bncalno">Календарь — по месяцам: выберите в «Периоде» один месяц.</p>` : "")}
-    <div class="pvsum2">
+    ${pvdKpi(T, P, WW, WP)}
+    <div class="pvdg2 top">${pvdChart(d1, d2, mon)}${pvdAttn(T, P, C)}</div>
+    ${cal ? `<div class="pvdcw">${pvFinCal(all.filter(x=>!f.fk || pvKind(x)===f.fk), mon, !f.fk || f.fk==="inc" ? T.DL : [])}${pvdDayPanel(T)}</div>` : (f.fv==="cal" ? `<p class="muted bncalno">Календарь — по месяцам: выберите в «Периоде» один месяц.</p>` : "")}
+    <div class="pvdg2">${pvdBudget(mon)}${pvdCashHtml(C)}</div>
+    ${pvFold("calc", "Как посчитано", `бизнес заработал <b class="${T.B<0?"neg":"pos"}">${pvMoney(T.B,true)}</b> · остаётся вам <b class="${T.R<0?"neg":""}">${pvMoney(T.R,true)}</b>`, "", "", [], `<div class="pvsum2">
       <div class="pvflow">
         ${row("Прибыль с накладных", T.dp, T.docs+" "+plural(T.docs,["накладная","накладные","накладных"])+" · после закупки и налога"+(T.miss?` · <button type="button" class="pvmiss" data-pvmiss title="Открыть эти накладные во вкладке «Закупка» и заполнить">без закупки: ${T.miss} ›</button>`:"")+(T.docs?`<span class="pvpd"><span class="paid"><i></i>оплачено ${fm(T.dpPaid)}</span><span class="due"><i></i>ждём оплату ${fm(T.dpDue)}</span></span>`:""), T.dp<0?"neg":"pos", Math.abs(T.dp)/mx*100, "doc")}
         ${row("Прочие доходы", T.I, "", "pos", T.I/mx*100, "inc")}
         ${row("Расходы", -T.E, "", "neg", T.E/mx*100, "exp")}
         <div class="pvfr tot"><span class="pvfl">Бизнес заработал${W?pvCmp(T.B,W.B,"up"):""}</span><b class="${T.B<0?"neg":""}">${pvMoney(T.B,true)}</b></div>
         ${row("Личные расходы", -T.P, "", "per", T.P/mx*100, "per")}
+        ${T.miss?`<p class="pvdcalcn">В «Бизнес заработал» у ${T.miss} ${plural(T.miss,["накладной","накладных","накладных"])} без закупки не вписанные цены считаются как 0 — поэтому здесь больше, чем «Ожидаемая» и «Предварительная» вверху.</p>`:""}
       </div>
       <div class="pvres ${T.R<0?"neg":""}"><small>Остаётся вам</small><b>${pvMoney(T.R,true)} <em>₽</em></b><span>бизнес заработал ${fm(T.B)} − личные ${fm(T.P)}</span>${W?pvCmp(T.R,W.R,"up"):""}
         ${nd?`<div class="pvavg"><div><small>В среднем за день</small></div><div><span>бизнес</span><b class="${T.B<0?"neg":""}">${pvMoney(r2(T.B/nd),true)}</b></div><div><span>личные</span><b class="per">${fm(r2(T.P/nd))}</b></div>${W&&W.P>0?`<div><span>личные в прошлом месяце</span><b>${fm(W.P)}</b></div>`:""}</div>`:""}
         <div class="pvlim ${lim&&T.P>lim?"over":""}">${lim?`<div class="pvlimt"><span>Личные: <b>${fm(T.P)}</b> из ${fm(lim)} ₽</span><button type="button" class="pvlink" data-pva="lim">изменить</button></div><i class="pvlimb"><i style="--w:${limP}%"></i></i><small>${T.P>lim?"лимит превышен на "+fm(r2(T.P-lim))+" ₽":"можно ещё "+fm(r2(lim-T.P))+" ₽"}</small>`:`<button type="button" class="pvlink" data-pva="lim">+ Задать лимит личных трат на месяц</button>`}</div></div>
-    </div>
+    </div>`)}
     ${pvFold("cats", "По категориям", `<span class="neg">расходы ${fm(r2(T.E))}</span> · <span class="pos">доходы ${fm(r2(T.I))}</span> · <span class="per">личные ${fm(r2(T.P))}</span>`, "cs", f.cs, PVCS,
       `<div class="pvcats three"><div><h3>Расходы по категориям</h3>${bars(by(all.filter(x=>pvKind(x)==="exp")),T.E,"exp")}</div><div><h3>Доходы по категориям</h3>${bars(by(all.filter(x=>pvKind(x)==="inc")),T.I,"inc")}</div><div><h3>Личные — на что</h3>${bars(byNote(all.filter(x=>pvKind(x)==="per")),T.P,"per")}</div></div>`)}
     ${pvFold("list", "Записи", `${L.length+DLs.length} ${plural(L.length+DLs.length,["запись","записи","записей"])}`, "ls", f.ls, PVLS, `
-    <div class="pfchips pvfk">${[["","Все",all.filter(x=>!cal || !f.fday || x.date===f.fday).length+nDocs],["exp","Расходы",cnt("exp")],["inc","Доходы",cnt("inc")],["per","Личные",cnt("per")]].map(([k,l,n])=>`<button type="button" data-pvfk="${k}" class="${f.fk===k?"on":""} k-${k||"all"}" aria-pressed="${f.fk===k}">${l}<i>${n}</i></button>`).join("")}</div>
+    <div class="pvdlbar"><div class="pfchips pvfk">${[["","Все",all.filter(x=>!cal || !f.fday || x.date===f.fday).length+nDocs],["exp","Расходы",cnt("exp")],["inc","Доходы",cnt("inc")],["per","Личные",cnt("per")]].map(([k,l,n])=>`<button type="button" data-pvfk="${k}" class="${f.fk===k?"on":""} k-${k||"all"}" aria-pressed="${f.fk===k}">${l}<i>${n}</i></button>`).join("")}</div>${ltSeg}</div>
     ${fc?`<div class="pvfilt">Показано: ${pvBubble(fc)} <b>${esc(fc.n)}</b><button type="button" class="btn ghost sm" data-pvf="">Показать всё ×</button></div>`:""}
-    <div class="pvlist">${days.size && (f.ls==="s"||f.ls==="u") ? (()=>{ const R=[...L.map(x=>({x, v:Math.abs(+x.sum||0)})), ...DLs.map(x=>({d:x, v:Math.abs(x.p)}))].sort((a,b)=>f.ls==="u"?a.v-b.v:b.v-a.v);
+    ${f.lt==="tbl" ? pvdTable(L, DLs) : `<div class="pvlist">${days.size && (f.ls==="s"||f.ls==="u") ? (()=>{ const R=[...L.map(x=>({x, v:Math.abs(+x.sum||0)})), ...DLs.map(x=>({d:x, v:Math.abs(x.p)}))].sort((a,b)=>f.ls==="u"?a.v-b.v:b.v-a.v);
         return `<div class="pvday">${R.map(r=>r.d?pvDocRow(r.d):pvItRow(r.x, true)).join("")}</div>`; })() : days.size ? (f.ls==="o"?dayKeys.reverse():dayKeys).map((d,di)=>{ const xs=days.get(d), ds=dd.get(d)||[], t=r2(xs.reduce((a,x)=>a+(pvKind(x)==="inc"?1:-1)*(+x.sum||0),0)+ds.reduce((a,x)=>a+x.p,0));
       return `<div class="pvday" style="--d:${Math.min(di,10)*35}ms"><div class="pvdh"><b>${pvDay(d)}</b><span class="${t<0?"neg":ds.some(x=>x.st!=="paid")?"due":"pos"}">${pvMoney(t,true)} ₽</span></div>${ds.map(pvDocRow).join("")}${xs.map(x=>pvItRow(x)).join("")}</div>`; }).join("")
-      : `<div class="pvempty">${pvIco("receipt","big")}<b>${all.length?"Здесь записей нет":"За этот месяц записей нет"}</b><small>${all.length?"Выберите другой фильтр или день.":"Нажмите «− Расход», «+ Доход» или «Личное», чтобы добавить."}</small></div>`}</div>`)}</div>`;
+      : `<div class="pvempty">${pvIco("receipt","big")}<b>${all.length?"Здесь записей нет":"За этот месяц записей нет"}</b><small>${all.length?"Выберите другой фильтр или день.":"Нажмите «− Расход», «+ Доход» или «Личное», чтобы добавить."}</small></div>`}</div>`}`)}</div>`;
   pvFsDraw();
 }
 /* ---------- поиск по расходам и доходам: «бензин» — когда и сколько. Ищет в «на что», категории, виде (расход/доход/личное), сумме и авторе.
@@ -714,6 +726,7 @@ function pvLimOpen(){ const lim=+(getPrefs().perLim||0);
   d.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.id==="pvl-sum"){ e.preventDefault(); go(false); } });
   setTimeout(()=>{ const s=$("#pvl-sum"); if(s){ s.focus(); s.select(); } }, 60); }
 function pvFinClick(e){
+  if(typeof pvdClick==="function" && pvdClick(e)) return;
   const fs=e.target.closest("[data-pvfs]"); if(fs){ const a=fs.dataset.pvfs;
     if(a==="clear"){ PVFS={q:"", sc:"all", m:"", c:""}; const i=$("#pv-fsq"); if(i){ i.value=""; i.focus(); } pvFsDraw(); return; }
     if(a==="xls"){ pvFsXls(); return; } if(a==="reset"){ PVFS.m=""; PVFS.c=""; pvFsDraw(); return; }
