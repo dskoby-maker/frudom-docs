@@ -1230,7 +1230,7 @@ function ozsCard(o){ const R=ozsRows(o), st=o.state, open=!!OZS.open[o.id], whs=
     <div class="ozsv-m">${cell("Привезти на склад", slot, "")}${cell("Заявлено", R.d?R.d+" шт":"—", R.L.length?R.L.length+" "+plural(R.L.length,["товар","товара","товаров"]):"")}
       ${cell("Принято по факту", R.f==null?"—":R.f+" шт", R.f==null?(OZS_ACT.includes(st)?"акта пока нет":"после приёмки"):ozsDiff(R.d, R.f))}
       ${cell("Приёмка", actAt?ozsDt(actAt):st==="COMPLETED"&&o.stAt?ozsDt(o.stAt):"—", actAt?(o.sup.every(s=>!s.act||s.actOk)?"акт согласован":"акт ждёт согласования"):"")}</div>
-    ${open?`<div class="ozsv-d">${R.L.length?`<div class="ozsq"><div class="ozsq-h"><span>Товар</span><span>Заявлено</span><span>Принято</span><span>Разница</span></div>
+    ${open?`<div class="ozsv-d">${o.sup.length===1&&!OZS_END.includes(st)?`<div class="ozsv-bx"><button type="button" class="btn sm pri" data-ozbx="${esc(o.id)}">Коробки и этикетки ›</button><small>раскладка по коробкам, сверка с заявкой, срок годности, этикетки с названием товара</small></div>`:""}${R.L.length?`<div class="ozsq"><div class="ozsq-h"><span>Товар</span><span>Заявлено</span><span>Принято</span><span>Разница</span></div>
       ${R.L.map(e=>{ const x=e.f==null?null:e.f-e.d, t=own[e.art]==="t"; return `<div class="ozsq-r${x?x<0?" neg":" pos":""}"><span><b>${esc(e.name||"SKU "+e.sku)}</b><small>${esc(e.art||"")}${t?` <em class="ozsq-t">Таня</em>`:""}</small></span><span>${e.d} шт</span><span>${e.f==null?"—":e.f+" шт"}</span><span>${x==null?"":x===0?"✓":(x>0?"+":"−")+Math.abs(x)}</span></div>`; }).join("")}</div>`:`<p class="ozprn">Состав поставки Озон пока не отдал.</p>`}
       ${defs.length?`<p class="ozsn neg">Брак: ${defs.map(d=>esc((R.L.find(e=>e.sku===d.sku)||{}).name||"SKU "+d.sku)+(d.why?" — "+esc(d.why):"")).join("; ")}</p>`:""}
       ${unid?`<p class="ozsn">Неопознанные излишки: ${unid} шт</p>`:""}
@@ -1255,6 +1255,7 @@ function ozSupHtml(hasKey){
   :OZS.busy?"":`<div class="pvempty"><b>${all.length?"За "+esc(ozsPerLab())+" поставок нет":"Поставок пока нет"}</b><span>${all.length?"Выберите другой период — всего заявок: "+all.length+".":OZS.at?"Озон не вернул ни одной заявки на поставку.":"Нажмите «Обновить»."}</span></div>`}`; }
 function ozSupPage(hasKey){ return `<div id="ozsup">${ozSupHtml(hasKey)}</div>`; }
 function ozSupClick(t){
+  const bx=t.closest("[data-ozbx]"); if(bx){ ozbOpen(bx.dataset.ozbx); return true; }
   if(t.closest("[data-ozsupr]")){ OZS.err=""; ozSupLoad(); return true; }
   const k=t.closest("[data-ozsupk]"); if(k){ const v=k.dataset.ozsupk; OZS.p=v==="m"?{k:"m", m:todayISO().slice(0,7)}:v==="c"?{k:"c", a:(ozsRng()||[])[0]||"", b:(ozsRng()||[])[1]||""}:{k:v}; if(OZS.p.k==="c"&&OZS.p.a.startsWith("0000")) OZS.p.a=""; if(OZS.p.k==="c"&&OZS.p.b.startsWith("9999")) OZS.p.b=""; ozSupPaint(); ozSupMore(); return true; }
   const mm=t.closest("[data-ozsupm]"); if(mm){ const [y,m]=OZS.p.m.split("-").map(Number); OZS.p={k:"m", m:new Date(Date.UTC(y,m-1+(+mm.dataset.ozsupm),1)).toISOString().slice(0,7)}; ozSupPaint(); ozSupMore(); return true; }
