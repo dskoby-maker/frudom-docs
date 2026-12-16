@@ -160,7 +160,7 @@ function mlViewBody(){ if(ML.comp) return mlCompHtml(); const V=ML.view, mob=mlM
   return `<div class="mlvh">${mob?"":`<button type="button" class="btn ghost sm mlback" data-ml="back">‹ Письма</button>`}
       <h3>${esc(r.subject||"(без темы)")}</h3>
       <div class="mlmeta"><span class="mlav${mlAvOrg(r)?" org":""}" data-av="${esc(mlAvAddr(r))}" style="--c:${mlCol(r.acc)};${mlAvSt(r)}">${esc(mlAvTxt(r))}</span>
-        <span><b>${esc(r.dir==="sent"?"Вы":(r.fromName||r.from))}</b> ${r.dir==="sent"?"":`<small>&lt;${esc(r.from)}&gt;</small>`}<br><small>кому: ${esc(r.to||r.box)}${r.cc?" · копия: "+esc(r.cc):""}</small></span>
+        <span><b>${esc(r.dir==="sent"?"Вы":(r.fromName||r.from))}</b> ${r.dir==="sent"?"":`<small>&lt;${esc(r.from)}&gt;</small>${mlToBtn(r.from)}`}<br><small>кому: ${mlAddrs(r.to||r.box)}${r.cc?" · копия: "+mlAddrs(r.cc):""}</small></span>
         <span class="mlwhen"><small>${esc(mlFull(r.date))}</small><small class="mlbx" style="--c:${mlCol(r.acc)}">${esc(r.box)}</small></span></div>
       ${r.dir!=="sent"?mlTagLine(r):""}${mlSpam(r)?`<div class="mlspam">${ML_IC.spam}<span><b>Письмо в спаме.</b> ${(mlTag(mlAddr(r))||{}).kind==="spam"?"Все письма от "+esc(r.from)+" попадают сюда сами.":""}</span>${mlRO()?"":`<button type="button" class="btn ghost sm" data-ml="nospam">Не спам</button>`}</div>`:""}
       ${mlFld(r)?`<div class="mlminorbar mlinfld">${ML_IC_FLD}<span>Письмо в папке «${esc(mlFldOf(mlFld(r)).name)}»</span>${mlRO()?"":`<button type="button" class="btn ghost sm" data-ml="fldout">Вернуть во входящие</button>`}</div>`:""}
@@ -300,14 +300,19 @@ async function mlAi(o, cid){ IMP={file:o.name, busy:1, msg:"читаю чере�
     logEv("Документ","Заявка из письма «"+o.name+"» прочитана ИИ");
     IMP={file:o.name}; IMP.r=impResolve(ftParse(src, cid||undefined)); impShow(); aiWarn();
   }catch(e){ IMP={file:o.name, err:e.message||String(e)}; drawImp(); toast("err","ИИ не прочитал заявку", IMP.err+"."); } }
+/* маленькая кнопка «написать на этот адрес» рядом с адресом в шапке письма (16.12.2026) */
+function mlToBtn(a){ a=String(a||"").trim(); const e=(a.match(/<([^>]+)>/)||[,a])[1].trim(); if(mlRO() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || ML.acc.some(x=>String(x.email).toLowerCase()===e.toLowerCase())) return "";
+  return `<button type="button" class="mlto" data-ml="to" data-to="${esc(e)}" title="Написать новое письмо на ${esc(e)}" aria-label="Написать на ${esc(e)}">${ML_IC.pen}</button>`; }
+function mlAddrs(s){ return String(s||"").split(/,(?![^<]*>)/).map(x=>x.trim()).filter(Boolean).map(x=>esc(x)+mlToBtn(x)).join(", "); }
 /* ---------- написать / ответить ---------- */
-function mlCompose(kind){ const r=ML.rows.find(x=>x.id===ML.sel), V=ML.view&&r&&ML.view.id===r.id?ML.view:null, mine=new Set(ML.acc.map(a=>a.email.toLowerCase()));
+function mlCompose(kind, pre){ const r=ML.rows.find(x=>x.id===ML.sel), V=ML.view&&r&&ML.view.id===r.id?ML.view:null, mine=new Set(ML.acc.map(a=>a.email.toLowerCase()));
   const acc=r ? r.acc : (ML.box || (ML.acc[0]||{}).id || ""), C={acc, to:"", cc:"", subject:"", text:"", files:[], reply:"", inReply:"", refs:"", kind};
   if(r && (kind==="reply"||kind==="replyall")){ C.reply=r.id; C.to=r.replyTo||r.from; C.subject=/^re:/i.test(r.subject||"")?r.subject:"Re: "+(r.subject||"");
     if(kind==="replyall"){ const all=(String(r.to||"")+","+String(r.cc||"")).split(",").map(s=>s.trim()).filter(s=>s && !mine.has((s.match(/<([^>]+)>/)||[,s])[1].toLowerCase())); C.cc=all.join(", "); }
     C.inReply=r.msgid||""; C.refs=((r.refs||"")+" "+(r.msgid||"")).trim();
     const q=mlTx((V&&V.text)||r.snippet||"").split("\n").slice(0,60).map(l=>"> "+l).join("\n");
     C.text="\n\n"+(mlAccOf(acc).name||"Фруктовый Дом")+"\n\n"+mlFull(r.date)+", "+(r.fromName||r.from)+" <"+r.from+"> написал(а):\n"+q; }
+  if(pre && pre.to) C.to=pre.to;
   if(r && kind==="fwd"){ C.subject="Fwd: "+(r.subject||""); C.text="\n\n---------- Пересланное письмо ----------\nОт: "+(r.fromName||"")+" <"+r.from+">\nДата: "+mlFull(r.date)+"\nТема: "+(r.subject||"")+"\nКому: "+(r.to||"")+"\n\n"+mlTx((V&&V.text)||r.snippet||""); C.fwdAtts=mlAtts(r).map((x,i)=>({i, n:x.n, s:x.s, on:true})); C.fwdFrom=r.id; }
   if(mlMob()) mlLayer("v"); ML.comp=C; mlDraw(); mlScrollView(); setTimeout(()=>{ const f=kind==="new"||kind==="fwd"?$("#mlc-to"):$("#mlc-text"); if(f){ f.focus(); if(f.id==="mlc-text") f.setSelectionRange(0,0); } }, 50); }
 /* после перерисовки — курсор туда же, где печатали */
@@ -421,6 +426,7 @@ document.addEventListener("click", e=>{ const root=e.target.closest&&e.target.cl
   if(!mlRO() && a==="fldpick" && r){ const b2=b.getBoundingClientRect(); mlFldMenu([r], b2.left, b2.bottom+4); return; }
   if(!mlRO() && a==="fldout" && r){ mlBulkUi([r], "fld:"); return; }
   if(a==="new"){ ML.sel=""; mlCompose("new"); return; }
+  if(a==="to"){ if(!mlRO()) mlCompose("new", {to:b.dataset.to}); return; }
   if(mlRO() && /^(new|reply|replyall|fwd|send|unread|notord|isord|set)$/.test(a)) return;
   if(a==="reply"||a==="replyall"||a==="fwd"){ mlCompose(a); return; }
   if(a==="cclose"){ if(mlMob() && !ML.sel){ mlLayerOff(); return; } ML.comp=null; mlDraw(); return; }
