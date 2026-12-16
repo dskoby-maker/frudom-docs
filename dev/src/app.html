@@ -4712,39 +4712,59 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
 #fd-app #oz .ozsd{font-weight:600}#fd-app #oz .ozsd.ok{color:var(--ok)}#fd-app #oz .ozsd.neg{color:var(--err)}#fd-app #oz .ozsd.pos{color:#A0700F}
 /* Озон → «Коробки и этикетки» (ozbx_seg.js, 16.12.2026) */
 #fd-app #oz .ozsv-bx{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px}#fd-app #oz .ozsv-bx small{font-size:12px;color:var(--muted)}
-#fd-app #ozb{display:grid;gap:12px;padding-bottom:6px}
-#fd-app #ozb .ozb-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:13px;color:var(--muted)}
-#fd-app #ozb .ozb-busy,#fd-app #ozb .ozb-ok{padding:9px 12px;border-radius:10px;font-size:13px;display:flex;gap:8px;align-items:center}
-#fd-app #ozb .ozb-busy{background:var(--field,#EFEAE7)}#fd-app #ozb .ozb-ok{background:var(--ok-soft,#E6F2EA);color:var(--ok)}
-#fd-app #ozb .ozb-s{border:1px solid var(--line,#E4DED9);border-radius:14px;padding:12px 14px;display:grid;gap:10px;background:var(--surface,#fff)}
-#fd-app #ozb .ozb-sh{display:flex;flex-direction:row;gap:10px;align-items:flex-start}#fd-app #ozb .ozb-sh b{display:block;font-size:14.5px}#fd-app #ozb .ozb-sh small{font-size:12px;color:var(--muted)}
-#fd-app #ozb .ozb-n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--field,#EFEAE7)}
-#fd-app #ozb .ozb-s.fin .ozb-n{background:var(--ok);color:#fff}
-#fd-app #ozb textarea{width:100%;font:inherit;font-size:13px;border-radius:10px;padding:8px 10px;resize:vertical;min-height:44px}
-#fd-app #ozb .ozb-pa{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:6px}
-#fd-app #ozb .ozb-hint{font-size:12px;color:var(--muted)}
-#fd-app #ozb .ozb-rh,#fd-app #ozb .ozb-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 70px 70px 64px 28px;gap:6px;align-items:center}
-#fd-app #ozb .ozb-rh{font-size:11.5px;color:var(--muted);font-weight:600;padding:0 2px 4px}
-#fd-app #ozb .ozb-r{padding:4px 0;border-top:1px solid var(--line,#E4DED9)}#fd-app #ozb .ozb-r.bad select{border-color:var(--err);color:var(--err)}
-#fd-app #ozb .ozb-r input,#fd-app #ozb .ozb-r select{width:100%;min-width:0;height:34px;font-size:13px;padding:4px 8px}
-#fd-app #ozb .ozb-tot{text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
-#fd-app #ozb .ozb-x{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--muted);font-size:18px}#fd-app #ozb .ozb-x:hover{background:var(--field,#EFEAE7)}
-#fd-app #ozb .ozb-sum{font-size:13px;padding-top:6px;color:var(--muted)}#fd-app #ozb .neg{color:var(--err)}
-#fd-app #ozb .ozsq-h,#fd-app #ozb .ozsq-r{display:grid;grid-template-columns:minmax(0,1fr) 84px 96px 80px;gap:8px;align-items:center;padding:7px 2px}
-#fd-app #ozb .ozsq-h{font-size:11.5px;color:var(--muted);font-weight:600}#fd-app #ozb .ozsq-h>span:not(:first-child),#fd-app #ozb .ozsq-r>span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
-#fd-app #ozb .ozsq-r{border-top:1px solid var(--line,#E4DED9);font-size:13.5px}#fd-app #ozb .ozsq-r>span:first-child{display:grid;gap:1px;min-width:0}#fd-app #ozb .ozsq-r small{font-size:11.5px;color:var(--muted)}
-#fd-app #ozb .ozsq-r>span:last-child{color:var(--ok)}#fd-app #ozb .ozsq-r.neg>span:last-child{color:var(--err);font-weight:650}
-#fd-app #ozb .ozb-act p,#fd-app #ozb .ozb-good{margin:0 0 6px;font-size:13px}#fd-app #ozb .ozb-good{color:var(--ok)}
-#fd-app #ozb .ozb-exp{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
-#fd-app #ozb .ozb-exp label{display:grid;gap:3px;font-size:12px;color:var(--muted)}#fd-app #ozb .ozb-exp label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fd-app #ozb .ozb-exp input{height:36px}
-#fd-app #ozb .ozb-cg{padding:10px 12px;border-radius:10px;background:var(--warn-soft);display:grid;gap:6px;font-size:13px}#fd-app #ozb .ozb-cg.ok{background:var(--ok-soft,#E6F2EA)}
-#fd-app #ozb .ozb-cgl{display:flex;flex-wrap:wrap;gap:4px 12px}#fd-app #ozb .ozb-cgl .ok{color:var(--ok)}#fd-app #ozb .ozb-cg small{font-size:12px;color:var(--muted)}
+#fd-app :is(#ozb,#ons){display:grid;gap:12px;padding-bottom:6px}
+#fd-app :is(#ozb,#ons) .ozb-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:13px;color:var(--muted)}
+#fd-app :is(#ozb,#ons) .ozb-busy,#fd-app :is(#ozb,#ons) .ozb-ok{padding:9px 12px;border-radius:10px;font-size:13px;display:flex;gap:8px;align-items:center}
+#fd-app :is(#ozb,#ons) .ozb-busy{background:var(--field,#EFEAE7)}#fd-app :is(#ozb,#ons) .ozb-ok{background:var(--ok-soft,#E6F2EA);color:var(--ok)}
+#fd-app :is(#ozb,#ons) .ozb-s{border:1px solid var(--line,#E4DED9);border-radius:14px;padding:12px 14px;display:grid;gap:10px;background:var(--surface,#fff)}
+#fd-app :is(#ozb,#ons) .ozb-sh{display:flex;flex-direction:row;gap:10px;align-items:flex-start}#fd-app :is(#ozb,#ons) .ozb-sh b{display:block;font-size:14.5px}#fd-app :is(#ozb,#ons) .ozb-sh small{font-size:12px;color:var(--muted)}
+#fd-app :is(#ozb,#ons) .ozb-n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--field,#EFEAE7)}
+#fd-app :is(#ozb,#ons) .ozb-s.fin .ozb-n{background:var(--ok);color:#fff}
+#fd-app :is(#ozb,#ons) textarea{width:100%;font:inherit;font-size:13px;border-radius:10px;padding:8px 10px;resize:vertical;min-height:44px}
+#fd-app :is(#ozb,#ons) .ozb-pa{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:6px}
+#fd-app :is(#ozb,#ons) .ozb-hint{font-size:12px;color:var(--muted)}
+#fd-app :is(#ozb,#ons) .ozb-rh,#fd-app :is(#ozb,#ons) .ozb-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 70px 70px 64px 28px;gap:6px;align-items:center}
+#fd-app :is(#ozb,#ons) .ozb-rh{font-size:11.5px;color:var(--muted);font-weight:600;padding:0 2px 4px}
+#fd-app :is(#ozb,#ons) .ozb-r{padding:4px 0;border-top:1px solid var(--line,#E4DED9)}#fd-app :is(#ozb,#ons) .ozb-r.bad select{border-color:var(--err);color:var(--err)}
+#fd-app :is(#ozb,#ons) .ozb-r input,#fd-app :is(#ozb,#ons) .ozb-r select{width:100%;min-width:0;height:34px;font-size:13px;padding:4px 8px}
+#fd-app :is(#ozb,#ons) .ozb-tot{text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+#fd-app :is(#ozb,#ons) .ozb-x{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:var(--muted);font-size:18px}#fd-app :is(#ozb,#ons) .ozb-x:hover{background:var(--field,#EFEAE7)}
+#fd-app :is(#ozb,#ons) .ozb-sum{font-size:13px;padding-top:6px;color:var(--muted)}#fd-app :is(#ozb,#ons) .neg{color:var(--err)}
+#fd-app :is(#ozb,#ons) .ozsq-h,#fd-app :is(#ozb,#ons) .ozsq-r{display:grid;grid-template-columns:minmax(0,1fr) 84px 96px 80px;gap:8px;align-items:center;padding:7px 2px}
+#fd-app :is(#ozb,#ons) .ozsq-h{font-size:11.5px;color:var(--muted);font-weight:600}#fd-app :is(#ozb,#ons) .ozsq-h>span:not(:first-child),#fd-app :is(#ozb,#ons) .ozsq-r>span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+#fd-app :is(#ozb,#ons) .ozsq-r{border-top:1px solid var(--line,#E4DED9);font-size:13.5px}#fd-app :is(#ozb,#ons) .ozsq-r>span:first-child{display:grid;gap:1px;min-width:0}#fd-app :is(#ozb,#ons) .ozsq-r small{font-size:11.5px;color:var(--muted)}
+#fd-app :is(#ozb,#ons) .ozsq-r>span:last-child{color:var(--ok)}#fd-app :is(#ozb,#ons) .ozsq-r.neg>span:last-child{color:var(--err);font-weight:650}
+#fd-app :is(#ozb,#ons) .ozb-act p,#fd-app :is(#ozb,#ons) .ozb-good{margin:0 0 6px;font-size:13px}#fd-app :is(#ozb,#ons) .ozb-good{color:var(--ok)}
+#fd-app :is(#ozb,#ons) .ozb-exp{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+#fd-app :is(#ozb,#ons) .ozb-exp label{display:grid;gap:3px;font-size:12px;color:var(--muted)}#fd-app :is(#ozb,#ons) .ozb-exp label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fd-app :is(#ozb,#ons) .ozb-exp input{height:36px}
+#fd-app :is(#ozb,#ons) .ozb-cg{padding:10px 12px;border-radius:10px;background:var(--warn-soft);display:grid;gap:6px;font-size:13px}#fd-app :is(#ozb,#ons) .ozb-cg.ok{background:var(--ok-soft,#E6F2EA)}
+#fd-app :is(#ozb,#ons) .ozb-cgl{display:flex;flex-wrap:wrap;gap:4px 12px}#fd-app :is(#ozb,#ons) .ozb-cgl .ok{color:var(--ok)}#fd-app :is(#ozb,#ons) .ozb-cg small{font-size:12px;color:var(--muted)}
 @media (max-width:640px){
-  #fd-app #ozb .ozb-rh{display:none}
-  #fd-app #ozb .ozb-r{grid-template-columns:minmax(0,1fr) 64px 64px 28px;grid-template-areas:"t t t x" "s s s s" "n q o o"}
-  #fd-app #ozb .ozb-r>.ozb-t{grid-area:t}#fd-app #ozb .ozb-r>span:nth-child(2){grid-area:s}#fd-app #ozb .ozb-r>span:nth-child(3){grid-area:n}#fd-app #ozb .ozb-r>span:nth-child(4){grid-area:q}#fd-app #ozb .ozb-r>.ozb-tot{grid-area:o}#fd-app #ozb .ozb-r>.ozb-x{grid-area:x}
-  #fd-app #ozb .ozsq-h,#fd-app #ozb .ozsq-r{grid-template-columns:minmax(0,1fr) 54px 62px 52px;gap:6px}
+  #fd-app :is(#ozb,#ons) .ozb-rh{display:none}
+  #fd-app :is(#ozb,#ons) .ozb-r{grid-template-columns:minmax(0,1fr) 64px 64px 28px;grid-template-areas:"t t t x" "s s s s" "n q o o"}
+  #fd-app :is(#ozb,#ons) .ozb-r>.ozb-t{grid-area:t}#fd-app :is(#ozb,#ons) .ozb-r>span:nth-child(2){grid-area:s}#fd-app :is(#ozb,#ons) .ozb-r>span:nth-child(3){grid-area:n}#fd-app :is(#ozb,#ons) .ozb-r>span:nth-child(4){grid-area:q}#fd-app :is(#ozb,#ons) .ozb-r>.ozb-tot{grid-area:o}#fd-app :is(#ozb,#ons) .ozb-r>.ozb-x{grid-area:x}
+  #fd-app :is(#ozb,#ons) .ozsq-h,#fd-app :is(#ozb,#ons) .ozsq-r{grid-template-columns:minmax(0,1fr) 54px 62px 52px;gap:6px}
 }
+/* «Новая поставка» (ozns_seg.js, 16.12.2026) */
+#fd-app #oz .ozsupr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+#fd-app #ons .ozb-s.off{opacity:.55}#fd-app #ons .ozb-s.off .ozb-sh small{display:none}
+#fd-app #ons .ons-sh{border:1px dashed var(--line,#E4DED9);border-radius:12px;padding:10px 12px;display:grid;gap:8px;margin-bottom:8px}#fd-app #ons .ons-sh>small{font-size:12px;color:var(--muted)}
+#fd-app #ons .ons-shl{display:grid;gap:6px;max-height:300px;overflow:auto}
+#fd-app #ons .ons-g{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer;background:var(--field,#EFEAE7);margin:0}#fd-app #ons .ons-g.on{background:var(--accent-soft,#F3EAF0);outline:1px solid var(--accent)}
+#fd-app #ons .ons-g input{width:auto;flex:none;margin-top:3px}#fd-app #ons .ons-g span{display:grid;gap:2px;min-width:0}#fd-app #ons .ons-g small{font-size:12px;color:var(--muted)}
+#fd-app #ons .ons-ty{display:flex;flex-wrap:wrap}
+#fd-app #ons .ons-cl,#fd-app #ons .ons-days,#fd-app #ons .ons-sl{display:flex;flex-wrap:wrap;gap:6px}
+#fd-app #ons .ons-c,#fd-app #ons .ons-day,#fd-app #ons .ons-t,#fd-app #ons .ons-w,#fd-app #ons .ons-d{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line,#E4DED9);border-radius:10px;padding:7px 11px;font-size:13px;background:var(--surface,#fff)}
+#fd-app #ons .ons-c.on,#fd-app #ons .ons-day.on,#fd-app #ons .ons-t.on,#fd-app #ons .ons-w.on{border-color:var(--accent);background:var(--accent-soft,#F3EAF0);box-shadow:inset 0 0 0 1px var(--accent)}
+#fd-app #ons .ons-day{display:grid;gap:1px;text-align:center;min-width:92px}#fd-app #ons .ons-day small{font-size:11.5px;color:var(--muted)}
+#fd-app #ons .ons-t{font-variant-numeric:tabular-nums}
+#fd-app #ons .ons-wl,#fd-app #ons .ons-dl{display:grid;gap:6px}
+#fd-app #ons .ons-w,#fd-app #ons .ons-d{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}#fd-app #ons .ons-w small,#fd-app #ons .ons-d small{grid-column:1;font-size:12px;color:var(--muted)}
+#fd-app #ons .ons-w span{grid-column:2;grid-row:1/3;font-size:12px;color:var(--ok)}#fd-app #ons .ons-w.no{opacity:.6;cursor:default}#fd-app #ons .ons-w.no span{color:var(--err)}
+#fd-app #ons .ons-dr .ozb-pa input{flex:1;min-width:200px;height:36px}
+#fd-app #ons .ons-dsel{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}#fd-app #ons .ons-dsel small{font-size:12px;color:var(--muted)}
+#fd-app #ons .ons-fin{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#fd-app #ons .ons-fin>div{background:var(--field,#EFEAE7);border-radius:10px;padding:8px 10px;display:grid;gap:2px}#fd-app #ons .ons-fin small{font-size:11.5px;color:var(--muted)}#fd-app #ons .ons-fin b{font-size:13.5px}
+@media (max-width:640px){#fd-app #ons .ons-w span{grid-column:1;grid-row:auto}#fd-app #ons .ons-fin{grid-template-columns:1fr 1fr}#fd-app #ons .ons-ty button{flex:1}}
 #fd-app #oz .ozsv-d{margin-top:12px;padding-top:10px;border-top:1px solid var(--ozl);cursor:default}
 #fd-app #oz .ozsq-h,#fd-app #oz .ozsq-r{display:grid;grid-template-columns:minmax(0,1fr) 84px 84px 72px;gap:8px;align-items:center;padding:7px 2px}
 #fd-app #oz .ozsq-h{font-size:11.5px;color:var(--muted);font-weight:600}#fd-app #oz .ozsq-h>span:not(:first-child),#fd-app #oz .ozsq-r>span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}

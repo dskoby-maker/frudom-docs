@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 84;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 85;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -853,7 +853,8 @@ function ozon_(p, me) {
       const ss2 = SpreadsheetApp.openById(id), sh = ss2.getSheetByName(tab);
       if (!sh) return { ok: false, error: 'в таблице «' + ss2.getName() + '» нет вкладки «' + tab + '»' };
       if (m) { P.setProperty('OZ_RFZ_SHEET', id); P.setProperty('OZ_RFZ_TAB', tab); }
-      const v = sh.getDataRange().getDisplayValues().slice(0, 6000).map(r => r.slice(0, 4).map(x => String(x).slice(0, 200)));
+      const nc = Math.min(12, Math.max(4, +p.cols || 4));   /* cols — сколько столбцов отдать (лист «озон» для новой поставки — 6; Code.gs ≥ 85) */
+      const v = sh.getDataRange().getDisplayValues().slice(0, 6000).map(r => r.slice(0, nc).map(x => String(x).slice(0, 200)));
       return { ok: true, ver: CODE_VER, name: ss2.getName(), tab: tab, rows: v };
     }
     if (op === 'oz2Run') { if (!me.admin) return { ok: false, error: 'forbidden' }; return { ok: true, ver: CODE_VER, msg: oz2Tick(true) }; }   /* лист «Озон2» (Code.gs ≥ 84) */

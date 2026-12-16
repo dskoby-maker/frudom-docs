@@ -1247,7 +1247,7 @@ function ozSupHtml(hasKey){
     :P.k==="c"?`<div class="ozsdt"><label>с <input type="date" id="ozs-a" value="${esc(P.a||"")}"></label><label>по <input type="date" id="ozs-b" value="${esc(P.b||"")}"></label></div>`
     :`<b class="ozsplab">${esc(ozsPerLab())}</b>`}</div>`;
   return `<div class="ozsuph"><p class="ozprf">Поставки на склады Озона (FBO): когда привезти, сколько заявили и сколько Озон принял по акту.</p>
-    <span class="ozsupr">${OZS.busy?`<span class="spin"></span> ${esc(OZS.busy)}`:OZS.at?"обновлено "+ozsDt(new Date(OZS.at).toISOString(), true):""}<button type="button" class="btn sm" data-ozsupr${OZS.busy?" disabled":""}>Обновить</button></span></div>
+    <span class="ozsupr"><button type="button" class="btn sm pri" data-ozns>+ Новая поставка</button>${OZS.busy?`<span class="spin"></span> ${esc(OZS.busy)}`:OZS.at?"обновлено "+ozsDt(new Date(OZS.at).toISOString(), true):""}<button type="button" class="btn sm" data-ozsupr${OZS.busy?" disabled":""}>Обновить</button></span></div>
   ${OZS.err?`<div class="ozwarn">Не получилось загрузить поставки: ${esc(OZS.err)}</div>`:""}${OZS.warn?`<div class="ozwarn">Часть данных Озон не отдал: ${esc(OZS.warn)}</div>`:""}
   ${per}
   ${O.length?`<div class="oztiles ozst4">${tile("all","Все заявки",info.length,OZS.p.k==="c"?"за выбранные даты":OZS.p.k==="all"?"за всё время":"за "+ozsPerLab())}${tile("act","Едут и на приёмке",act.length,act.length?"ещё не завершены":"нет")}${tile("diff","Расхождения",diff.length,diff.length?(short?"недостача "+(-short)+" шт":"есть излишки"):"всё сходится")}${tile("done","Завершены",done.length,"акт подписан")}</div>
@@ -1256,6 +1256,7 @@ function ozSupHtml(hasKey){
 function ozSupPage(hasKey){ return `<div id="ozsup">${ozSupHtml(hasKey)}</div>`; }
 function ozSupClick(t){
   const bx=t.closest("[data-ozbx]"); if(bx){ ozbOpen(bx.dataset.ozbx); return true; }
+  if(t.closest("[data-ozns]")){ onsOpen(); return true; }
   if(t.closest("[data-ozsupr]")){ OZS.err=""; ozSupLoad(); return true; }
   const k=t.closest("[data-ozsupk]"); if(k){ const v=k.dataset.ozsupk; OZS.p=v==="m"?{k:"m", m:todayISO().slice(0,7)}:v==="c"?{k:"c", a:(ozsRng()||[])[0]||"", b:(ozsRng()||[])[1]||""}:{k:v}; if(OZS.p.k==="c"&&OZS.p.a.startsWith("0000")) OZS.p.a=""; if(OZS.p.k==="c"&&OZS.p.b.startsWith("9999")) OZS.p.b=""; ozSupPaint(); ozSupMore(); return true; }
   const mm=t.closest("[data-ozsupm]"); if(mm){ const [y,m]=OZS.p.m.split("-").map(Number); OZS.p={k:"m", m:new Date(Date.UTC(y,m-1+(+mm.dataset.ozsupm),1)).toISOString().slice(0,7)}; ozSupPaint(); ozSupMore(); return true; }
