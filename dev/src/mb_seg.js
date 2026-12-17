@@ -72,8 +72,8 @@ function mbHints(r, o, k){ const H=[], td=todayISO();
   if(!H.length){ const nx=o.steps.filter(s=>!s.done).sort((a,b)=>(a.date||"9").localeCompare(b.date||"9"))[0]; if(nx) H.push({ic:"→", ok:1, t:`Следующий шаг: ${MB_T[nx.k].s}${nx.who?" · "+nx.who:""} — ${fm(+nx.sum||0)} ₽${nx.date?", "+fd(nx.date):""}. Когда сделаете — нажмите на кружок слева.`}); }
   return H; }
 /* ---- отрисовка ---- */
-function mbSwitch(v){ const L=[["book","Книжка долгов"],["board","Доска денег"],["credit","Кредиты"]], i=Math.max(0,L.findIndex(x=>x[0]===v)), n=typeof crSoon==="function"?crSoon().length:0;
-  return `<div class="fdseg mbsw mbsw3" id="mb-sw" style="--x:${i*100}%"><i></i>${L.map(([k,t])=>`<button type="button" data-dbv="${k}" class="${k===L[i][0]?"on":""}" aria-pressed="${k===L[i][0]}">${t}${k==="credit"&&n?`<em title="Платежи в ближайшие 3 дня или просроченные">${n}</em>`:""}</button>`).join("")}</div>`; }
+function mbSwitch(v){ const L=[["book","Книжка долгов"],["credit","Кредиты"]] /* «Доска денег» убрана с сайта 17.12.2026 (просьба Даниила); данные и код остались */, i=Math.max(0,L.findIndex(x=>x[0]===v)), n=typeof crSoon==="function"?crSoon().length:0;
+  return `<div class="fdseg mbsw" id="mb-sw" style="--x:${i*100}%"><i></i>${L.map(([k,t])=>`<button type="button" data-dbv="${k}" class="${k===L[i][0]?"on":""}" aria-pressed="${k===L[i][0]}">${t}${k==="credit"&&n?`<em title="Платежи в ближайшие 3 дня или просроченные">${n}</em>`:""}</button>`).join("")}</div>`; }
 function mbList(){ return mbRows().filter(r=>!+r.arch).sort((a,b)=>(+a.ord||0)-(+b.ord||0)||(a.id).localeCompare(b.id)); }
 function mbDraw(){
   const box=$("#pv-debt"); if(!box) return;
