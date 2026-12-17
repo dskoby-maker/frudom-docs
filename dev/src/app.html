@@ -3842,6 +3842,16 @@ html.fd-dark #fd-app .pvdtip{background:rgba(255,253,239,.97)}
 #fd-app .crwide{grid-column:1/-1}#fd-app .crown2{display:grid;width:100%;margin-top:2px}
 #fd-app .crhint{display:block;margin-top:6px;color:var(--muted);font-size:12px;line-height:1.4}
 /* «Все / Бизнес / Личные кредиты», документы и «Полезная информация» (17.12.2026) */
+#fd-app .crsegr{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:12px 0 2px}#fd-app .crsegr .crowf{margin:0;flex:1 1 320px}
+/* ползунок «€ / ₽» (17.12.2026) */
+#fd-app .crcur{display:flex;align-items:center;gap:8px;margin-left:auto}#fd-app .crcur small{color:var(--muted);font-size:12px;white-space:nowrap}
+#fd-app .crcsw{position:relative;display:grid;grid-template-columns:1fr 1fr;width:84px;height:36px;padding:3px;border:0;border-radius:99px;background:rgba(28,34,32,.07);cursor:pointer;isolation:isolate}
+#fd-app .crcsw i{position:absolute;z-index:-1;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:99px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.14);transition:transform .28s cubic-bezier(.3,.7,.2,1)}
+#fd-app .crcsw.rub i{transform:translateX(100%)}
+#fd-app .crcsw span{display:grid;place-items:center;font:600 15px var(--ui);color:var(--muted);transition:color .2s}#fd-app .crcsw span.on{color:var(--accent)}
+#fd-app .crcsw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#fd-app .crfx{font-style:normal;color:#9a5b00}
+@media(prefers-reduced-motion:reduce){#fd-app .crcsw i{transition:none}}
 #fd-app .crowf{display:grid;width:100%;max-width:520px;margin:12px 0 2px}#fd-app .crowf>i{width:calc(33.333% - 2px)}
 #fd-app .crowf button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px}
 #fd-app .crowf button small{min-width:18px;padding:0 6px;border-radius:99px;background:rgba(28,34,32,.07);color:var(--muted);font:600 11px/18px var(--ui)}

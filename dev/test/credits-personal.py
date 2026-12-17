@@ -55,7 +55,7 @@ async def main():
             await pg.evaluate("document.querySelector('#cr-dlg [data-crd=save]').click()"); await pg.wait_for_timeout(700)
             po=await pg.evaluate(f"__fd.D().pother.filter(x=>/{T}/.test(x.note)).length"); ok(po==0, f'{W}: платёж в евро не попал в «Расходы и доходы»')
             await pg.click('.crowf [data-crf="all"]'); await pg.wait_for_timeout(400)
-            kp=N(await pg.locator('.crkpi').text_content()); ok(' ₽ + ' in kp and '€' in kp, f'{W}: «Все» — долг по валютам отдельно ({" ".join(kp.split())[:90]})')
+            kp=N(await pg.locator('.crkpi').text_content()); ok('₽' in kp and '€' not in kp.split('Платежи')[0], f'{W}: «Все» — всё в рублях по курсу 100 ({" ".join(kp.split())[:90]})')
             ok(not errs, f'{W}: без ошибок на странице {errs[:2]}')
             await ctx.close()
         await asyncio.sleep(1.5)
