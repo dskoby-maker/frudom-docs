@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 85;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 86;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -1813,7 +1813,8 @@ function notes_(p, me) {
     /* платежи по кредитам (Code.gs ≥ 52, только Даниилу): просроченные и в ближайшие 3 дня — дату и сумму пишет сайт в «Ближайший платёж» */
     let C = []; if (me.admin) { const t0 = new Date(today + 'T00:00:00'); C = read_('credits').filter(r => !/^(1|true|да|TRUE)$/i.test(String(r.arch || '').trim()) && notesIso_(r.next) && +String(r.nsum || '').replace(',', '.') > 0)
       .map(r => ({ r: r, d: Math.round((new Date(notesIso_(r.next) + 'T00:00:00') - t0) / 864e5) })).filter(x => x.d <= 3).sort((a, b) => a.d - b.d); }
-    const cl = C.slice(0, 5).map(x => '• ' + x.r.title + ' — ' + String(x.r.nsum).replace('.', ',') + ' ₽, ' + (x.d < 0 ? 'просрочен' : x.d === 0 ? 'сегодня' : x.d === 1 ? 'завтра' : 'через ' + x.d + ' дн.'));
+    const crCu_ = r => { try { const c = JSON.parse(r.data || '{}').cur; return c === 'EUR' ? ' €' : c === 'USD' ? ' $' : ' ₽'; } catch (e) { return ' ₽'; } };
+    const cl = C.slice(0, 5).map(x => '• ' + x.r.title + ' — ' + String(x.r.nsum).replace('.', ',') + crCu_(x.r) + ', ' + (x.d < 0 ? 'просрочен' : x.d === 0 ? 'сегодня' : x.d === 1 ? 'завтра' : 'через ' + x.d + ' дн.'));
     const n = L.length + M.length + C.length;
     if (n) items.push({ t: 'tasks', id: 'tasks-' + today, title: L.length + M.length ? 'Задачи на сегодня: ' + n : 'Платёж по кредиту', text: (dl.length ? (M.length || cl.length ? 'В календаре:\n' : '') + dl.join('\n') : '') + (ml.length ? (dl.length ? '\n' : '') + 'Мои задачи:\n' + ml.join('\n') : '') + (cl.length ? (dl.length || ml.length ? '\n' : '') + 'Кредиты:\n' + cl.join('\n') : ''), go: L.length ? 'calendar' : M.length ? 'tasks' : 'profit' });
   }

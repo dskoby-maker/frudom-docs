@@ -3803,6 +3803,29 @@ html.fd-dark #fd-app .pvdtip{background:rgba(255,253,239,.97)}
 #fd-app .crkind{display:grid;width:100%;margin-bottom:10px}#fd-app .crkind button,#fd-app .crown2 button{padding:8px 10px}
 #fd-app .crwide{grid-column:1/-1}#fd-app .crown2{display:grid;width:100%;margin-top:2px}
 #fd-app .crhint{display:block;margin-top:6px;color:var(--muted);font-size:12px;line-height:1.4}
+/* «Все / Бизнес / Личные кредиты», документы и «Полезная информация» (17.12.2026) */
+#fd-app .crowf{display:grid;width:100%;max-width:520px;margin:12px 0 2px}#fd-app .crowf>i{width:calc(33.333% - 2px)}
+#fd-app .crowf button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 10px}
+#fd-app .crowf button small{min-width:18px;padding:0 6px;border-radius:99px;background:rgba(28,34,32,.07);color:var(--muted);font:600 11px/18px var(--ui)}
+#fd-app .crowf button.on small{background:var(--accent);color:#fff}
+#fd-app .crdi{margin-top:14px}
+#fd-app .crdocs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#fd-app .crdocs a,#fd-app .crdocx{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;transition:border-color .2s,background .2s}
+#fd-app .crdocs a:hover{border-color:var(--accent);background:#faf6f8}#fd-app .crdocs a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#fd-app .crdoci{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--s,#f2e7ed);color:var(--c,#6A2C4E);flex:none}
+#fd-app .crdocn{flex:1;min-width:0;font-size:14px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fd-app .crdocg{color:var(--muted);font-size:15px}
+#fd-app .crinf{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:#fcfbf9}
+#fd-app .crinf>summary{cursor:pointer;list-style:none;padding:11px 14px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+#fd-app .crinf>summary::-webkit-details-marker{display:none}
+#fd-app .crinf>summary::after{content:"⌄";margin-left:auto;color:var(--muted);transition:transform .25s}#fd-app .crinf[open]>summary::after{transform:rotate(180deg)}
+#fd-app .crinfb{padding:0 14px 12px;display:grid;gap:12px;font-size:13.5px;line-height:1.5}
+#fd-app .crib b{display:block;margin-bottom:3px;font-size:13.5px}#fd-app .crib p{margin:0}#fd-app .crib ul{margin:2px 0 0;padding-left:18px}#fd-app .crib li+li{margin-top:2px}
+#fd-app .crdocsed{display:grid;gap:8px}
+#fd-app .crdocr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 28px;gap:8px;align-items:center}
+#fd-app .crdocsed>.btn{justify-self:start}
+#fd-app .crdlg textarea{width:100%;resize:vertical;font:inherit;line-height:1.45}
+@media(max-width:600px){#fd-app .crowf button{padding:7px 4px;font-size:12px}#fd-app .crdocr{grid-template-columns:minmax(0,1fr) 28px}#fd-app .crdocr input[data-crdu]{grid-row:2;grid-column:1}}
 #fd-app .crdlg select{width:100%}
 @media(max-width:600px){
   #fd-app .mbsw3 button{padding:7px 4px;font-size:12px}
