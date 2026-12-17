@@ -65,6 +65,8 @@ public class MainActivity extends Activity {
         bridgeJs = readAsset("bridge.js");
         web = new WebView(this);
         web.setBackgroundColor(0xFFF4F2EE);
+        // без «растягивания» страницы у края (Android 12+): оно сдвигало нижнее меню
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         setContentView(web);
 
         WebSettings s = web.getSettings();
