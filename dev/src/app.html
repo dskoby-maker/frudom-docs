@@ -2204,7 +2204,39 @@ body.invdrag,body.invdrag *{cursor:grabbing!important;user-select:none!important
   #fd-app :is(#jr-body,#cal-body,#ar-body) .jdocs.jk{vertical-align:top}
   #fd-app :is(#jr-body,#cal-body,#ar-body) .jkd{width:34px;margin-left:0}
 }
-@media (prefers-reduced-motion:reduce){#fd-app .jkb,#fd-app .jkb::after,#fd-app .jkd{transition:none}#fd-app .jkd.busy svg{animation:none}}#fd-app details.more .menu .jmed{display:none}
+@media (prefers-reduced-motion:reduce){#fd-app .jkb,#fd-app .jkb::after,#fd-app .jkd{transition:none}#fd-app .jkd.busy svg{animation:none}}
+/* плашка «Скачать одним PDF» — отмечено в 2+ накладных (17.12.2026) */
+#fd-app .jkbar{position:fixed;z-index:8050;left:50%;bottom:calc(var(--mbh,0px) + 18px);transform:translate(-50%,calc(100% + 40px));opacity:0;pointer-events:none;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:8px 8px 8px 16px;border-radius:18px;background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);border:1px solid var(--line);box-shadow:0 18px 40px -14px rgba(60,20,40,.35),0 3px 10px rgba(0,0,0,.06);font-family:var(--ui);transition:transform .34s cubic-bezier(.2,.9,.25,1.05),opacity .22s ease}
+#fd-app .jkbar.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+#fd-app .jkb-n{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;min-width:0;padding:4px 10px 4px 0;margin-right:4px;cursor:pointer;border-right:1px solid var(--line)}
+#fd-app .jkb-n b{font:650 15px/1.2 var(--ui);color:var(--ink);white-space:nowrap;display:inline-block}
+#fd-app .jkb-n b.bump{animation:jkbump .32s cubic-bezier(.3,1.5,.5,1)}
+#fd-app .jkb-n small{font:12px/1.25 var(--ui);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+#fd-app .jkb-n:hover b{color:var(--accent)}#fd-app .jkb-n:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+#fd-app .jkbar .btn{height:42px;padding:0 16px;border-radius:12px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;flex:none;font-size:14px}
+#fd-app .jkbar .btn svg{flex:none}
+#fd-app .jkbar .jkb-dl:disabled{opacity:1;cursor:progress}
+#fd-app .jkbar.busy .jkb-dl svg{animation:jkdl .9s ease-in-out infinite}
+#fd-app .jkbar.busy :is(.jkb-pr,.jkb-x,.jkb-n){opacity:.45;pointer-events:none}
+#fd-app .jkb-x{all:unset;box-sizing:border-box;flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font:400 22px/1 var(--ui);color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
+#fd-app .jkb-x:hover{background:rgba(28,34,32,.06);color:var(--ink)}#fd-app .jkb-x:focus-visible{outline:2px solid var(--accent)}
+@keyframes jkbump{0%{transform:scale(1)}40%{transform:scale(1.08)}100%{transform:scale(1)}}
+body.jkbar-on #fd-app main.wrap{padding-bottom:110px}
+body.jkbar-on #fd-toasts,body.jkbar-on #fd-undo,body.jkbar-on #tkf-fab{bottom:92px!important}body.jkbar-on #fd-app #fd-stale{bottom:96px}
+@media (max-width:700px){
+  #fd-app .jkbar{left:10px;right:10px;width:auto;max-width:none;transform:translateY(calc(100% + 120px));bottom:calc(76px + env(safe-area-inset-bottom,0px));padding:7px 6px 7px 12px;gap:6px;border-radius:16px}
+  #fd-app .jkbar.on{transform:none}
+  #fd-app .jkb-n{flex:1 1 auto;padding-right:6px;margin-right:0}
+  #fd-app .jkb-n b{font-size:14px}#fd-app .jkb-n small{max-width:none;font-size:11.5px}
+  #fd-app .jkbar .btn{height:40px;padding:0 12px;font-size:13.5px}
+  #fd-app .jkbar .jkb-pr{width:40px;padding:0;justify-content:center}#fd-app .jkbar .jkb-pr span{display:none}
+  #fd-app .jkb-x{width:30px}
+  body.jkbar-on #fd-app main.wrap{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))}
+  body.jkbar-on #fd-toasts,body.jkbar-on #fd-undo,body.jkbar-on #tkf-fab{bottom:calc(148px + env(safe-area-inset-bottom,0px))!important}body.jkbar-on #fd-app #fd-stale{bottom:calc(152px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:520px){#fd-app .jkbar .jkb-dl span{font-size:0}#fd-app .jkbar .jkb-dl span::after{content:"PDF";font-size:13.5px}#fd-app .jkbar.busy .jkb-dl span{font-size:13px}#fd-app .jkbar.busy .jkb-dl span::after{content:none}}
+@media (prefers-reduced-motion:reduce){#fd-app .jkbar{transition:opacity .15s}#fd-app .jkb-n b.bump,#fd-app .jkbar.busy .jkb-dl svg{animation:none}}
+#fd-app details.more .menu .jmed{display:none}
 /* Журнал на телефоне: компактная карточка — документы одной полосой, «Изменить» и «Ещё» значками (13.11.2026) */
 @media (max-width:700px){
   #fd-app :is(#jr-body,#cal-body,#ar-body)>tr:not(.dsep):not(.kids){grid-template-areas:"nm dt sm" "who who sm" "pr pr pr" "acts acts acts";gap:1px 8px;padding-top:12px;padding-bottom:12px}
@@ -6076,7 +6108,7 @@ function showTab(t){
   if(t!=="ai" && typeof acTabOff==="function") acTabOff();
   if(TBACK && !tbLock && t!==TBACK.to){ TBACK=null; tbDraw(); }
   if(t==="ai" && curTab!=="ai" && typeof AC!=="undefined") AC.prev=curTab;
-  curTab=t; tabRemember(t);
+  curTab=t; tabRemember(t); setTimeout(jkBar,0);
   { const tb=document.querySelector(`#fd-app nav.tabs button[data-tab="${t}"]`); logEvSoft("Вкладка","Открыта вкладка «"+((tb&&tb.textContent.trim())||t)+"»","tab:"+t); }
   document.querySelectorAll("#fd-app nav.tabs button[data-tab]").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===t));
   const ab=document.querySelector(`#fd-app nav.tabs button[data-tab="${t}"]`); if(ab && ab.parentElement.scrollWidth>ab.parentElement.clientWidth){ try{ ab.scrollIntoView({inline:"nearest", block:"nearest"}); }catch(e){} }
@@ -8232,7 +8264,7 @@ function lbUp(e){ if(!LBP.has(e.pointerId)) return; const pt=LBP.get(e.pointerId
   LB.tx=0; LB.ty=0; LB.el.querySelector(".lb-bg").style.opacity=""; lbApply(); }
 function lbWheel(e){ if(!LB.open) return; e.preventDefault(); lbAnim(false);
   const f=Math.exp(-e.deltaY*(e.ctrlKey?.012:.0022)); lbZoomAt(Math.min(8, Math.max(1, LB.s*f)), e.clientX, e.clientY); lbClamp(); lbApply(); }
-function drawCalDay(){ setTimeout(jFitAll,0);
+function drawCalDay(){ setTimeout(jFitAll,0); setTimeout(jkBar,0);
   const c=CAL(), d=new Date(c.sel+"T12:00:00"), docs=calDocs(c.sel, c.cus).sort((a,b)=>-jNumSort(a,b)), staff=isStaff();
   $("#cal-dtitle").textContent=d.getDate()+" "+MONG[d.getMonth()]+" "+d.getFullYear()+", "+["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"][d.getDay()];
   const sum=r2(docs.reduce((a,j)=>a+(+j.sum||0),0)), pts=dayPoints(c.sel, docs, c.cus); $("#cal-sk").innerHTML=skDayBtn(c.sel);
@@ -9380,13 +9412,63 @@ function jkClick(e){ const k=e.target.closest("[data-jkk]"), d=!k&&e.target.clos
   const box=e.target.closest("[data-jk]"); if(!box) return false; const id=box.dataset.jk;
   if(k){ const sel=new Set(JK[id]||[]); sel.has(k.dataset.jkk)?sel.delete(k.dataset.jkk):sel.add(k.dataset.jkk);
     JK[id]=JK_ORD.filter(x=>sel.has(x)); if(!JK[id].length) delete JK[id];
-    document.querySelectorAll(`[data-jk="${CSS.escape(id)}"]`).forEach(jkSync); return true; }
+    document.querySelectorAll(`[data-jk="${CSS.escape(id)}"]`).forEach(jkSync); jkBar(); return true; }
   const sel=JK[id]||[]; if(!sel.length || d.classList.contains("busy")) return true;
   const j=D.journal.find(x=>x.id===id); if(!j||!j.snap) return true;
   /* не скачиваем сразу — открываем просмотр: там «Печать» и «Скачать PDF» (просьба Даниила, 22.11.2026) */
   const kk=calc(j.snap.dr, j.snap), ks=JK_ORD.filter(x=>sel.includes(x));
   showPreviewSet(ks.map(kind=>({kind,k:kk})), ks.map(x=>KSHORT[x]).join(" и ")+" № "+j.number+" от "+fd(j.date)+(shortCus(kk)?" — "+shortCus(kk):""));
   return true; }
+/* Отметки в 2+ накладных — снизу плашка «Скачать одним PDF / Печать / Посмотреть / снять все» (17.12.2026, просьба Даниила).
+   Берёт все отметки JK (и с других дней/фильтров), без архива. Порядок: дата → заказчик → номер, в накладной счёт → ТОРГ → УПД. */
+const JKB={busy:false};
+const docWord = n => n%10===1&&n%100!==11?"документ":[2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?"документа":"документов";
+function jkbRows(){ return Object.keys(JK).map(id=>({j:D.journal.find(x=>x.id===id), ks:JK[id]||[]}))
+  .filter(r=>r.j && r.j.snap && r.j.snap.dr && !isArch(r.j) && r.ks.length)
+  .sort((a,b)=>String(a.j.date||"").localeCompare(String(b.j.date||"")) || String(cusNm(a.j.customerId)||"").localeCompare(String(cusNm(b.j.customerId)||""),"ru") || ((+a.j.number||0)-(+b.j.number||0)) || String(a.j.number).localeCompare(String(b.j.number))); }
+function jkbItems(R){ const out=[]; R.forEach(r=>{ const k=calc(r.j.snap.dr, r.j.snap); JK_ORD.filter(x=>r.ks.includes(x)).forEach(kind=>out.push({kind,k})); }); return out; }
+function jkbTitle(R){ const cs=[...new Set(R.map(r=>r.j.customerId))], ds=R.map(r=>r.j.date).filter(Boolean).sort();
+  const kinds=JK_ORD.filter(k=>R.some(r=>r.ks.includes(k))).map(k=>KSHORT[k]).join(" и ");
+  const who=cs.length===1 ? (cusNm(cs[0])||(R[0].j.snap.c&&R[0].j.snap.c.name)||"") : cs.length+" заказч.";
+  const per=ds.length ? (ds[0]===ds[ds.length-1] ? fd(ds[0]) : fd(ds[0])+"–"+fd(ds[ds.length-1])) : "";
+  return [kinds, R.length+" накл.", who, per].filter(Boolean).join(" — "); }
+const IC_JKB_DL='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>';
+function jkBar(){ let b=document.getElementById("jk-bar"); const app=$("#fd-app"); if(!app) return;
+  const R=(curTab==="journal"||curTab==="calendar") ? jkbRows() : [], on=R.length>=2;
+  if(!b){ if(!on) return; b=document.createElement("div"); b.id="jk-bar"; b.className="jkbar"; b.setAttribute("role","region"); b.setAttribute("aria-label","Отмеченные документы");
+    b.innerHTML=`<button type="button" class="jkb-n" data-jkb="view" title="Посмотреть все отмеченные документы"><b></b><small></small></button>
+      <button type="button" class="btn pri jkb-dl" data-jkb="pdf">${IC_JKB_DL}<span>Скачать одним PDF</span></button>
+      <button type="button" class="btn jkb-pr" data-jkb="print" title="Распечатать все отмеченные одним заданием" aria-label="Печать">${IC_JKDL}<span>Печать</span></button>
+      <button type="button" class="jkb-x" data-jkb="clear" title="Снять все отметки" aria-label="Снять все отметки">×</button>`;
+    b.addEventListener("click", jkbClick); app.appendChild(b); b.offsetWidth; }
+  document.body.classList.toggle("jkbar-on", on); b.classList.toggle("on", on); b.inert=!on; b.setAttribute("aria-hidden", on?"false":"true");
+  if(!on || JKB.busy) return;
+  const n=R.reduce((s,r)=>s+r.ks.length,0), kinds=JK_ORD.filter(k=>R.some(r=>r.ks.includes(k))).map(jkLbl).join(", ");
+  const t=b.querySelector(".jkb-n b"), s=b.querySelector(".jkb-n small"), tv=R.length+" "+nklWord(R.length), sv=n+" "+docWord(n)+" · "+kinds;
+  if(t.textContent!==tv){ t.textContent=tv; t.classList.remove("bump"); void t.offsetWidth; t.classList.add("bump"); } s.textContent=sv;
+  b.querySelector(".jkb-dl").title="Скачать одним файлом: "+tv+", "+sv; }
+function jkbClear(){ Object.keys(JK).forEach(id=>delete JK[id]); document.querySelectorAll("[data-jk]").forEach(jkSync); jkBar(); }
+async function jkbPdf(btn){ const R=jkbRows(); if(R.length<2||JKB.busy) return; const items=jkbItems(R), title=jkbTitle(R), h=btn.innerHTML, bar=$("#jk-bar");
+  JKB.busy=true; bar.classList.add("busy"); btn.disabled=true;
+  try{ btn.innerHTML=IC_JKB_DL+"<span>Готовлю PDF…</span>"; await pdfLibs();
+    const box=document.createElement("div"); box.style.cssText="position:absolute;left:-20000px;top:0;pointer-events:none"; $("#fd-app").appendChild(box); const st={};
+    try{ let i=0; for(const {kind,k} of items){ i++; btn.innerHTML=IC_JKB_DL+`<span>Готовлю PDF… ${i} из ${items.length}</span>`; const K=KINDS[kind];
+        box.innerHTML=pagesFor(kind,k).map(x=>`<div class="sheet ${K.o}" style="box-shadow:none;margin:0">${x}</div>`).join(""); await addSheets(st, box.querySelectorAll(".sheet"), K.o==="landscape"); } }
+    finally{ box.remove(); }
+    st.pdf.save(fileSafe(title)+".pdf");
+    setDocs(items).forEach((kinds,id)=>markDownloaded(id, [...new Set(kinds)], true));
+    logEv("Скачивание","Скачан PDF из журнала одним файлом: "+R.length+" накл., "+items.length+" док. — "+R.map(r=>"№ "+r.j.number).join(", "));
+    toast("ok","PDF скачан", R.length+" "+nklWord(R.length)+" · "+items.length+" "+docWord(items.length)+" одним файлом — ищите в «Загрузках»", {action:{label:"Снять отметки", fn:jkbClear}}); }
+  catch(e){ toast("err","Не получилось сделать PDF", e.message+". Попробуйте ещё раз или нажмите «Печать» → «Сохранить как PDF»."); }
+  finally{ JKB.busy=false; bar.classList.remove("busy"); btn.disabled=false; btn.innerHTML=h; jkBar(); } }
+function jkbClick(e){ const b=e.target.closest("[data-jkb]"); if(!b || JKB.busy) return; const a=b.dataset.jkb;
+  if(a==="clear"){ jkbClear(); return; }
+  if(a==="pdf"){ jkbPdf(b); return; }
+  const R=jkbRows(); if(R.length<2) return; const items=jkbItems(R), title=jkbTitle(R);
+  if(a==="view"){ showPreviewSet(items, title); return; }
+  if(a==="print"){ const all=[]; items.forEach(({kind,k})=>{ const K=KINDS[kind]; pagesFor(kind,k).forEach(h=>all.push({h,o:K.o})); });
+    cur={kind:items[0].kind, title, pages:all.map(p=>p.h), po:all.map(p=>p.o), o:all[0].o, k:items[0].k, set:items};
+    $("#pv-print").onclick(); toast("ok","Открылась печать", R.length+" "+nklWord(R.length)+" · "+items.length+" "+docWord(items.length)); } }
 function jRowHtml(j, kid, arch){ const w=jWho(j), pv=!!(j.snap.c&&j.snap.c.priv);
   const T12=`ТОРГ<span class="jmh">‑12</span>`;
   const view=pv ? `<button class="btn sm" data-p="nakl" data-id="${j.id}">Накладная</button> <button class="btn sm" data-p="invoice" data-id="${j.id}">Счёт</button> <button class="btn sm" data-p="torg12" data-id="${j.id}">${T12}</button>` : `<button class="btn sm" data-p="invoice" data-id="${j.id}">Счёт</button> <button class="btn sm" data-p="torg12" data-id="${j.id}">${T12}</button> <button class="btn sm" data-p="upd" data-id="${j.id}">УПД</button>`;
@@ -9457,7 +9539,7 @@ function jFit(t){ if(!t||innerWidth<=700) { if(t){ t.classList.remove("jw"); t._
   if(!(was && t._jfon && cw<=t._jfon+24 && t._jfn===n)){ t.classList.remove("jw"); if(t.scrollWidth>cw+1){ t.classList.add("jw"); t._jfon=cw; } }
   t._jfw=w.clientWidth; t._jfn=n; }
 function jFitAll(){ document.querySelectorAll("#fd-app table.jt").forEach(t=>{ jFit(t); if(window.ResizeObserver){ if(!JFIT.ro) JFIT.ro=new ResizeObserver(es=>es.forEach(e=>{ const t=e.target.matches("table")?e.target:e.target.querySelector(":scope>table.jt"); if(t && !t._jfz){ t._jfz=1; requestAnimationFrame(()=>{ t._jfz=0; jFit(t); }); } })); if(!t._jfo){ t._jfo=1; JFIT.ro.observe(t.parentElement); } } }); }
-function renderJournal(){ setTimeout(jfmSync,0); setTimeout(jFitAll,0); setTimeout(jNdSync,0);
+function renderJournal(){ setTimeout(jkBar,0); setTimeout(jfmSync,0); setTimeout(jFitAll,0); setTimeout(jNdSync,0);
   if(me().admin && !pfLoaded && !zkJLoading && online()){ zkJLoading=true; loadProfit(true).then(()=>{ if(curTab==="journal") renderJournal(); }); }   /* значки закупки — по данным прибыли */
   const f=JF();
   $("#jr-per").value=f.per; $("#jr-fromw").hidden=$("#jr-tow").hidden=f.per!=="custom"; $("#jr-from").value=f.from||""; $("#jr-to").value=f.to||"";
