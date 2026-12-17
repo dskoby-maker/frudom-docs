@@ -44,16 +44,17 @@ function mnTot(){
   const docs=D.journal.filter(j=>j.snap && !isArch(j)).map(j=>({j, p:payOf(j)})).filter(x=>x.p.left>0.004), inv=r2(docs.reduce((a,x)=>a+x.p.left,0));
   const dbl=typeof dbAll==="function"?dbAll():pfArr("debts"), dIn=dbl.filter(x=>x.side===DB_IN), dOut=dbl.filter(x=>x.side===DB_OUT);
   const din=r2(dIn.reduce((a,x)=>a+dbLeft(x),0)), dout=r2(dOut.reduce((a,x)=>a+dbLeft(x),0));
+  const tax=r2(dOut.filter(x=>typeof isTax==="function" && isTax(x)).reduce((a,x)=>a+dbLeft(x),0));
   const crs=(typeof crOpen==="function"?crOpen():[]).map(r=>{ try{ const k=crCalc(r), o=crObj(r); return {r, debt:r2((+k.debt||0)*((typeof CR_RATE!=="undefined"&&CR_RATE[(o&&o.cur)||"RUB"])||1)), eur:!!(o&&o.cur&&o.cur!=="RUB"), me:o&&o.own==="me"}; }catch(e){ return null; } }).filter(x=>x&&x.debt>0.004);
   const cr=r2(crs.reduce((a,x)=>a+x.debt,0)), owed=r2(inv+din), owe=r2(dout+cr);
   const stale=L.filter(r=>!mnApi(r) && (!mnHas(r) || (mnAge(r)||0)>MN_STALE));
   const eur=has.some(r=>mnCur(r)!=="RUB") || crs.some(x=>x.eur);
-  return {L, acc, biz, me, docs, inv, din, dout, dIn:dIn.filter(x=>dbLeft(x)>0.004), dOut:dOut.filter(x=>dbLeft(x)>0.004), crs, cr, owed, owe, net:r2(acc+owed-owe), stale, eur, miss:L.length-has.length}; }
+  return {L, acc, biz, me, docs, inv, din, dout, tax, dIn:dIn.filter(x=>dbLeft(x)>0.004), dOut:dOut.filter(x=>dbLeft(x)>0.004), crs, cr, owed, owe, net:r2(acc+owed-owe), stale, eur, miss:L.length-has.length}; }
 /* для прогноза «Деньги на 30 дней» (pfd_seg.js): остаток всех счетов, если они заведены */
 function mnCashNow(){ const L=mnLive().filter(mnHas); if(!L.length) return null; const at=L.map(r=>r.at||"").sort()[0]||""; return {s:r2(L.reduce((a,r)=>a+mnRub(r),0)), d:at.slice(0,10)||todayISO(), mn:1}; }
 /* для ИИ-анализа и помощника */
 function mnAi(){ if(!mnRows().length) return null; const T=mnTot();
-  return {всего_на_счетах:T.acc, на_счетах_бизнеса:T.biz, на_личных:T.me, мне_должны:{накладные_не_оплачены:T.inv, книжка_долгов:T.din}, я_должен:{книжка_долгов:T.dout, кредиты:T.cr},
+  return {всего_на_счетах:T.acc, на_счетах_бизнеса:T.biz, на_личных:T.me, мне_должны:{накладные_не_оплачены:T.inv, книжка_долгов:T.din}, я_должен:{книжка_долгов:T.dout, из_них_налоги:T.tax, кредиты:T.cr},
     свободные_деньги:T.net, счета:T.L.map(r=>({счёт:r.title, банк:r.bank, чей:r.own, ип:r.sup?supSurname(r.sup):"", валюта:mnCur(r), остаток:mnHas(r)?+r.bal:null, остаток_на:(r.at||"").slice(0,10), авто:mnApi(r)})),
     история_всего:mnHist(90).filter((x,i,a)=>i%7===0||i===a.length-1).map(x=>({дата:x.d, всего:x.v}))}; }
 /* всего на счетах по дням (последний известный остаток каждого счёта) */
@@ -120,7 +121,7 @@ function mnDraw(){
     <div class="mnkpi">
       ${tile("acc","", "На счетах сейчас", fm(T.acc)+" ₽", T.L.length?"бизнес "+pvdK(T.biz)+" · личные "+pvdK(T.me)+(T.miss?` · <em class="warn">без остатка: ${T.miss}</em>`:""):"счета ещё не добавлены")}
       ${tile("in","pos", "Вам должны", fm(T.owed)+" ₽", "накладные "+pvdK(T.inv)+(T.din?" · долги "+pvdK(T.din):""))}
-      ${tile("out","neg", "Вы должны", fm(T.owe)+" ₽", (T.cr?"кредиты "+pvdK(T.cr):"кредитов нет")+(T.dout?" · долги "+pvdK(T.dout):""))}
+      ${tile("out","neg", "Вы должны", fm(T.owe)+" ₽", (T.cr?"кредиты "+pvdK(T.cr):"кредитов нет")+(T.tax?" · налоги "+pvdK(T.tax):"")+(T.dout-T.tax>0.004?" · долги "+pvdK(r2(T.dout-T.tax)):""))}
       ${tile("net", T.net<0?"bad":"due", "Свободные деньги", fm(T.net)+" ₽", "если всё вернут и вы всё отдадите")}</div>
     ${T.stale.length?`<p class="mnstale">${pvIco("alert")}<span>Давно не обновляли: ${T.stale.slice(0,4).map(r=>"«"+esc(r.title)+"»").join(", ")}${T.stale.length>4?" и ещё "+(T.stale.length-4):""} — цифры могут быть неточными.</span></p>`:""}
     ${pre.length&&mnSrvOk()?`<div class="mnpre"><div><b>Ваши счета без банка по API</b><small>Т-Бизнес подтягивается сам. Озон Банк и личные карты сайту остаток не отдают — добавьте их и впишите остаток.</small></div>
@@ -141,7 +142,7 @@ function mnBreak(k){ const T=mnTot(); CARD_RE=()=>mnBreak(k);
      +T.dIn.map(x=>row(x.name||"—", "книжка долгов"+(x.due?" · вернуть до "+fd(x.due):""), dbLeft(x), "db", "pos")).join(""); }
   else if(k==="out"){ tt="Вы должны"; sub=fm(T.owe)+" ₽";
     h=T.crs.map(x=>row(x.r.title, (x.me?"личный":"бизнес")+" · остаток долга"+(x.eur?" (из евро, 1 € = 100 ₽)":""), x.debt, "cr:"+x.r.id, "neg")).join("")
-     +T.dOut.map(x=>row(x.name||"—", "книжка долгов"+(x.due?" · вернуть до "+fd(x.due):""), dbLeft(x), "db", "neg")).join(""); }
+     +T.dOut.map(x=>row(x.name||"—", (typeof isTax==="function"&&isTax(x)?"налог · "+(taxEstOf(x)?"примерно":"сумма от налоговой"):"книжка долгов")+(x.due?" · вернуть до "+fd(x.due):""), dbLeft(x), "db", "neg")).join(""); }
   else { tt="Свободные деньги"; sub="на счетах + вам должны − вы должны";
     h=row("На счетах сейчас", T.L.length+" "+plural(T.L.length,["счёт","счёта","счетов"]), T.acc, "acc")+row("Вам должны", "накладные и книжка долгов", T.owed, "in", "pos")+row("Вы должны", "кредиты и книжка долгов", -T.owe, "out", "neg")
      +`<div class="pvddr st"><span><b>Итого</b><small>столько останется, если всё вернут и вы всё отдадите</small></span><em class="${T.net<0?"neg":""}"><b>${fm(T.net)} ₽</b></em></div>`; }
