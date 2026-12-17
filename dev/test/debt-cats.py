@@ -13,7 +13,7 @@ async def main():
         await pg.click('[data-pv="debt"]'); await pg.wait_for_timeout(500)
         async def add(side, name, s, cat):
             await pg.evaluate(f"[...document.querySelectorAll('[data-dbk]')][{side}].click()"); await pg.wait_for_timeout(150)
-            await pg.fill('#db-name', name); await pg.wait_for_timeout(100)
+            await pg.evaluate("(()=>{const b=document.querySelector('.dbnew'); if(b&&getComputedStyle(b).display!='none'&&!b.classList.contains('on')) b.click();})()"); await pg.wait_for_timeout(80); await pg.fill('#db-name', name); await pg.wait_for_timeout(100)
             if cat: await pg.click(f'[data-dbac="{cat}"]')
             await pg.fill('#db-sum', s); await pg.click('[data-dbadd]'); await pg.wait_for_timeout(400)
         await add(1,'Герионпродукт','100000','sup')
@@ -32,9 +32,9 @@ async def main():
         ok(names==['Вова'], f'Личное: {names}')
         ok(await pg.evaluate("document.querySelector('[data-dbac=me]').classList.contains('on')"), 'в форме вид «Личное» при фильтре «Личное»')
         # вид по имени: новый долг Саиду при фильтре Личное -> подставится поставщик
-        await pg.fill('#db-name','саид'); await pg.wait_for_timeout(150)
+        await pg.evaluate("(()=>{const b=document.querySelector('.dbnew'); if(b&&getComputedStyle(b).display!='none'&&!b.classList.contains('on')) b.click();})()"); await pg.wait_for_timeout(80); await pg.fill('#db-name','саид'); await pg.wait_for_timeout(150)
         ok(await pg.evaluate("document.querySelector('[data-dbac=sup]').classList.contains('on')"), 'имя «Саид» подставило «Поставщик»')
-        await pg.fill('#db-name','')
+        await pg.evaluate("(()=>{const b=document.querySelector('.dbnew'); if(b&&getComputedStyle(b).display!='none'&&!b.classList.contains('on')) b.click();})()"); await pg.wait_for_timeout(80); await pg.fill('#db-name','')
         # смена в карточке
         await pg.click('[data-dbc=""]'); await pg.wait_for_timeout(300)
         c=pg.locator('.dbc', has_text='Вова'); (await c.locator('[data-dbopen]').click()) if not await c.evaluate('c=>c.classList.contains("open")') else None; await pg.wait_for_timeout(400)
