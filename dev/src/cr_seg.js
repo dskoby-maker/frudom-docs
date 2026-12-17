@@ -123,7 +123,7 @@ function crDraw(){
   const lastEnd=K.filter(x=>x.k.kind==="loan" && x.k.end).map(x=>x.k.end).sort().pop()||"";
   const cnt=f=>all.filter(r=>crOwOk(r,f)).length, fi=["all","biz","me"].indexOf(F);
   const anyFx=crRows().some(r=>!crRub(crObj(r)));
-  const seg=all.length||Aall.length?`<div class="crsegr"><div class="fdseg crowf" role="tablist" aria-label="Чьи кредиты" style="--x:${fi*100}%"><i></i>${[["all","Все"],["biz","Бизнес"],["me","Личные кредиты"]].map(([v,t])=>`<button type="button" role="tab" data-crf="${v}" class="${F===v?"on":""}" aria-selected="${F===v}">${t}<small>${cnt(v)}</small></button>`).join("")}</div>${anyFx?crCurSw(T):""}</div>`:"";
+  const seg=all.length||Aall.length?`<div class="crsegr"><div class="fdseg crowf" role="tablist" aria-label="Чьи кредиты" style="--x:${fi*100}%"><i></i>${[["all","Все"],["biz","Бизнес"],["me","Личные<span class=\"crowl\"> кредиты</span>"]].map(([v,t])=>`<button type="button" role="tab" data-crf="${v}" class="${F===v?"on":""}" aria-selected="${F===v}">${t}<small>${cnt(v)}</small></button>`).join("")}</div>${anyFx?crCurSw(T):""}</div>`:"";
   const emptyF=!K.length && !CRU.arch && all.length && F!=="all";
   box.innerHTML=`<div class="cr${CRU.anim?" anim":""}">
     <div class="dbhead mbhead"><div><h2>${F==="me"?"Личные кредиты":"Кредиты"}</h2><small>${F==="me"?"Ваши личные кредиты: прибыль бизнеса они не уменьшают. Здесь же — договор и всё важное по кредиту.":"Кредиты с одинаковым платежом и кредитные карты: сколько осталось, когда платить и сколько уходит на проценты."}</small></div><div class="mbhr">${mbSwitch("credit")}</div></div>
