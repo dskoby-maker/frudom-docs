@@ -86,8 +86,10 @@ function pvInit(){
     <button type="button" role="tab" data-pv="cus">${pvIco("cus")}<span class="pvl">По заказчикам</span><span class="pvs">Заказчики</span></button>
     <button type="button" role="tab" data-pv="fin">${pvIco("fin")}<span class="pvl">Расходы и доходы</span><span class="pvs">Расходы</span></button>
     <button type="button" role="tab" data-pv="bank">${pvIco("bank")}<span class="pvl">Поступления</span><span class="pvs">Банк</span><em id="pv-bkn" hidden></em></button>
-    <button type="button" role="tab" data-pv="debt">${pvIco("debt")}<span class="pvl">Долги</span><span class="pvs">Долги</span><em id="pv-dbn" hidden></em></button></div>`);
-  tab.insertAdjacentHTML("beforeend", `<div class="card pfv-cus" id="pv-cus"></div><div class="card pfv-fin" id="pv-fin"></div><div class="card pfv-bank" id="pv-bank"></div><div class="card pfv-debt" id="pv-debt"></div>`);
+    <button type="button" role="tab" data-pv="debt">${pvIco("debt")}<span class="pvl">Долги</span><span class="pvs">Долги</span><em id="pv-dbn" hidden></em></button>
+    <button type="button" role="tab" data-pv="money">${pvIco("wallet")}<span class="pvl">Деньги</span><span class="pvs">Деньги</span></button></div>`);
+  tab.insertAdjacentHTML("beforeend", `<div class="card pfv-cus" id="pv-cus"></div><div class="card pfv-fin" id="pv-fin"></div><div class="card pfv-bank" id="pv-bank"></div><div class="card pfv-debt" id="pv-debt"></div><div class="card pfv-money" id="pv-money"></div>`);
+  $("#pv-money").addEventListener("click", mnClick); $("#pv-money").addEventListener("keydown", mnKey);
   $("#pv-seg").addEventListener("click", e=>{ const b=e.target.closest("[data-pv]"); if(!b) return; PV().v=b.dataset.pv; saveLocal(); pvDraw(); window.scrollTo({top:0, behavior:"smooth"}); });
   $("#pv-cus").addEventListener("click", pvCusClick);
   $("#pv-cus").addEventListener("change", e=>{ if(e.target.id==="pv-ms"){ PV().ms=e.target.value; PVMG.n=50; saveLocal(); pvCusDraw(true); } });
@@ -117,7 +119,7 @@ function pvDraw(){
   $("#pv-seg").style.setProperty("--i", i);
   if(typeof bnBadge==="function") bnBadge();
   pvDbBadge();
-  if(f.v==="cus") pvCusDraw(); else if(f.v==="fin") pvFinDraw(); else if(f.v==="bank") pvBankDraw(); else if(f.v==="debt") dbDraw();
+  if(f.v==="cus") pvCusDraw(); else if(f.v==="fin") pvFinDraw(); else if(f.v==="bank") pvBankDraw(); else if(f.v==="debt") dbDraw(); else if(f.v==="money"){ MNU.anim=true; mnDraw(); }
 }
 const pvMonBar = () => { const m=pvMonth(), all=m==="all";
   return `<div class="pvmon"><button type="button" class="pvarr" data-pvm="-1" aria-label="Прошлый месяц" ${all?"disabled":""}>‹</button>
