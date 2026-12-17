@@ -1080,6 +1080,21 @@ async function dbtLoad(force){ if(DBT.busy) return; if(!force && DBT.at && Date.
 function dbtItem(){ if(DBT.v==null) return null; const v=DBT.v;
   return {id:DBT_ID, sheet:1, side:v<0?DB_IN:DB_OUT, name:"Таня", sum:String(Math.abs(v)), paid:"0", date:DBT.last||todayISO(), due:"", note:"из таблицы «Склад Мелитопольская» · вкладка «ДАНЯ»", closed:Math.abs(v)<0.005?"1":"", pays:"[]"}; }
 function dbAll(){ const t=dbtItem(); return t?[t].concat(pfArr("debts")):pfArr("debts"); }
+/* вид долга: «Поставщики» / «Личное» (17.12.2026, просьба Даниила). Хранится в личных настройках (prefs.dbCat {ID долга: sup|me}) —
+   долги видит только Даниил, поэтому Code.gs не менялся. Долг без своей отметки берёт вид других долгов этого же человека. */
+const DB_CATS={sup:"Поставщики", me:"Личное"}, DB_CAT1={sup:"поставщик", me:"личное"};
+function dbCatMap(){ const m=getPrefs().dbCat; return m&&typeof m==="object"?m:{}; }
+function dbCatOf(x, m){ m=m||dbCatMap(); if(!x) return ""; if(DB_CATS[m[x.id]]) return m[x.id]; const n=norm(x.name||""); if(!n) return "";
+  for(const y of dbAll()) if(y.id!==x.id && DB_CATS[m[y.id]] && norm(y.name||"")===n) return m[y.id]; return ""; }
+function dbCatByName(name){ const n=norm(name||""), m=dbCatMap(); if(!n) return ""; for(const y of dbAll()) if(DB_CATS[m[y.id]] && norm(y.name||"")===n) return m[y.id]; return ""; }
+function dbCatSet(id, c){ const p=getPrefs(), m=Object.assign({}, dbCatMap()); if(DB_CATS[c]) m[id]=c; else delete m[id]; p.dbCat=m; setPrefs(p,true); }
+function dbCatOk(x, m){ const c=DBUI.cat||""; if(!c) return true; const v=dbCatOf(x, m); return c==="none"?!v:v===c; }
+function dbCatBar(){ const m=dbCatMap(), all=dbAll().filter(x=>dbLeft(x)>0.004), n={sup:0, me:0, none:0}; all.forEach(x=>{ n[dbCatOf(x,m)||"none"]++; });
+  if(DBUI.cat==="none" && !n.none) DBUI.cat="";
+  const b=(k, t, c)=>`<button type="button" data-dbc="${k}" class="${(DBUI.cat||"")===k?"on":""}" aria-pressed="${(DBUI.cat||"")===k}">${t}${c!=null?` <em>${c}</em>`:""}</button>`;
+  return `<div class="pfchips dbcats" role="group" aria-label="Какие долги: поставщики или личные">${b("","Все", all.length)}${b("sup","Поставщики", n.sup)}${b("me","Личное", n.me)}${n.none?b("none","Без вида", n.none):""}</div>`; }
+function dbCatRow(x){ const v=dbCatOf(x), own=DB_CATS[dbCatMap()[x.id]];
+  return `<div class="dbcr"><span class="muted">Вид долга${v&&!own?" (как у других долгов «"+esc(x.name||"")+"»)":""}:</span>${Object.keys(DB_CATS).map(k=>`<button type="button" class="chip${v===k?" on":""}" aria-pressed="${v===k}" data-dbcat="${esc(x.id)}|${k}">${DB_CATS[k]}</button>`).join("")}</div>`; }
 function dbtWhen(){ if(!DBT.at) return ""; const d=new Date(DBT.at), t=todayISO(), di=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   return (di===t?"сегодня":fd(di))+" в "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
 function dbtBody(){ const v=DBT.v||0;
@@ -1089,7 +1104,7 @@ function dbtBody(){ const v=DBT.v||0;
       <div class="dbpb"><button type="button" class="btn pri" data-dbtre ${DBT.busy?"disabled":""}>Обновить из таблицы</button><a class="btn" href="${DBT_URL}" target="_blank" rel="noopener">Открыть таблицу ↗</a></div></div>`;
   const L=DBT.rows||[];
   const hist=`<div class="dbhs"><div class="dbhsh"><b>Последние записи в таблице</b>${L.length?`<span class="muted">${L.length}</span>`:""}</div>${L.length?`<div class="dbhist">${L.map(r=>`<div><span>${r.d?fd(r.d)+" · ":""}${esc(r.n)}${r.w?` · <span class="muted">${esc(r.w)}</span>`:""}</span><b>${r.s<0?"−":""}${fm(Math.abs(r.s))} ₽</b></div>`).join("")}</div>`:`<div class="muted dbnone">Записей пока не видно</div>`}</div>`;
-  return head+hist; }
+  return head+dbCatRow(dbtItem()||{id:DBT_ID, name:"Таня"})+hist; }
 /* после загрузки — обновить плитки, счётчик и список на месте */
 function dbtPaint(){ pvDbBadge();
   const box=$("#pv-debt"); if(!box || PV().dv==="board" || PV().dv==="credit" || PV().dv==="fix") return;
@@ -1124,11 +1139,12 @@ function dbSugKey(e){ const box=$("#db-sug"); if(!box || box.hidden) return fals
   if(e.key==="Enter" && DBSG.i>=0){ e.preventDefault(); B[DBSG.i].click(); return true; }
   if(e.key==="Escape"){ e.preventDefault(); dbSugClose(); return true; }
   return false; }
-function dbShow(){ const q=norm(DBUI.q||""); return dbAll().filter(x=>{
+function dbShow(){ const q=norm(DBUI.q||""), cm=dbCatMap(); return dbAll().filter(x=>{
   if(DBUI.flt==="open" && dbLeft(x)<=0.004) return false;
   if(DBUI.flt==="in" && (x.side===DB_OUT || dbLeft(x)<=0.004)) return false;
   if(DBUI.flt==="out" && (x.side!==DB_OUT || dbLeft(x)<=0.004)) return false;
   if(DBUI.flt==="late" && !dbLate(x)) return false;
+  if(!dbCatOk(x, cm)) return false;
   return !q || norm((x.name||"")+" "+(x.note||"")).includes(q);
 }).sort((a,b)=>(b.sheet?1:0)-(a.sheet?1:0)||(b.date||"").localeCompare(a.date||"")||String(b.id).localeCompare(String(a.id))); }
 function dbAdd(){
@@ -1137,6 +1153,7 @@ function dbAdd(){
   if(!(v>0)){ toast("err","Напишите сумму",""); const el=$("#db-sum"); if(el) el.focus(); return; }
   const x={id:uid(), date:DBUI.date||todayISO(), side:DBUI.side===DB_OUT?DB_OUT:DB_IN, name, sum:String(r2(v)), paid:"0", due:DBUI.due||"", note:(DBUI.note||"").trim(), closed:"", pays:"[]", by:curUser()||""};
   DBUI.name=""; DBUI.sum=""; DBUI.note=""; DBUI.due=""; dbOpen=x.id;
+  if(DB_CATS[DBUI.ac]){ const p=getPrefs(), m=Object.assign({}, dbCatMap()); m[x.id]=DBUI.ac; p.dbCat=m; p.dbCatLast=DBUI.ac; setPrefs(p,true); }
   dbPut(x, x.side+": "+name+" — "+fm(v)+" ₽");
   toast("ok","Долг записан", name+" · "+fm(v)+" ₽");
 }
@@ -1183,14 +1200,14 @@ function dbEdit(id){
 }
 function dbDel(id){
   const x=pfArr("debts").find(y=>y.id===id); if(!x) return;
-  D.debts=pfArr("debts").filter(y=>y.id!==id); if(dbOpen===id) dbOpen="";
+  D.debts=pfArr("debts").filter(y=>y.id!==id); if(dbOpen===id) dbOpen=""; if(dbCatMap()[id]) dbCatSet(id, "");
   dirty("debts", id, true); logEv("Прибыль","Удалён долг «"+x.name+"»: "+x.side+" "+fm(+x.sum||0)+" ₽"); saveLocal(); if(curTab==="profit" && !dbSoft(id)) drawProfit();
 }
 function dbHead(x){
   const left=dbLeft(x), inn=x.side!==DB_OUT, late=dbLate(x), paid=+x.paid||0, sum=+x.sum||0, done=left<=0.004, forg=done && paid<sum-0.004;
   const w=sum>0?Math.min(100, paid/sum*100):(done?100:0), part=!done && paid>0.004;
   const letter=esc((x.name||"?").trim().slice(0,1).toUpperCase());
-  return `<span class="dbwho"><span class="dbava" aria-hidden="true">${letter}</span><span class="pdn"><b>${esc(x.name||"Без имени")}</b><small class="dbmeta"><span class="dbk ${inn?"":"out"}">${esc(x.side||DB_IN)}</span>${x.sheet?`<span class="dbk tbl">из таблицы</span>`:""}<span>${fd(x.date)}</span>${late?`<span class="dbk late">просрочен</span>`:""}</small>${x.note?`<small class="dbnt">${esc(x.note)}</small>`:""}</span></span>
+  return `<span class="dbwho"><span class="dbava" aria-hidden="true">${letter}</span><span class="pdn"><b>${esc(x.name||"Без имени")}</b><small class="dbmeta"><span class="dbk ${inn?"":"out"}">${esc(x.side||DB_IN)}</span>${(c=>c?`<span class="dbk c-${c}">${DB_CAT1[c]}</span>`:"")(dbCatOf(x))}${x.sheet?`<span class="dbk tbl">из таблицы</span>`:""}<span>${fd(x.date)}</span>${late?`<span class="dbk late">просрочен</span>`:""}</small>${x.note?`<small class="dbnt">${esc(x.note)}</small>`:""}</span></span>
       <span class="pdd"><small>${done?(forg?"Закрыт":"Погашен"):"Осталось"}</small><b>${done?fm(sum):fm(left)}</b>${part?`<small class="dbof">из ${fm(sum)}</small>`:""}</span><span class="pda" aria-hidden="true">▾</span>
       ${part?`<span class="dbprog"><span class="pdbar"><i style="--w:${w.toFixed(1)}%"></i></span><small>${inn?"вернули":"отдали"} ${fm(paid)} ₽ · ${Math.round(w)}%</small></span>`:""}`;
 }
@@ -1205,7 +1222,7 @@ function dbBody(x){
   const hist=`<div class="dbhs"><div class="dbhsh"><b>История погашений</b>${pays.length?`<span class="muted">${pays.length} · ${fm(paid)} ₽</span>`:""}</div>${pays.length?`<div class="dbhist">${pays.slice().reverse().map(p=>`<div><span>${fd(p.date)}${p.note?` · ${esc(p.note)}`:""}</span><b>${fm(+p.sum||0)} ₽</b><button type="button" class="dbpx" data-dbpdel="${esc(x.id)}|${esc(p.id||"")}" title="Убрать это погашение" aria-label="Убрать это погашение">×</button></div>`).join("")}</div>`:`<div class="muted dbnone">Погашений пока нет</div>`}</div>`;
   const ed=`<details class="dbed"><summary>Изменить долг</summary><div class="grid"><label class="f">Кто<input class="db-name" value="${esc(x.name||"")}"></label><label class="f">Сторона<select class="db-side"><option value="${DB_IN}"${inn?" selected":""}>${DB_IN}</option><option value="${DB_OUT}"${!inn?" selected":""}>${DB_OUT}</option></select></label><label class="f">Сумма долга<input class="db-sum" inputmode="decimal" value="${esc(String(x.sum||"").replace(".",","))}"></label><label class="f">Вернуть до<input type="date" class="db-due" value="${esc(x.due||"")}"></label><label class="f wide">Заметка<input class="db-note" maxlength="200" value="${esc(x.note||"")}"></label></div>
       <div class="dbeda"><button type="button" class="btn sm" data-dbedit="${esc(x.id)}">Сохранить правку</button>${left>0.004?`<button type="button" class="btn ghost sm" data-dbclose="${esc(x.id)}">Закрыть без оплаты</button>`:(forg?`<button type="button" class="btn ghost sm" data-dbre="${esc(x.id)}">Снова открыть</button>`:"")}<span style="flex:1"></span><button type="button" class="btn ghost sm danger" data-dbdel="${esc(x.id)}">Удалить</button></div></details>`;
-  return pay+hist+ed;
+  return dbCatRow(x)+pay+hist+ed;
 }
 function dbCard(x, i){
   const left=dbLeft(x), op=dbOpen===x.id, inn=x.side!==DB_OUT;
@@ -1252,24 +1269,26 @@ function dbPaintList(){
   document.querySelectorAll("#db-tools [data-dbf]").forEach(b=>{ const on=b.dataset.dbf===DBUI.flt; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
 }
 function dbKpiHtml(){
-  const all=dbAll(), inn=r2(all.filter(x=>x.side!==DB_OUT).reduce((a,x)=>a+dbLeft(x),0)), out=r2(all.filter(x=>x.side===DB_OUT).reduce((a,x)=>a+dbLeft(x),0)), net=r2(inn-out), lateN=all.filter(dbLate).length;
+  const cm=dbCatMap(), all=dbAll().filter(x=>dbCatOk(x, cm)), inn=r2(all.filter(x=>x.side!==DB_OUT).reduce((a,x)=>a+dbLeft(x),0)), out=r2(all.filter(x=>x.side===DB_OUT).reduce((a,x)=>a+dbLeft(x),0)), net=r2(inn-out), lateN=all.filter(dbLate).length;
   return `<div class="pvkpi dbkpi"><div class="pos go" data-dbf="in" role="button" tabindex="0" title="Показать, кто должен мне"><small>Мне должны</small><b>${fm(inn)} ₽</b><span>${all.filter(x=>x.side!==DB_OUT && dbLeft(x)>0.004).length} открытых</span></div>
       <div class="due go" data-dbf="out" role="button" tabindex="0" title="Показать, кому должен я"><small>Я должен</small><b>${fm(out)} ₽</b><span>${all.filter(x=>x.side===DB_OUT && dbLeft(x)>0.004).length} открытых</span></div>
       <div class="${net<0?"neg":"pos"} go" data-dbf="${lateN?"late":"open"}" role="button" tabindex="0" title="${lateN?"Показать просроченные":"Показать все открытые"}"><small>Разница</small><b>${net<0?"−":""}${fm(Math.abs(net))} ₽</b><span>${Math.abs(net)<0.005?"всё ровно":net<0?"вы должны больше":"вам должны больше"}${lateN?" · просрочено "+lateN:""}</span></div></div>`;
 }
 function dbDraw(){
   const box=$("#pv-debt"); if(!box) return; if(PV().dv==="board"){ PV().dv="book"; saveLocal(); } if(PV().dv==="credit") return crDraw(); if(PV().dv==="fix") return fxDraw();
-  if(!DBUI.date) DBUI.date=todayISO(); if(!DBUI.payDate) DBUI.payDate=todayISO();
+  if(!DBUI.date) DBUI.date=todayISO(); if(!DBUI.payDate) DBUI.payDate=todayISO(); if(!DB_CATS[DBUI.ac]) DBUI.ac=DBUI.cat==="me"||DBUI.cat==="sup"?DBUI.cat:(getPrefs().dbCatLast==="me"?"me":"sup");
   const ae=document.activeElement, fid=ae && box.contains(ae) && ae.id ? ae.id : "", pos=fid?ae.selectionStart:null;
   const all=pfArr("debts"), inn=r2(all.filter(x=>x.side!==DB_OUT).reduce((a,x)=>a+dbLeft(x),0)), out=r2(all.filter(x=>x.side===DB_OUT).reduce((a,x)=>a+dbLeft(x),0)), net=r2(inn-out);
   const lateN=all.filter(dbLate).length; dbtLoad();
   box.innerHTML=`<div class="dbhead"><div><h2>Долги</h2><small>Отдельная книжка: кто должен вам и кому должны вы. Оплаты накладных остаются в «Обзоре».</small></div><div class="mbhr">${mbSwitch("book")}</div></div>
     <p class="note" ${pfLoaded && !D.dbSrv?"":"hidden"}>Чтобы долги были видны на всех устройствах, обновите скрипт таблицы. Пока они хранятся только здесь.</p>
+    ${dbCatBar()}
     ${dbKpiHtml()}
     <div class="dbadd"><label class="f dbkind"><span>Сторона</span><div class="fdseg" id="db-side" style="--x:${DBUI.side===DB_OUT?"100%":"0"}"><i></i><button type="button" data-dbk="${DB_IN}" class="${DBUI.side===DB_OUT?"":"on"}" aria-pressed="${DBUI.side!==DB_OUT}">Мне должны</button><button type="button" data-dbk="${DB_OUT}" class="${DBUI.side===DB_OUT?"on":""}" aria-pressed="${DBUI.side===DB_OUT}">Я должен</button></div></label>
       <div class="f dbwho"><label for="db-name">Кто</label><div class="dbsw"><input id="db-name" maxlength="160" placeholder="имя или компания" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="db-sug" value="${esc(DBUI.name||"")}"><div class="dbsug" id="db-sug" role="listbox" hidden></div></div></div>
       <label class="f dbsum"><span>Сумма, ₽</span><input id="db-sum" inputmode="decimal" placeholder="0" value="${esc(DBUI.sum||"")}"></label>
       <label class="f dbgo"><span class="dbph">.</span><button type="button" class="btn pri" data-dbadd>Добавить</button></label>
+      <label class="f dbac"><span>Вид долга</span><div class="fdseg" id="db-ac" style="--x:${DBUI.ac==="me"?"100%":"0"}"><i></i><button type="button" data-dbac="sup" class="${DBUI.ac==="me"?"":"on"}" aria-pressed="${DBUI.ac!=="me"}">Поставщик</button><button type="button" data-dbac="me" class="${DBUI.ac==="me"?"on":""}" aria-pressed="${DBUI.ac==="me"}">Личное</button></div></label>
       <label class="f dbwhen"><span>Когда возник</span><input type="date" id="db-date" value="${esc(DBUI.date)}"></label>
       <label class="f dbdue"><span>Вернуть до</span><input type="date" id="db-due" value="${esc(DBUI.due||"")}"></label>
       <label class="f dbnote"><span>Заметка</span><input id="db-note" maxlength="200" placeholder="за что" value="${esc(DBUI.note||"")}"></label></div>
@@ -1280,11 +1299,16 @@ function dbDraw(){
   if(fid){ const el=document.getElementById(fid); if(el){ el.focus(); try{ if(pos!=null && el.setSelectionRange) el.setSelectionRange(pos,pos); }catch(e){} } }
 }
 function dbInput(e){ const t=e.target;
-  if(t.id==="db-name"){ DBUI.name=t.value; dbSugOpen(); } else if(t.id==="db-sum") DBUI.sum=t.value; else if(t.id==="db-date") DBUI.date=t.value; else if(t.id==="db-due") DBUI.due=t.value; else if(t.id==="db-note") DBUI.note=t.value;
+  if(t.id==="db-name"){ DBUI.name=t.value; dbSugOpen(); dbAcAuto(); } else if(t.id==="db-sum") DBUI.sum=t.value; else if(t.id==="db-date") DBUI.date=t.value; else if(t.id==="db-due") DBUI.due=t.value; else if(t.id==="db-note") DBUI.note=t.value;
   else if(t.id==="db-q"){ DBUI.q=t.value; dbPaintList(); } else if(t.id==="db-pay"){ DBUI.pay=t.value; dbPayHint(); } else if(t.id==="db-paydate") DBUI.payDate=t.value; else if(t.id==="db-paynote") DBUI.payNote=t.value;
 }
-function dbClick(e){ const sg=e.target.closest("[data-dbsug]"); if(sg){ const el=$("#db-name"); DBUI.name=sg.dataset.dbsug; if(el){ el.value=DBUI.name; } dbSugClose(); const nx=$("#db-sum"); if(nx) nx.focus(); return; }
-  const b=e.target.closest("[data-dbk],[data-dbf],[data-dbopen],[data-dbadd],[data-dbpay],[data-dball],[data-dbundo],[data-dbclose],[data-dbre],[data-dbedit],[data-dbdel],[data-dbq],[data-dbpdel],[data-dbtre]"); if(!b) return;
+/* «Кто» уже был в долгах с видом — подставить его вид */
+function dbAcAuto(){ const c=dbCatByName(DBUI.name); if(!c || c===DBUI.ac) return; DBUI.ac=c; const g=$("#db-ac"); if(!g) return; g.style.setProperty("--x", c==="me"?"100%":"0"); g.querySelectorAll("[data-dbac]").forEach(b=>{ const on=b.dataset.dbac===c; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); }
+function dbClick(e){ const sg=e.target.closest("[data-dbsug]"); if(sg){ const el=$("#db-name"); DBUI.name=sg.dataset.dbsug; if(el){ el.value=DBUI.name; } dbSugClose(); dbAcAuto(); const nx=$("#db-sum"); if(nx) nx.focus(); return; }
+  const b=e.target.closest("[data-dbk],[data-dbf],[data-dbopen],[data-dbadd],[data-dbpay],[data-dball],[data-dbundo],[data-dbclose],[data-dbre],[data-dbedit],[data-dbdel],[data-dbq],[data-dbpdel],[data-dbtre],[data-dbc],[data-dbac],[data-dbcat]"); if(!b) return;
+  if(b.dataset.dbc!=null){ DBUI.cat=b.dataset.dbc; if(DB_CATS[DBUI.cat]) DBUI.ac=DBUI.cat; dbDraw(); return; }
+  if(b.dataset.dbac){ DBUI.ac=b.dataset.dbac; const g=$("#db-ac"); if(g){ g.style.setProperty("--x", DBUI.ac==="me"?"100%":"0"); g.querySelectorAll("[data-dbac]").forEach(y=>{ const on=y.dataset.dbac===DBUI.ac; y.classList.toggle("on", on); y.setAttribute("aria-pressed", on); }); } return; }
+  if(b.dataset.dbcat){ const [id,c]=b.dataset.dbcat.split("|"), x=dbAll().find(y=>y.id===id); const was=dbCatOf(x); dbCatSet(id, was===c && DB_CATS[dbCatMap()[id]]?"":c); toast("ok", x?(x.name||"Долг"):"Долг", DB_CATS[dbCatOf(x)]?"Теперь в «"+DB_CATS[dbCatOf(x)]+"»":"Вид снят"); dbDraw(); return; }
   if(b.dataset.dbtre!=null){ dbtLoad(true); return; }
   if(b.dataset.dbq){ const el=$("#db-pay"); DBUI.pay=String(b.dataset.dbq).replace(".",","); if(el){ el.value=DBUI.pay; el.focus(); } dbPayHint(); return; }
   if(b.dataset.dbpdel){ const [id,pid]=b.dataset.dbpdel.split("|"); if(!armed(b,"Убрать?")) return; dbUndo(id, pid||""); return; }
