@@ -62,7 +62,7 @@ const ctx={ SpreadsheetApp:{getActive:()=>ss, openById:id=>{ const X=ctx.__ext&&
       return R(404,{message:'not found'}); }
     const tbFake=(u,tok)=>{ const tb=ctx.__tb||{}, T=(tb.tokens||{})[tok]; globalThis.__tbCalls=(globalThis.__tbCalls||0)+1;   /* тестовый Т-Бизнес: ctx.__tb = {tokens:{токен:{accounts, ops}}, sslFail, proxy:{key}} */
       if(!T) return {code:401, text:'{"errorMessage":"unauthorized"}'};
-      if(/bank-accounts/.test(u)) return {code:200, text:JSON.stringify(T.accounts.map(a=>({accountNumber:a,currency:'643',name:'Расчётный'})))};
+      if(/bank-accounts/.test(u)) return {code:200, text:JSON.stringify(T.accounts.map(a=>typeof a==='string'?Object.assign({accountNumber:a,currency:'643',name:'Расчётный'}, (T.bal||{})[a]!=null?{balance:{otb:(T.bal||{})[a],authorized:0,pendingPayments:0}}:{}):a))};   /* T.bal = {счёт: остаток} — для «Деньги» */
       if(/statement/.test(u)){ const acc=new URL('https://x'+u.replace(/^https?:\/\/[^/]+/,'')).searchParams.get('accountNumber'); return {code:200, text:JSON.stringify({operations:(T.ops||[]).filter(x=>!x.acc||x.acc===acc)})}; }
       return {code:404, text:'{}'}; };
     if(/business\.tbank\.ru/.test(url)){ if((ctx.__tb||{}).sslFail) throw new Error('Ошибка SSL: '+url);

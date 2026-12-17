@@ -147,7 +147,7 @@ function pvdCash(){
     else if(k.next && k.nsum>0.004 && k.next<=end){ F.push({d:k.next<td?td:k.next, v:-k.nsum, t:"cr", r, n:"Карта «"+r.title+"»", s:"минимальный платёж"}); } crN0++; });
   pfArr("debts").forEach(x=>{ const left=dbLeft(x); if(left<=0.004 || x.side!==DB_OUT) return; const d=x.due||""; if(!d || d>end) return; F.push({d:d<td?td:d, v:-left, t:"db", late:d<td, x, n:"Долг: "+(x.name||"—"), s:d<td?"срок прошёл "+fd(d):"вернуть до "+fd(d)}); });
   const a90=pvdAdd(td,-90), L=pfArr("pother").filter(x=>x.date>a90 && x.date<=td && pvKind(x)!=="inc" && !crPo.has(x.id) && !String(x.id).startsWith("oz-")), daily=r2(L.reduce((a,x)=>a+(+x.sum||0),0)/90);
-  const days=pvdDays(td, end), bal=getPrefs().cashNow, b0=bal && +bal.s ? +bal.s : null; let c=0, minV=0, minD="", gap="";
+  const days=pvdDays(td, end), bal=(typeof mnCashNow==="function"&&mnCashNow())||getPrefs().cashNow, b0=bal && +bal.s ? +bal.s : null; let c=0, minV=0, minD="", gap="";
   const S=days.map(d=>{ const fl=F.filter(x=>x.d===d), inn=fl.filter(x=>x.v>0).reduce((a,x)=>a+x.v,0), out=fl.filter(x=>x.v<0).reduce((a,x)=>a+x.v,0)-daily; c=r2(c+inn+out);
     const b=b0!=null?r2(b0+c):c; if(b<minV){ minV=b; minD=d; } if(!gap && b<0) gap=d; return {d, inn:r2(inn), out:r2(out), cum:c, b}; });
   const wk=[]; for(let i=0;i<S.length;i+=7){ const w=S.slice(i,i+7); wk.push({a:w[0].d, b:w[w.length-1].d, inn:r2(w.reduce((s,x)=>s+x.inn,0)), out:r2(w.reduce((s,x)=>s+x.out,0)), end:w[w.length-1].b}); }
@@ -283,7 +283,7 @@ function pvdAiData(){ const FR=pvFinR(), d1=FR.d1==="0000"?pvdAdd(todayISO(),-36
   const dbs=pfArr("debts").filter(x=>dbLeft(x)>0.004).map(x=>({сторона:x.side, кто:x.name, осталось:dbLeft(x), срок:x.due||""}));
   return {сегодня:todayISO(), период:{с:d1, по:d2, название:FR.R.lab}, итоги:{фактическая_прибыль:P.fact, ожидаемая_прибыль:P.expect, предварительная_прибыль:P.prelim, ждём_оплату_прибыль:P.okDue, накладных_без_закупки:P.missN, продажа_без_закупки:P.missRev, обычная_маржа_проц:Math.round(P.M.m*1000)/10, прочие_доходы:T.I, расходы:T.E, личные:T.P, лимит_личных:+(getPrefs().perLim||0)||null, остаётся:P.rest},
     по_месяцам:months, заказчики:Object.values(byC).sort((a,b)=>b.продажа-a.продажа), товары_топ30:prods, накладные_в_минус:neg, неоплаченные:unpaid, крупные_записи:recs, кредиты:cr, долги:dbs,
-    деньги_30_дней:{остаток_на_счетах:C.b0, придёт:C.inn, уйдёт:C.out, обычные_траты_в_день:C.daily, разрыв_с:C.gap||null, минимум:C.minV, по_неделям:C.wk}}; }
+    деньги_на_счетах:(typeof mnAi==="function"?mnAi():null), деньги_30_дней:{остаток_на_счетах:C.b0, придёт:C.inn, уйдёт:C.out, обычные_траты_в_день:C.daily, разрыв_с:C.gap||null, минимум:C.minV, по_неделям:C.wk}}; }
 const PVD_AI_SYS=`Ты — опытный финансовый аналитик малого оптового бизнеса «Фруктовый Дом» (поставки свежих овощей, фруктов, зелени, сухофруктов госзаказчикам и компаниям в Москве; владелец — Даниил, три ИП на АУСН 8% без НДС; закупщик Саид покупает товар на рынке под каждую накладную).
 Тебе дают сводку реальных данных сайта за выбранный период (JSON). Сделай анализ по-русски, просто, без жаргона, для владельца, который не бухгалтер.
 Правила:
@@ -333,7 +333,7 @@ function pvdClick(e){ const t=e.target;
   const k=t.closest("[data-pvdk]"); if(k){ pvdKpiCard(k.dataset.pvdk); return true; }
   const ch=t.closest("[data-pvdch]"); if(ch){ PV().ch=ch.dataset.pvdch; saveLocal(); pvFinDraw(); return true; }
   const at=t.closest("[data-pvdatt]"); if(at){ const fn=PVD.go[at.dataset.pvdatt]; if(fn) fn(); return true; }
-  const c=t.closest("[data-pvdc]"); if(c){ const v=c.dataset.pvdc; if(v==="bal") pvdBalOpen(); else if(v==="bud") pvdBudOpen(); return true; }
+  const c=t.closest("[data-pvdc]"); if(c){ const v=c.dataset.pvdc; if(v==="bal"){ if(typeof mnCashNow==="function" && mnCashNow()){ PV().v="money"; saveLocal(); pvDraw(); window.scrollTo({top:0, behavior:"smooth"}); } else pvdBalOpen(); } else if(v==="bud") pvdBudOpen(); return true; }
   const w=t.closest("[data-pvdw]"); if(w){ pvdCashCard(+w.dataset.pvdw); return true; }
   if(t.closest("[data-pvdai]")){ pvdAiOpen(false); return true; }
   const lt=t.closest("[data-pvdlt]"); if(lt){ PV().lt=lt.dataset.pvdlt; saveLocal(); pvFinDraw(); return true; }

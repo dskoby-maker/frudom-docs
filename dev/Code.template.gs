@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 86;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 87;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -54,6 +54,10 @@ const S = {
     ['title','Доска'],['ord','Порядок'],['arch','Закрыта'],['upd','Изменено'],['by','Кто менял'],['id','ID (не менять)'],['data','Шаги и заметки (не редактировать)']]},
   credits: { title: 'Кредиты', key: 'id', cols: [
     ['title','Кредит'],['kind','Вид'],['bank','Банк'],['own','Чей'],['debt','Долг сейчас'],['next','Ближайший платёж'],['nsum','Сумма платежа'],['arch','Закрыт'],['ord','Порядок'],['upd','Изменено'],['by','Кто менял'],['id','ID (не менять)'],['data','Настройки и операции (не редактировать)']]},
+  /* «Прибыль» → «Деньги» (Code.gs ≥ 87, 17.12.2026): остатки на всех счетах. Счета Т-Бизнеса (ID «tb-<номер счёта>») обновляет скрипт (bank op:'bal' и ночной смотритель),
+     остальные (Озон Банк, личные карты) — вписываются на сайте. data — JSON {h:[[дата, остаток]]} — остаток на конец каждого дня, когда он был известен */
+  money: { title: 'Деньги на счетах', key: 'id', cols: [
+    ['title','Счёт'],['bank','Банк'],['own','Чей'],['sup','ID поставщика (ИП)'],['kind','Откуда остаток'],['bal','Остаток'],['cur','Валюта'],['at','Остаток на (время)'],['acc','Номер счёта'],['arch','Скрыт'],['ord','Порядок'],['upd','Изменено'],['by','Кто менял'],['id','ID (не менять)'],['data','История остатков (не редактировать)']]},
   purchases: { title: 'Закупки', key: 'id', cols: [
     ['date','Дата закупки'],['points','Точки'],['total','Потрачено'],['status','Статус'],['text','Сообщения закупщика'],['updated','Изменено'],['id','ID (не менять)'],['state','Выбор накладных (не редактировать)']]},
   daytasks: { title: 'Задачи на день', key: 'id', cols: [
@@ -1469,6 +1473,36 @@ function oz2Pay_(p) { let R = p.rows; if (typeof R === 'string') { try { R = JSO
   sh.getRange('X4:Z').setNumberFormat('dd.MM.yyyy'); sh.getRange('AC4:AC').setNumberFormat('dd.MM.yyyy'); sh.getRange('AF4:AF').setNumberFormat('dd.MM.yyyy');
   sh.getRange('J1:K1').setValues([['Выплаты обновлены:', new Date()]]); sh.getRange('K1').setNumberFormat('dd.MM.yyyy HH:mm');
   return { ok: true, ver: CODE_VER, n: rows.length }; }
+/* остаток счёта из ответа /api/v4/bank-accounts: balance — объект {otb, authorized, pending…} или число */
+function tbBal_(a) {
+  const b = a ? a.balance : null, n = v => (v === null || v === undefined || v === '' || isNaN(+v)) ? null : +v;
+  if (b === null || b === undefined) return { v: n(a && (a.otb != null ? a.otb : a.amount)) };
+  if (typeof b !== 'object') return { v: n(b) };
+  const v = n(b.otb) != null ? n(b.otb) : n(b.balance) != null ? n(b.balance) : n(b.amount) != null ? n(b.amount) : n(b.available);
+  return { v: v, hold: n(b.authorized), keys: Object.keys(b).join(',') };
+}
+/* остатки по всем подключённым ИП → строки «tb-<счёт>» листа «Деньги на счетах» (название, «Чей», порядок, «Скрыт» не трогаем) */
+function moneyTb_() {
+  const keys = tbKeys_(), sn = nameMap_('suppliers'), errs = [], got = [], tz = 'Europe/Moscow', now = new Date(), day = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+  Object.keys(keys).forEach(sid => { const K = keys[sid]; if (!K || !K.k) return;
+    try { const j = tbGet_('/api/v4/bank-accounts', K.k), L = Array.isArray(j) ? j : (j.accounts || j.items || []);
+      L.forEach(a => { const acc = String((a && a.accountNumber) || ''); if (!/^\d{20}$/.test(acc)) return; const b = tbBal_(a);
+        if (b.v === null) { errs.push((sn[sid] || sid) + ': банк не показал остаток счёта …' + acc.slice(-4) + (b.keys ? ' (поля: ' + b.keys + ')' : '')); return; }
+        const c = String(a.currency || '643'), cur = c === '643' || c === 'RUB' ? 'RUB' : c === '978' || c === 'EUR' ? 'EUR' : c === '840' || c === 'USD' ? 'USD' : c === '156' || c === 'CNY' ? 'CNY' : c;
+        got.push({ sid, acc, v: Math.round(b.v * 100) / 100, hold: b.hold, cur, name: String(a.name || '') }); });
+    } catch (e) { errs.push((sn[sid] || sid) + ': ' + String(e.message || e).slice(0, 200)); } });
+  if (!got.length) return { errs, n: 0 };
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const cur = {}; read_('money').forEach(r => cur[r.id] = r);
+    const up = got.map(g => { const id = 'tb-' + g.acc, o = cur[id] || {}; let d = {}; try { d = JSON.parse(o.data || '{}') || {}; } catch (e) { d = {}; }
+      const h = Array.isArray(d.h) ? d.h.filter(x => x && x[0] !== day) : []; h.push([day, g.v]); d.h = h.slice(-400); if (g.hold) d.hold = g.hold; else delete d.hold;
+      return { id, title: o.title || ('Т-Бизнес · ИП ' + (String(sn[g.sid] || '').replace(/^\s*ИП\s+/i, '').trim().split(/\s+/)[0] || '') + (g.cur !== 'RUB' ? ' · ' + g.cur : '')), bank: o.bank || 'Т-Банк', own: o.own || 'Бизнес', sup: g.sid, kind: 'api', bal: String(g.v), cur: g.cur,
+        at: now.toISOString(), acc: g.acc, arch: o.arch || '', ord: o.ord || '', upd: o.upd || now.toISOString(), by: o.by || 'банк', data: JSON.stringify(d) }; });
+    upsertList_('money', { upsert: up });
+  } finally { lock.releaseLock(); }
+  return { errs, n: got.length };
+}
 function bank_(p, me) {
   if (!me.admin) return { ok: false, error: 'forbidden' };
   const op = String(p.op || 'list');
@@ -1495,6 +1529,7 @@ function bank_(p, me) {
     }
     if (op === 'delKey') { const keys = tbKeys_(); delete keys[String(p.supplierId || '')]; tbKeysSet_(keys); return { ok: true, keys: bankKeysView_(), proxy: bankProxyView_() }; }
     if (op === 'hist') { const r = bankHist_(String(p.supplierId || ''), String(p.from || '')); return { ok: true, keys: bankKeysView_(), proxy: bankProxyView_(), added: r.added, from: r.from, to: r.to, ops: read_('bankops') }; }
+    if (op === 'bal') { const r = moneyTb_(); return { ok: true, money: read_('money'), errs: r.errs, n: r.n, keys: bankKeysView_() }; }   /* остатки на счетах Т-Бизнеса → лист «Деньги на счетах» */
     if (op === 'sync') { const r = bankSync_(null); return { ok: true, keys: bankKeysView_(), proxy: bankProxyView_(), added: r.added, errs: r.errs, ops: read_('bankops') }; }
     if (op === 'man') {   /* приходы вручную (ИП без подключённого банка): строки с ID «man-…»; del — удалить такие строки */
       const L = (Array.isArray(p.rows) ? p.rows : []).filter(x => x && /^man-/.test(String(x.id || '')));
@@ -1941,6 +1976,7 @@ function watchRun_(why) {
   const t0 = Date.now(), pr = PropertiesService.getScriptProperties(), W = watchGet_(), last = W.reports[0] || null, items = [];
   let J; try { J = watchJournal_(W.snap || null); } catch (e) { J = { items: [{ lv: 'err', g: 'Накладные', t: 'Не удалось проверить журнал: ' + String(e.message || e).slice(0, 200) }], snap: W.snap, st: {} }; }
   items.push.apply(items, J.items);
+  try { if (Object.keys(tbKeys_()).length) moneyTb_(); } catch (e) {}   /* остатки на счетах Т-Бизнеса — раз в сутки, чтобы история денег копилась и без сайта */
   /* резервная копия: нет за 26 часов — делаем сами */
   const bk = pr.getProperty('bkLast') || '';
   if (!bk || Date.now() - Date.parse(bk) > 26 * 3600000) {
@@ -2063,7 +2099,7 @@ function handle_(p) {
       return { ok: true, documents };
     }
     if (p.action === 'login')   { log_(me, [{ action: 'Вход', text: 'Вход в систему' + (p.device ? ' (' + String(p.device).slice(0, 60) + ')' : '') }]); return { ok: true, me: me }; }
-    if (p.action === 'profit')  { if (!me.admin) return { ok: false, error: 'forbidden' }; return { ok: true, costs: read_('costs'), doccosts: read_('doccosts'), psettings: read_('psettings'), purchases: read_('purchases'), pother: read_('pother'), debts: read_('debts'), mboard: read_('mboard'), credits: read_('credits') }; }
+    if (p.action === 'profit')  { if (!me.admin) return { ok: false, error: 'forbidden' }; return { ok: true, costs: read_('costs'), doccosts: read_('doccosts'), psettings: read_('psettings'), purchases: read_('purchases'), pother: read_('pother'), debts: read_('debts'), mboard: read_('mboard'), credits: read_('credits'), money: read_('money') }; }
     if (p.action === 'setPrefs') { const old = (read_('uprefs').find(r => r.id === me.name) || {}).data; upsertList_('uprefs', { upsert: [{ id: me.name, data: prefsOzKeep_(old, prefsMerge_(old, String(p.data || ''))), updated: new Date().toISOString() }] }); return { ok: true }; }
     if (p.action === 'events')  { if (!me.admin) return { ok: false, error: 'forbidden' }; return { ok: true, events: readEvents_(+p.limit || 1000) }; }
     if (p.action === 'sync') { const g = guardChanges_(p.changes, p.base, p.protocol, me); if (g.error) return g; syncIn_(g.changes, me); return { ok: true, concurrency: 1, accepted: syncState_(g.changes, me) }; }
@@ -2328,6 +2364,7 @@ function applySync_(ch, me) {
     if (ch.debts) upsertList_('debts', ch.debts);
     if (ch.mboard) upsertList_('mboard', ch.mboard);
     if (ch.credits) upsertList_('credits', ch.credits);
+    if (ch.money) upsertList_('money', ch.money);
     if (ch.psettings) { const sn = nameMap_('suppliers'); (ch.psettings.upsert || []).forEach(o => o.name = sn[o.id] || ''); upsertList_('psettings', ch.psettings); }
   }
   if (me && ev.length) log_(me, ev);
@@ -3062,7 +3099,7 @@ function sameValue_(a,b) { return String(a == null ? '' : a) === String(b == nul
 function guardChanges_(input, base, protocol, me) {
   const changes = JSON.parse(JSON.stringify(input || {})), conflicts = [];
   if (protocol !== 1) return { ok: false, error: 'Обновите страницу: для сохранения нужна новая версия сайта.' };
-  const allowed = lim_(me) ? ['journal','daytasks'] : me.role === 'staff' ? ['suppliers','products','cats','prices','journal','daytasks'] : ['suppliers','customers','products','cats','prices','specs','contracts','journal','daytasks','invoices'].concat(me.admin ? ['costs','doccosts','psettings','purchases','pother','debts','mboard','credits'] : []);
+  const allowed = lim_(me) ? ['journal','daytasks'] : me.role === 'staff' ? ['suppliers','products','cats','prices','journal','daytasks'] : ['suppliers','customers','products','cats','prices','specs','contracts','journal','daytasks','invoices'].concat(me.admin ? ['costs','doccosts','psettings','purchases','pother','debts','mboard','credits','money'] : []);
   for (const t of Object.keys(changes)) {
     if (t === 'events') continue;
     if (!allowed.includes(t)) return { ok: false, error: 'forbidden' };
