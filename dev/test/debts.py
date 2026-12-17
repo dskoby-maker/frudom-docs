@@ -15,7 +15,7 @@ async def main():
             await pg.evaluate("document.querySelector('nav.tabs button[data-tab=\"profit\"]').click()"); await pg.wait_for_timeout(1500)
             await pg.click('[data-pv="debt"]'); await pg.wait_for_timeout(500)
             nm=f'Тест-долг {W}'
-            await pg.fill('#db-name', nm); await pg.click('#db-sum'); await pg.keyboard.type('150000')
+            await pg.evaluate("(()=>{const b=document.querySelector('.dbnew'); if(b&&getComputedStyle(b).display!='none'&&!b.classList.contains('on')) b.click();})()"); await pg.wait_for_timeout(80); await pg.fill('#db-name', nm); await pg.click('#db-sum'); await pg.keyboard.type('150000')
             v=await pg.evaluate("document.querySelector('#db-sum').value"); shown=await pg.evaluate("Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').get.call(document.querySelector('#db-sum'))")
             ok(shown=='150 000', f'{W}: сумма с пробелами при вводе: {shown!r}')
             await pg.fill('#db-note','за машину'); await pg.click('[data-dbadd]'); await pg.wait_for_timeout(500)
@@ -54,10 +54,10 @@ async def main():
             R=[r for r in rows() if r.get('Кто')==nm]; ok(R and R[0].get('Закрыт')=='1' and len(json.loads(R[0].get('Погашения (не редактировать)') or '[]'))==2, f'{W}: в таблице «Долги»: {R and (R[0].get("Сумма"),R[0].get("Погашено"),R[0].get("Закрыт"))}')
             # Я должен + просрочка
             nm2=f'Кредитор {W}'
-            await pg.click('[data-dbk="Я должен"]') if await pg.locator('[data-dbk="Я должен"]').count() else None
+            await pg.evaluate("(()=>{const b=document.querySelector('.dbnew'); if(b&&getComputedStyle(b).display!='none'&&!b.classList.contains('on')) b.click();})()"); await pg.wait_for_timeout(80); await pg.click('[data-dbk="Я должен"]') if await pg.locator('[data-dbk="Я должен"]').count() else None
             k=await pg.evaluate("[...document.querySelectorAll('[data-dbk]')].map(b=>b.dataset.dbk)"); 
             await pg.evaluate("[...document.querySelectorAll('[data-dbk]')][1].click()"); await pg.wait_for_timeout(200)
-            await pg.fill('#db-name', nm2); await pg.fill('#db-sum','20000'); await pg.fill('#db-due','2026-01-01'); await pg.click('[data-dbadd]'); await pg.wait_for_timeout(500)
+            await pg.evaluate("(()=>{const b=document.querySelector('.dbnew'); if(b&&getComputedStyle(b).display!='none'&&!b.classList.contains('on')) b.click();})()"); await pg.wait_for_timeout(80); await pg.fill('#db-name', nm2); await pg.fill('#db-sum','20000'); await pg.fill('#db-due','2026-01-01'); await pg.click('[data-dbadd]'); await pg.wait_for_timeout(500)
             tx=(await pg.text_content('#pv-debt')).replace(' ',' ').replace(' ',' ')
             ok('просрочен' in tx and '20 000' in tx, f'{W}: «Я должен» с просрочкой видно')
             await pg.click('[data-dbf="late"]'); await pg.wait_for_timeout(200); ok(await pg.locator('.dbc').count()>=1 and await pg.locator('.dbc', has_text=nm).count()==0, f'{W}: фильтр «Просрочены»')
@@ -72,7 +72,7 @@ async def main():
             ok(await pg.locator('.toast', has_text='Долг удалён').count()==0, f'{W}: при удалении одно уведомление')
             ok(await pg.evaluate("document.querySelector('#db-name').value")=='', f'{W}: после «Добавить» поле «Кто» пустое')
             await pg.click('[data-dbf="all"]'); await pg.wait_for_timeout(200)
-            await pg.fill('#db-name','ИП Скобёлкин Даниил Владимирович длинное '+str(W)); await pg.fill('#db-sum','1200'); await pg.fill('#db-note','Взял с налогов на что-то длинное-длинное'); await pg.click('[data-dbadd]'); await pg.wait_for_timeout(600)
+            await pg.evaluate("(()=>{const b=document.querySelector('.dbnew'); if(b&&getComputedStyle(b).display!='none'&&!b.classList.contains('on')) b.click();})()"); await pg.wait_for_timeout(80); await pg.fill('#db-name','ИП Скобёлкин Даниил Владимирович длинное '+str(W)); await pg.fill('#db-sum','1200'); await pg.fill('#db-note','Взял с налогов на что-то длинное-длинное'); await pg.click('[data-dbadd]'); await pg.wait_for_timeout(600)
             gap=await pg.evaluate("(()=>{const c=[...document.querySelectorAll('.dbc')].find(c=>c.textContent.includes('Владимирович длинное')); const n=c.querySelector('.pdn').getBoundingClientRect(), a=c.querySelector('.pdd').getBoundingClientRect(); return Math.round(a.left-n.right)})()")
             ok(gap>=4, f'{W}: длинное имя не заходит на сумму (зазор {gap}px)')
             ok(await pg.evaluate("document.documentElement.scrollWidth")==W, f'{W}: без прокрутки вбок ({await pg.evaluate("document.documentElement.scrollWidth")})')
