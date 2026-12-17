@@ -3063,7 +3063,7 @@ dialog .ndr-a{display:flex;gap:6px;flex:none}
 #fd-app .rpgw .pvrpb{min-width:150px;height:30px}
 #fd-app .rpgw.op .pvrpb{background:var(--surface);box-shadow:0 0 0 1.5px var(--accent)}#fd-app .rpgw.op .pvrpb i{transform:translateY(2px) rotate(-135deg)}
 /* ===== «потяните вниз — обновить» и «данные могли устареть» (ptr_seg.js) ===== */
-@media (pointer:coarse){html,body{overscroll-behavior-y:contain}}
+@media (pointer:coarse){html,body{overscroll-behavior-y:none}}
 #fd-app #fd-ptr{position:fixed;left:50%;top:0;z-index:9400;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:var(--surface);color:var(--muted);border:1px solid var(--line);box-shadow:0 6px 18px rgba(40,20,30,.14);display:none;place-items:center;opacity:0;pointer-events:none;transition:color .15s,background .15s,border-color .15s}
 #fd-app #fd-ptr.show{display:grid}
 #fd-app #fd-ptr.back{transition:top .25s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
