@@ -3760,6 +3760,44 @@ html.fd-dark #fd-app .pvdtip{background:rgba(255,253,239,.97)}
 #fd-app .mbnote.add:hover{border-color:var(--accent)}
 /* ===== Кредиты (cr_seg.js, 23.11.2026) ===== */
 #fd-app .mbsw3>i{width:calc(33.333% - 2px)}
+/* ===== Постоянные расходы (fx_seg.js, 17.12.2026) ===== */
+#fd-app .mbsw .mbsws{display:none}@media (max-width:720px){#fd-app .mbsw [data-dbv="fix"] .mbswl{display:none}#fd-app .mbsw .mbsws{display:inline}}
+#fd-app .fx .fxkpi{margin:14px 0 4px}#fd-app .fxkpi>div{min-width:0}
+#fd-app .fxtools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 6px}
+#fd-app .fxtools .fdseg button{padding:7px 14px}#fd-app .fxf>i{width:calc(33.333% - 2px)}#fd-app .fxf button{flex:1}
+#fd-app .fxper{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}#fd-app .fxper select{width:auto;min-height:34px;padding:4px 28px 4px 10px;font-size:13px}
+#fd-app .fxspin{display:inline-block;width:12px;height:12px;margin-right:6px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:fxsp .8s linear infinite;vertical-align:-2px}
+@keyframes fxsp{to{transform:rotate(360deg)}}
+#fd-app .fxhint{margin:2px 0 12px;font-size:12.5px;color:var(--muted);line-height:1.45}#fd-app .fxerr{margin:6px 0}
+#fd-app .fxl{display:grid;gap:8px}
+#fd-app .fxr{background:var(--bg);border-radius:14px;box-shadow:inset 3px 0 0 transparent;transition:box-shadow .2s}
+#fd-app .fx.anim .fxr{animation:fdin .3s ease both;animation-delay:var(--d,0ms)}
+#fd-app .fxr.ok{box-shadow:inset 3px 0 0 var(--ok)}#fd-app .fxr.part,#fd-app .fxr.wait{box-shadow:inset 3px 0 0 #c9b27a}#fd-app .fxr.late{box-shadow:inset 3px 0 0 var(--err)}
+#fd-app .fxh{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,190px);align-items:center;gap:6px 12px;padding:12px 14px;border-radius:14px}#fd-app .fxh{grid-template-columns:auto minmax(0,1fr) auto minmax(0,250px)}
+#fd-app .fxh:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}@media (hover:hover){#fd-app .fxh:hover{background:rgba(0,0,0,.025)}}
+#fd-app .fxn{min-width:0;display:grid;gap:2px}#fd-app .fxn b{font-weight:600;font-size:15px;overflow-wrap:anywhere}#fd-app .fxn small{color:var(--muted);font-size:12px}
+#fd-app .fxv{text-align:right;display:grid}#fd-app .fxv b{font-size:16px;font-weight:650;white-space:nowrap}#fd-app .fxv small{color:var(--muted);font-size:11.5px}
+#fd-app .fxs{justify-self:end;font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.05);color:var(--muted);text-align:right}
+#fd-app .fxs.ok{background:rgba(47,107,69,.12);color:var(--ok)}#fd-app .fxs.late{background:#fbe9e7;color:var(--err)}#fd-app .fxs.part{background:var(--warn-soft);color:var(--warn)}
+#fd-app .fxb{padding:2px 14px 14px;display:grid;gap:12px;animation:fdin .25s ease both}
+#fd-app .fxbars{position:relative;display:flex;align-items:flex-end;gap:6px;height:88px;padding-top:4px}
+#fd-app .fxbar{flex:1;display:grid;justify-items:center;gap:4px;align-self:end}#fd-app .fxbar i{display:block;width:100%;max-width:34px;border-radius:6px 6px 3px 3px;background:var(--accent);opacity:.55}
+#fd-app .fxbar.cur i{opacity:.95;background:repeating-linear-gradient(135deg,var(--accent) 0 4px,rgba(0,0,0,0) 4px 7px)}#fd-app .fxbar small{font-size:11px;color:var(--muted)}
+#fd-app .fxln{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ok);opacity:.8;pointer-events:none}
+#fd-app .fxai{margin:0;font-size:12.5px;color:var(--muted)}
+#fd-app .fxed{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+#fd-app .fxa{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#fd-app .fxmg{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}#fd-app .fxmg select{width:auto;max-width:260px;min-height:34px;font-size:13px}
+#fd-app .fxrec{display:grid;gap:2px}#fd-app .fxrec>small{color:var(--muted);font-size:12px;margin-bottom:2px}
+#fd-app .fxrec button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:10px;padding:6px 8px;border-radius:8px;font-size:13px}
+#fd-app .fxrec button span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fd-app .fxrec button:hover{background:rgba(0,0,0,.04)}#fd-app .fxrec button span:first-child{color:var(--muted)}
+#fd-app .fxsec{margin-top:20px}#fd-app .fxsec h3{margin:0 0 8px;font-size:15px}#fd-app .fxsec h3 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:4px}#fd-app .fxsec>.btn{margin-top:8px}
+#fd-app .fxoff>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--muted);margin-bottom:8px}#fd-app .fxoff .fxr{opacity:.75}
+#fd-app .fxadd{margin:6px 0 14px;padding:14px;border-radius:14px;background:var(--bg);display:grid;gap:10px;animation:fdin .25s ease both}#fd-app .fxadd>small{color:var(--muted);margin-top:-6px}
+#fd-app .fxfoot{margin:18px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
+@media (max-width:640px){#fd-app .fxh{grid-template-columns:auto minmax(0,1fr) auto}#fd-app .fxs{grid-column:2/4;justify-self:start}#fd-app .fxtools .fdseg{flex:1}#fd-app .fxtools>.btn{flex:1}
+ #fd-app .fxrec button{grid-template-columns:70px minmax(0,1fr) auto}#fd-app .fxmg{flex:1 1 100%}#fd-app .fxmg select{flex:1;max-width:none}}
+@media (prefers-reduced-motion:reduce){#fd-app .fx.anim .fxr,#fd-app .fxb,#fd-app .fxadd{animation:none}#fd-app .fxspin{animation:none}}
 #fd-app .mbsw button em{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:99px;background:#fbeed7;color:#9a5b00;font:600 11px/18px var(--ui);font-style:normal;vertical-align:1px}
 #fd-app .cr.anim .crc,#fd-app .cr.anim .mbempty{animation:mbin .34s cubic-bezier(.3,.7,.2,1) both;animation-delay:var(--d,0ms)}
 #fd-app .crkpi{margin-top:12px}#fd-app .crkpi>div span{overflow:hidden;text-overflow:ellipsis}
