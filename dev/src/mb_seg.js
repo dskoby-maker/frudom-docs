@@ -209,7 +209,7 @@ function mbToggle(id){ const r=mbFind(MBU.cur); if(!r) return; const o=mbObj(r),
   const row=$('[data-mbstep="'+CSS.escape(id)+'"]'); if(row){ row.classList.toggle("plan", !s.done); row.classList.add("pop"); }
   setTimeout(()=>{ mbRedraw(); pvDbBadge(); }, row && !matchMedia("(prefers-reduced-motion: reduce)").matches?230:0);
   toast("ok", s.done?"Отмечено: сделано":"Вернул в план", MB_T[s.k].t+(s.who?" · "+s.who:"")+" — "+fm(+s.sum||0)+" ₽", {action:{label:"Отменить", fn:()=>mbToggle(id)}}); }
-function pvDbBadge(){ const dw=pfArr("debts").filter(x=>dbLeft(x)>0.004).length, dn=$("#pv-dbn"); if(dn){ dn.hidden=!dw; dn.textContent=dw; } }
+function pvDbBadge(){ const dw=dbAll().filter(x=>dbLeft(x)>0.004).length, dn=$("#pv-dbn"); if(dn){ dn.hidden=!dw; dn.textContent=dw; } }
 /* ---- доски ---- */
 function mbNew(){ const ord=Math.max(0, ...mbRows().map(r=>+r.ord||0))+1, r={id:uid(), title:"Новая доска", ord:String(ord), arch:"", upd:"", by:"", data:""}; mbObj(r); mbSave(r, "создана"); MBU.cur=r.id; MBU.arch=false; MBU.anim=true; mbDraw();
   const t=$("#mb-title"); if(t){ t.focus(); t.select(); } toast("info","Доска создана","Дайте ей название и добавьте первый шаг."); }
