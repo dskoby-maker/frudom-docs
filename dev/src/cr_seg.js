@@ -19,6 +19,17 @@ const crRub=o=>!o||!o.cur||o.cur==="RUB";
 const crCuR=(o,h)=>crRub(o)?h:String(h).replace(/₽/g, crCu(o));   /* в разметке кредита в евро «₽» заменяется на «€» */
 function crSumC(L){ const m={}; L.forEach(([v,o])=>{ const c=crCu(o); m[c]=(m[c]||0)+(+v||0); }); const ks=Object.keys(m).sort((a,b)=>a==="₽"?-1:b==="₽"?1:a.localeCompare(b));
   return ks.length?ks.map(c=>fm(r2(m[c]))+" "+c).join(" + "):"0 ₽"; }
+/* ---- показать в € или ₽ (17.12.2026, просьба Даниила): пересчёт только на экране, курс всегда 100 ₽ за 1 € ---- */
+const CR_RATE={RUB:1, EUR:100};
+const crCurOf=o=>(o&&o.cur)||"RUB";
+/* в какой валюте показывать: выбор Даниила (PV().crc) или, пока не выбирал, — валюта, если все показанные кредиты в одной */
+function crDispCur(L){ const v=PV().crc; if(v==="RUB"||v==="EUR") return v; const cs=[...new Set((L||crOpen()).map(r=>crCurOf(crObj(r))))]; return cs.length===1&&CR_RATE[cs[0]]?cs[0]:"RUB"; }
+const crConv=(r,t)=>{ const f=crCurOf(crObj(r)); return t && f!==t && CR_RATE[f] && CR_RATE[t]; };
+/* кредит, пересчитанный в валюту t: те же поля, суммы × курс (ставка, проценты годовых, даты — как есть) */
+function crCalcV(r, t){ if(!crConv(r,t)) return crCalc(r); const o=crObj(r), k=CR_RATE[crCurOf(o)]/CR_RATE[t], m=v=>v==null||v===""?v:String(r2(crN(v)*k));
+  const c=JSON.parse(JSON.stringify(o)); ["bal0","sum","pmt","limit","minf"].forEach(f=>{ if(c[f]!=null&&c[f]!=="") c[f]=m(c[f]); }); c.ops=(c.ops||[]).map(x=>Object.assign({}, x, {s:m(x.s), pct:m(x.pct), body:m(x.body)}));
+  if(t==="RUB") delete c.cur; else c.cur=t; const v=crCalc({id:r.id, kind:r.kind, title:r.title, data:JSON.stringify(c)}); v.conv=crCurOf(o); return v; }
+function crCurSw(t){ return `<div class="crcur" role="group" aria-label="Показать в валюте"><button type="button" class="crcsw ${t==="RUB"?"rub":""}" data-crc="${t==="RUB"?"EUR":"RUB"}" aria-label="Показать в ${t==="RUB"?"евро":"рублях"}" title="Переключить: евро / рубли"><span class="${t==="EUR"?"on":""}">€</span><span class="${t==="RUB"?"on":""}">₽</span><i></i></button><small>1 € = 100 ₽</small></div>`; }
 /* ---- подраздел «Бизнес / Личные» ---- */
 const crOwF=()=>{ const v=PV().cro; return v==="biz"||v==="me"?v:"all"; };
 const crOwOk=(r,f)=>f==="all"||((crObj(r).own==="me")===(f==="me"));
@@ -104,14 +115,15 @@ function crPoTxt(o, op){ const a=r2(crPoAmt(Object.assign({},o), Object.assign({
 /* ---- отрисовка ---- */
 function crDraw(){
   const box=$("#pv-debt"); if(!box) return; const F=crOwF();
-  const all=crOpen(), L=all.filter(r=>crOwOk(r,F)).sort((a,b)=>(+a.ord||0)-(+b.ord||0)||a.id.localeCompare(b.id)), Aall=crRows().filter(r=>+r.arch), A=Aall.filter(r=>crOwOk(r,F)), K=L.map(r=>({r, k:crCalc(r)}));
+  const all=crOpen(), L=all.filter(r=>crOwOk(r,F)).sort((a,b)=>(+a.ord||0)-(+b.ord||0)||a.id.localeCompare(b.id)), Aall=crRows().filter(r=>+r.arch), A=Aall.filter(r=>crOwOk(r,F)), T=crDispCur(CRU.arch?A:L), K=L.map(r=>({r, k:crCalcV(r,T)}));
   if(CRU.cur && !crFind(CRU.cur)) CRU.cur="";
   const tot=crSumC(K.map(x=>[x.k.debt, x.k.o])), month=crSumC(K.map(x=>[x.k.kind==="loan"?(x.k.done?0:x.k.pmt||x.k.nsum):x.k.minFull, x.k.o]));
   const nx=K.filter(x=>x.k.next && x.k.nsum>0.004).sort((a,b)=>a.k.next.localeCompare(b.k.next))[0], y=todayISO().slice(0,4);
-  const pctY=crSumC(crRows().filter(r=>crOwOk(r,F)).map(r=>{ const o=crObj(r); return [o.ops.filter(x=>(x.t==="pay"||x.t==="fee") && String(x.d||"").startsWith(y)).reduce((s,x)=>s+(x.t==="fee"?crN(x.s):crN(x.pct)),0), o]; }));
+  const pctY=crSumC(crRows().filter(r=>crOwOk(r,F)).map(r=>{ const o=crCalcV(r,T).o; return [o.ops.filter(x=>(x.t==="pay"||x.t==="fee") && String(x.d||"").startsWith(y)).reduce((s,x)=>s+(x.t==="fee"?crN(x.s):crN(x.pct)),0), o]; }));
   const lastEnd=K.filter(x=>x.k.kind==="loan" && x.k.end).map(x=>x.k.end).sort().pop()||"";
   const cnt=f=>all.filter(r=>crOwOk(r,f)).length, fi=["all","biz","me"].indexOf(F);
-  const seg=all.length||Aall.length?`<div class="fdseg crowf" role="tablist" aria-label="Чьи кредиты" style="--x:${fi*100}%"><i></i>${[["all","Все"],["biz","Бизнес"],["me","Личные кредиты"]].map(([v,t])=>`<button type="button" role="tab" data-crf="${v}" class="${F===v?"on":""}" aria-selected="${F===v}">${t}<small>${cnt(v)}</small></button>`).join("")}</div>`:"";
+  const anyFx=crRows().some(r=>!crRub(crObj(r)));
+  const seg=all.length||Aall.length?`<div class="crsegr"><div class="fdseg crowf" role="tablist" aria-label="Чьи кредиты" style="--x:${fi*100}%"><i></i>${[["all","Все"],["biz","Бизнес"],["me","Личные кредиты"]].map(([v,t])=>`<button type="button" role="tab" data-crf="${v}" class="${F===v?"on":""}" aria-selected="${F===v}">${t}<small>${cnt(v)}</small></button>`).join("")}</div>${anyFx?crCurSw(T):""}</div>`:"";
   const emptyF=!K.length && !CRU.arch && all.length && F!=="all";
   box.innerHTML=`<div class="cr${CRU.anim?" anim":""}">
     <div class="dbhead mbhead"><div><h2>${F==="me"?"Личные кредиты":"Кредиты"}</h2><small>${F==="me"?"Ваши личные кредиты: прибыль бизнеса они не уменьшают. Здесь же — договор и всё важное по кредиту.":"Кредиты с одинаковым платежом и кредитные карты: сколько осталось, когда платить и сколько уходит на проценты."}</small></div><div class="mbhr">${mbSwitch("credit")}</div></div>
@@ -126,14 +138,14 @@ function crDraw(){
       ${A.length?`<button type="button" class="mbchip arch${CRU.arch?" on":""}" data-cra="archv" aria-pressed="${CRU.arch}">Закрытые · ${A.length}</button>`:""}</div>
     ${K.length||CRU.arch?"":emptyF?`<div class="mbempty"><div class="mbei">₽</div><b>${F==="me"?"Личных кредитов пока нет":"Кредитов бизнеса пока нет"}</b><span>Нажмите «+ ${F==="me"?"Личный кредит":"Кредит"}» — он сразу попадёт в этот раздел.</span></div>`
       :`<div class="mbempty"><div class="mbei">₽</div><b>Кредитов пока нет</b><span>Добавьте кредит (одинаковый платёж каждый месяц) или кредитную карту. Сайт будет считать остаток долга, напоминать о платежах и записывать проценты в расходы.</span></div>`}
-    <div class="crl">${(CRU.arch?A.map(r=>({r,k:crCalc(r)})):K).map((x,i)=>crCardHtml(x.r, x.k, i)).join("")}</div></div>`;
+    <div class="crl">${(CRU.arch?A.map(r=>({r,k:crCalcV(r,T)})):K).map((x,i)=>crCardHtml(x.r, x.k, i)).join("")}</div></div>`;
   CRU.anim=false;
 }
 function crCardHtml(r, k, i){ const o=k.o, t=CR_K[r.kind]||CR_K.loan, open=CRU.cur===r.id, arch=!!+r.arch, n=k.next?crDays(todayISO(),k.next):null;
   const due=k.done?`<span class="crok">✓ ${r.kind==="card"?"долга нет":"выплачен"}</span>`:k.next&&k.nsum>0.004?`<span class="crnx${n<0?" late":n<=3?" soon":""}">${r.kind==="card"?"мин. ":""}${fm(k.nsum)} ₽ · ${crDt(k.next)} · ${crWhen(k.next)}</span>`:r.kind==="card"&&k.debt>0.004?`<span class="crnx">${k.noMin?"минимальный платёж не указан":"минимум за этот месяц внесён"}</span>`:"";
   return crCuR(o, `<article class="crc${open?" open":""}" data-cr="${esc(r.id)}" style="--c:${t.c};--s:${t.bg};--d:${Math.min(i,10)*40}ms">
     <div class="crh" role="button" tabindex="0" aria-expanded="${open}"><span class="cri">${t.ic}</span>
-      <span class="crt"><b>${esc(r.title||"Без названия")}</b><small>${t.t}${o.bank?" · "+esc(o.bank):""} · <em class="crown ${o.own==="me"?"me":""}">${crOwnT(o)}</em>${crN(o.rate)?" · "+String(crN(o.rate)).replace(".",",")+"%":""}</small>${due}</span>
+      <span class="crt"><b>${esc(r.title||"Без названия")}</b><small>${t.t}${o.bank?" · "+esc(o.bank):""} · <em class="crown ${o.own==="me"?"me":""}">${crOwnT(o)}</em>${crN(o.rate)?" · "+String(crN(o.rate)).replace(".",",")+"%":""}${k.conv?` · <em class="crfx">в ${k.conv==="EUR"?"евро":"рублях"}, пересчёт 1 € = 100 ₽</em>`:""}</small>${due}</span>
       <span class="crd"><small>${r.kind==="card"?"Долг":"Осталось"}</small><b>${fm(k.debt)} ₽</b>${r.kind==="card"&&k.lim?`<small>из ${fm(k.lim)}</small>`:k.sum?`<small>из ${fm(k.sum)}</small>`:""}</span><i class="crch" aria-hidden="true">⌄</i></div>
     <div class="crpb" title="${r.kind==="card"?"Использовано из лимита":"Выплачено"}"><i style="width:${k.pc.toFixed(1)}%"></i></div>
     <div class="crb"><div><!--crbody--></div></div></article>`).replace("<!--crbody-->", open?crBodyHtml(r,k,arch):""); }
@@ -146,7 +158,7 @@ function crBodyHtml(r, k, arch){ const o=k.o, card=r.kind==="card", td=todayISO(
       <div class="${k.gto&&k.debt>0.004&&k.gDays!=null&&k.gDays<=7?(k.gDays<0?"neg":"due"):""}"><small>Без процентов</small><b>${k.gto?crDt(k.gto):"—"}</b><span>${!k.gto?"впишите дату льготного периода в «Изменить»":k.debt<=0.004?"долга нет":k.gDays<0?"срок прошёл — банк начисляет проценты":"внесите "+fm(k.debt)+" ₽ "+crWhen(k.gto)+" — тогда без процентов"}</span></div></div>`
     :`<div class="pvkpi mbkpi crk2">
       <div class="due"><small>Осталось долга</small><b>${fm(k.bal)} ₽</b><span>${k.sum?"выплачено "+Math.round(k.pc)+"% из "+fm(k.sum)+" ₽":""}</span></div>
-      <div class="${k.late?"neg":""}"><small>Следующий платёж</small><b>${k.done?"—":fm(k.nsum)+" ₽"}</b><span>${k.done?"кредит выплачен":crDt(k.next)+" · "+crWhen(k.next)+(k.pct?" · проценты ≈ "+fm(k.pct):"")}</span></div>
+      <div class="${k.late?"neg":""}"><small>Следующий платёж</small><b>${k.done?"—":fm(k.nsum)+" ₽"}</b><span>${k.done?"кредит выплачен":crDt(k.next)+" · "+crWhen(k.next)+(k.pct?" · проценты ≈ "+fm(k.pct)+" ₽":"")}</span></div>
       <div><small>Закончится</small><b>${k.end?crDt(k.end):"—"}</b><span>${k.bad?"платёж меньше процентов — долг не уменьшается":k.S.length?k.S.length+" "+plural(k.S.length,["платёж","платежа","платежей"])+" · процентов ещё ≈ "+fm(k.pctLeft)+" ₽":"впишите платёж или дату окончания"}</span></div>
       <div><small>Уже заплачено</small><b>${fm(k.paid)} ₽</b><span>из них проценты ${fm(k.pctPaid)} ₽</span></div></div>`;
   const btns=arch?`<button type="button" class="btn sm" data-cra="unarch">Вернуть из закрытых</button>`:card
@@ -305,6 +317,7 @@ function crArch(on){ const r=crFind(CRU.cur); if(!r) return; r.arch=on?"1":""; c
   toast("ok", on?"Убран в «Закрытые»":"Снова в списке", r.title, on?{action:{label:"Отменить", fn:()=>{ CRU.cur=r.id; crArch(false); }}}:{}); }
 function crBadge(){ const sw=$("#mb-sw [data-dbv='credit']"); if(!sw) return; let em=sw.querySelector("em"); const n=crSoon().length; if(!n){ if(em) em.remove(); return; } if(!em){ em=document.createElement("em"); sw.appendChild(em); } em.textContent=n; em.title="Платежи в ближайшие 3 дня или просроченные"; }
 function crClick(e){ const box=e.target.closest(".cr"); if(!box) return;
+  const cc=e.target.closest("[data-crc]"); if(cc){ PV().crc=cc.dataset.crc; saveLocal(); crDraw(); return; }
   const fb=e.target.closest("[data-crf]"); if(fb){ PV().cro=fb.dataset.crf; CRU.arch=false; CRU.anim=true; saveLocal(); crDraw(); return; }
   const sm=e.target.closest(".crinf>summary"); if(sm){ const d=sm.parentElement; setTimeout(()=>{ CRU.inf[d.dataset.crinf]=d.open; }, 0); return; }
   const go=e.target.closest("[data-crgo]"); if(go){ CRU.cur=go.dataset.crgo; CRU.arch=false; crDraw(); const c=document.querySelector('.crc[data-cr="'+CSS.escape(CRU.cur)+'"]'); if(c){ c.scrollIntoView({behavior:"smooth", block:"center"}); c.classList.add("flash"); } return; }
@@ -321,7 +334,7 @@ function crClick(e){ const box=e.target.closest(".cr"); if(!box) return;
   if(a==="del"){ if(!armed(b,"Точно удалить?")) return; crDel(CRU.cur); return; }
   if(a==="archv"){ CRU.arch=!CRU.arch; CRU.cur=""; CRU.anim=true; crDraw(); } }
 function crToggle(){ document.querySelectorAll("#pv-debt .crc").forEach(c=>{ const on=c.dataset.cr===CRU.cur, was=c.classList.contains("open"); if(on===was) return;
-  const r=crFind(c.dataset.cr), inner=c.querySelector(".crb>div"); if(on && r) inner.innerHTML=crBodyHtml(r, crCalc(r), !!+r.arch);
+  const r=crFind(c.dataset.cr), inner=c.querySelector(".crb>div"); if(on && r) inner.innerHTML=crBodyHtml(r, crCalcV(r, crDispCur(CRU.arch?crRows().filter(x=>+x.arch&&crOwOk(x,crOwF())):crOpen().filter(x=>crOwOk(x,crOwF())))), !!+r.arch);
   c.classList.toggle("open", on); c.querySelector(".crh").setAttribute("aria-expanded", on); });
   const c=CRU.cur && document.querySelector('.crc[data-cr="'+CSS.escape(CRU.cur)+'"]'); if(c) setTimeout(()=>c.scrollIntoView({behavior:"smooth", block:"nearest"}), 200); }
 function crKey(e){ if(!e.target.closest || !e.target.closest(".cr")) return; if((e.key==="Enter"||e.key===" ") && (e.target.matches(".crh")||e.target.matches("[data-crgo]"))){ e.preventDefault(); e.target.click(); } }
