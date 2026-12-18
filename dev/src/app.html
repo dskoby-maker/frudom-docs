@@ -3836,7 +3836,9 @@ html.fd-dark #fd-app .pvdtip{background:rgba(255,253,239,.97)}
 #fd-app .fxspin{display:inline-block;width:12px;height:12px;margin-right:6px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:fxsp .8s linear infinite;vertical-align:-2px}
 @keyframes fxsp{to{transform:rotate(360deg)}}
 #fd-app .fxhint{margin:2px 0 12px;font-size:12.5px;color:var(--muted);line-height:1.45}#fd-app .fxerr{margin:6px 0}
-#fd-app .fxl{display:grid;gap:8px}
+#fd-app .fxl{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}#fd-app .fxr,#fd-app .fxb,#fd-app .fxa{min-width:0}
+/* «Объединить с» не шире экрана (18.12.2026, скриншот Даниила — длинное название статьи раздвигало страницу на телефоне) */
+#fd-app .fxmg{min-width:0;max-width:100%}#fd-app .fxmg span{flex:none}#fd-app .fxmg select{min-width:0;text-overflow:ellipsis}
 #fd-app .fxr{background:var(--bg);border-radius:14px;box-shadow:inset 3px 0 0 transparent;transition:box-shadow .2s}
 #fd-app .fx.anim .fxr{animation:fdin .3s ease both;animation-delay:var(--d,0ms)}
 #fd-app .fxr.ok{box-shadow:inset 3px 0 0 var(--ok)}#fd-app .fxr.part,#fd-app .fxr.wait{box-shadow:inset 3px 0 0 #c9b27a}#fd-app .fxr.late{box-shadow:inset 3px 0 0 var(--err)}
@@ -3863,7 +3865,7 @@ html.fd-dark #fd-app .pvdtip{background:rgba(255,253,239,.97)}
 #fd-app .fxadd{margin:6px 0 14px;padding:14px;border-radius:14px;background:var(--bg);display:grid;gap:10px;animation:fdin .25s ease both}#fd-app .fxadd>small{color:var(--muted);margin-top:-6px}
 #fd-app .fxfoot{margin:18px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
 @media (max-width:640px){#fd-app .fxh{grid-template-columns:auto minmax(0,1fr) auto}#fd-app .fxs{grid-column:2/4;justify-self:start}#fd-app .fxtools .fdseg{flex:1}#fd-app .fxtools>.btn{flex:1}
- #fd-app .fxrec button{grid-template-columns:70px minmax(0,1fr) auto}#fd-app .fxmg{flex:1 1 100%}#fd-app .fxmg select{flex:1;max-width:none}}
+ #fd-app .fxrec button{grid-template-columns:70px minmax(0,1fr) auto}#fd-app .fxmg{flex:1 1 100%}#fd-app .fxmg select{flex:1 1 0;width:0;max-width:none}}
 @media (prefers-reduced-motion:reduce){#fd-app .fx.anim .fxr,#fd-app .fxb,#fd-app .fxadd{animation:none}#fd-app .fxspin{animation:none}}
 #fd-app .mbsw button em{display:inline-block;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:99px;background:#fbeed7;color:#9a5b00;font:600 11px/18px var(--ui);font-style:normal;vertical-align:1px}
 #fd-app .cr.anim .crc,#fd-app .cr.anim .mbempty{animation:mbin .34s cubic-bezier(.3,.7,.2,1) both;animation-delay:var(--d,0ms)}
