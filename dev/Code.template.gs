@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 87;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 88;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -254,7 +254,7 @@ function aiOne_(model, req, key) {
     }
     c.push({ type: 'text', text: req.prompt + (req.json ? '\nОтветь только JSON, без пояснений и без ```.' : '') });
     url = 'https://api.anthropic.com/v1/messages';
-    o = { method: 'post', contentType: 'application/json', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify({ model: model, max_tokens: 16000, temperature: 0, messages: [{ role: 'user', content: c }] }), muteHttpExceptions: true };
+    o = { method: 'post', contentType: 'application/json', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify({ model: model, max_tokens: 16000, messages: [{ role: 'user', content: c }] }), muteHttpExceptions: true };
   } else {
     const parts = req.data ? [{ inline_data: { mime_type: req.mime, data: req.data } }] : [];
     parts.push({ text: req.prompt });
