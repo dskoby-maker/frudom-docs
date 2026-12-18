@@ -41,6 +41,8 @@ addEventListener("error", e=>{ try{
   wtNote("js", "Ошибка на странице: "+m.slice(0,180)+(typeof curTab!=="undefined"?" (вкладка «"+(((document.querySelector('nav.tabs button[data-tab="'+curTab+'"]')||{}).textContent||curTab).trim())+"»)":""));
 }catch(x){} });
 /* ---------- карточка в «Данные» ---------- */
+/* ошибка ИИ — понятно и коротко, без кода ответа (18.12.2026) */
+const wtAiErr=e=>{ e=String(e||""); if(/temperature/i.test(e)) return "Claude отказался от запроса — нужно обновить Code.gs (версия 88)"; const m=e.match(/"message"\s*:\s*"([^"]+)"/); return m?("Claude: "+m[1].replace(/`/g,"")):e.length>160?e.slice(0,160)+"…":e; };
 const WT_LV={ok:["✓ Всё в порядке","ok"], warn:["Есть замечания","warn"], err:["Нашёл проблемы","err"]};
 const wtWhen=iso=>{ const d=new Date(iso); if(isNaN(d)) return ""; const t=d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}), td=new Date().toDateString(), y=new Date(Date.now()-864e5).toDateString();
   return (d.toDateString()===td?"сегодня":d.toDateString()===y?"вчера":d.toLocaleDateString("ru-RU",{day:"numeric",month:"long"}))+" в "+t; };
@@ -69,7 +71,7 @@ function wtDraw(){ const box=$("#wt-box"); if(!box) return;
   const groups={}; main.forEach(x=>(groups[x.g]=groups[x.g]||[]).push(x));
   const head=`<div class="sv-sum ${L[1]}"><b>${r.lv==="ok"?L[0]:L[0]+": "+main.length}</b><span>${esc(wtWhen(r.at))} · ${esc(r.why||"")}${st.live!=null?" · накладных "+st.live+(st.fresh?", новых "+st.fresh:"")+(st.changed?", изменено "+st.changed:"")+(st.arch?", в архив "+st.arch:""):""}</span></div>`;
   const ai = r.ai && r.ai.text ? `<div class="wtai"><div class="wtai-h">Отчёт смотрителя</div><div class="wtai-t">${esc(r.ai.text.replace(/```[a-z]*\n?|```/g,"").trim())}</div></div>`
-    : r.ai && r.ai.err ? `<p class="muted wtn">ИИ не написал отчёт: ${esc(r.ai.err)} — ниже пункты проверки.</p>` : (WT.d.ai===false?`<p class="muted wtn">Ключ Claude не вставлен — отчёт без ИИ («Данные» → «ИИ»).</p>`:"");
+    : r.ai && r.ai.err ? `<p class="muted wtn">ИИ не написал отчёт: ${esc(wtAiErr(r.ai.err))} — ниже пункты проверки.</p>` : (WT.d.ai===false?`<p class="muted wtn">Ключ Claude не вставлен — отчёт без ИИ («Данные» → «ИИ»).</p>`:"");
   const list = Object.keys(groups).map(g=>`<div class="wtg">${esc(g)}</div><div class="sv-list">${groups[g].map(wtItem).join("")}</div>`).join("")
     + (info.length?`<details class="wtd"><summary>Для сведения · ${info.length}</summary><div class="sv-list">${info.map(wtItem).join("")}</div></details>`:"");
   const hist = R.length>1 ? `<div class="wth"><span class="muted">Прошлые проверки:</span>${R.slice(0,14).map((x,i)=>`<button type="button" class="wthc ${(WT_LV[x.lv]||WT_LV.ok)[1]}${i===WT.sel?" on":""}" data-wtsel="${i}" title="${esc(wtWhen(x.at))}">${new Date(x.at).toLocaleDateString("ru-RU",{day:"numeric",month:"short"})}</button>`).join("")}</div>` : "";
