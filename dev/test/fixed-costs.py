@@ -16,6 +16,7 @@ SEED=r"""(()=>{ const pp=getPrefs(); pp.fx={}; setPrefs(pp,true); const A=pfArr(
  add("2026-12-05","Расход","c-zp","ЗП Гриша",60000); add("2026-12-09","Расход","c-fuel","бензин",4200);
  add("2026-08-12","Расход","c-etc","Ремонт холодильника",30000); add("2026-10-11","Расход","c-tel","Мегафон",1500); add("2026-11-11","Расход","c-tel","мегафон",1500);
  add("2026-09-20","Личное","","Подарок маме",7000); add("2026-11-02","Доход","c-inc","Возврат",9000);
+ ["2026-09","2026-10","2026-11"].forEach(m=>add(m+"-07","Расход","c-etc","Оплата субаренды помещения Кольская восемь корпус один семнадцать Н детский центр",120000));
  return A.length; })()"""
 HTML=None
 async def main():
@@ -54,6 +55,7 @@ async def main():
         # раскрыть, своя сумма
         await zp.locator('.fxh').click(); await pg.wait_for_timeout(300)
         ok(await pg.locator('.fxbars .fxbar').count()==7, 'график по месяцам (6 + текущий)')
+        ok(await pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"), 'раскрытая статья с длинным «Объединить с» не шире экрана')
         inp=pg.locator('.fxr.open [data-fxsum]'); await inp.fill('65000'); await inp.press('Enter'); await pg.wait_for_timeout(400)
         zt=NB(await pg.locator('.fx > .fxl .fxr', has_text='Зарплата Гриша').first.inner_text()); ok('65 000' in zt and 'своя' in zt, 'своя сумма 65 000')
         # не считать обязательной → уходит в «Не считаю»
