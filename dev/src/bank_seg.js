@@ -184,6 +184,7 @@ async function bnSync(quiet){
     if(!j || j.ok===false) throw new Error(j&&j.error||"нет ответа");
     B.keys=j.keys||[]; if('proxy' in j) B.proxy=j.proxy; bnMerge(j.ops); B.at=new Date().toISOString();
     const n=bnAuto(); saveLocal(); if(Object.keys(B.pend).length) await bnPush();
+    try{ await bgSync(j.bg); }catch(e){}   /* комиссии за банковские гарантии → «Расходы и доходы» (bg_seg.js) */
     if(n){ drawProfit(); toast("ok","Оплаты разнесены автоматически", n+" "+plural(n,["поступление","поступления","поступлений"])+" из банка — смотрите «Прибыль» → «Поступления»."); }
     const w=B.ops.filter(o=>o.status==="wait").length, errs=Object.values(j.errs||{});
     if(!quiet && !n) toast(errs.length?"err":"ok", errs.length?"Банк: ошибка":"Поступления обновлены", errs.length?errs[0]:(j.added?"Новых: "+j.added+". ":"Новых нет. ")+(w?"Ждут подтверждения: "+w:""));
@@ -221,7 +222,7 @@ function pvBankDraw(){
   const supChips = sups.length>1 ? `<div class="pfchips bnsups">${[["","Все ИП"]].concat(sups.map(x=>[x.id, bnSup(x.id)])).map(([id,l])=>`<button type="button" data-bnsup="${esc(id)}" class="${V.sup===id?"on":""}" aria-pressed="${V.sup===id}">${esc(l)}${id&&!B.keys.some(k=>k.supplierId===id)?` <small>без банка</small>`:""}</button>`).join("")}</div>` : "";
   const seg=`<div class="fdseg bnvw" role="group" aria-label="Вид"><i style="--x:${cal?"100%":"0%"}"></i><button type="button" data-bnv="list" class="${cal?"":"on"}" aria-pressed="${!cal}">Список</button><button type="button" data-bnv="cal" class="${cal?"on":""}" aria-pressed="${cal}">Календарь</button></div>`;
   const taxNote = V.sup ? String(taxOf(V.sup)).replace(".",",")+"%" : (s=>s.size===1?String([...s][0]).replace(".",",")+"%":"по ставкам ИП")(new Set(real.map(o=>taxOf(o.supplierId))));
-  box.innerHTML = `<div class="pvhead"><div><h2>Поступления</h2><small class="muted">Оплаты из Т-Бизнеса, выписок других банков и приходы, внесённые вручную, — по накладным</small></div>${pvMonBar()}</div>
+  box.innerHTML = `<div class="pvhead"><div><h2>Поступления</h2><small class="muted">Оплаты из Т-Бизнеса, выписок других банков и приходы, внесённые вручную, — по накладным${(D.srvVer||0)>=89&&B.keys.length?". Комиссии за банковские гарантии сайт сам пишет в «Расходы и доходы»":""}</small></div>${pvMonBar()}</div>
     <div class="pvacts"><button type="button" class="btn pri" data-bn="sync" ${B.keys.length?"":"disabled"}>${bnBusy?"Обновляю…":"Обновить из банка"}</button><button type="button" class="btn" data-bn="man">+ Приход вручную</button><button type="button" class="btn" data-bn="st">${pvIco("doc")}Выписка другого банка</button><span style="flex:1"></span>${seg}<button type="button" class="btn ghost sm" data-bn="keys">${pvIco("gear")}Подключение банка</button></div>
     ${keys}${supChips}
     ${B.keys.length || B.ops.length ? "" : `<div class="bnhello"><span>${pvIco("bank","big")}</span><div><b>Подключите Т-Бизнес</b><p>Сайт будет каждые 10 минут забирать поступления на счёт и сам ставить «Оплачено» у накладных. Для ИП без банка — кнопка «+ Приход вручную».</p><button type="button" class="btn pri" data-bn="keys">Подключить</button></div></div>`}
