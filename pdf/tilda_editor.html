@@ -11,7 +11,7 @@
 .ocr-badge{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;background:rgba(36,38,45,.86);color:#fff;font:500 12px Inter,-apple-system,"Segoe UI",sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18);pointer-events:none;white-space:nowrap}.ocr-badge i{width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:ocrspin .8s linear infinite}@keyframes ocrspin{to{transform:rotate(360deg)}}
 .page.text-mode.tx-flash .tline{animation:txflash 1.5s ease}@keyframes txflash{0%,60%{background:rgba(102,88,232,.13);box-shadow:0 0 0 1px rgba(102,88,232,.35)}100%{background:transparent;box-shadow:none}}
 @media (prefers-reduced-motion:reduce){.page.text-mode.tx-flash .tline{animation:none}.ocr-badge i{animation:none}}
-.tcover{pointer-events:none}.page.text-mode .tcover[data-ed]{pointer-events:auto}.tedit{white-space:pre;outline:none;pointer-events:none;font-synthesis:none;font-kerning:normal;-webkit-font-smoothing:antialiased}.page.text-mode .tedit{pointer-events:auto}.page.text-mode .tedit:not(.on):hover,.page.text-mode .tcover[data-ed]:hover{box-shadow:0 0 0 1px rgba(102,88,232,.55)}
+.tcover{pointer-events:none}.tcover.clean{background:transparent!important}.tedit.clean:not(.on){color:transparent!important}.page.text-mode .tcover[data-ed]{pointer-events:auto}.tedit{white-space:pre;outline:none;pointer-events:none;font-synthesis:none;font-kerning:normal;-webkit-font-smoothing:antialiased}.page.text-mode .tedit{pointer-events:auto}.page.text-mode .tedit:not(.on):hover,.page.text-mode .tcover[data-ed]:hover{box-shadow:0 0 0 1px rgba(102,88,232,.55)}
 .tedit.on{pointer-events:auto;cursor:text;min-width:4px;box-shadow:0 0 0 1px #6658e8,0 0 0 4px rgba(102,88,232,.18);caret-color:#6658e8}
 .text-mode-btn{gap:6px}.text-mode-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.text-mode-btn[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .tbar{position:fixed;z-index:9999;display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:5px;background:#fff;border:1px solid #e3e4ea;border-radius:12px;box-shadow:0 10px 30px rgba(30,32,50,.16);font:12px Inter,-apple-system,"Segoe UI",sans-serif;color:#353943;max-width:calc(100vw - 16px)}.tbar[hidden]{display:none}
@@ -962,7 +962,9 @@ window.addEventListener('pagehide',savePreferences);
     const doc = state.doc, number = state.pageNum, pageId = currentPageId();
     const options = scanOptions(); let canvas, effected;
     try {
-      const page = await doc.getPage(number);
+      const tx = await txApi.view(number);
+      if (generation !== scanPreviewGeneration) return;
+      const page = tx.page;
       if (generation !== scanPreviewGeneration) return;
       const base = page.getViewport({ scale: 1 });
       const viewport = page.getViewport({ scale: scanScale(base, options) });
@@ -973,6 +975,8 @@ window.addEventListener('pagehide',savePreferences);
       const job = page.render({ canvasContext: ctx, viewport, background: '#ffffff' });
       scanPreviewJob = job; await job.promise;
       if (scanPreviewJob === job) scanPreviewJob = null;
+      if (generation !== scanPreviewGeneration) return;
+      await tx.draw(ctx, viewport);
       if (generation !== scanPreviewGeneration) return;
       for (const item of state.images) {
         if (!imageHasPage(item, number)) continue;
@@ -989,7 +993,7 @@ window.addEventListener('pagehide',savePreferences);
       if (generation !== scanPreviewGeneration) return;
       const preview = el('scanPreview');
       preview.width = effected.width; preview.height = effected.height;
-      preview.getContext('2d').drawImage(effected, 0, 0); preview.hidden = false;
+      preview.getContext('2d').drawImage(effected, 0, 0); preview.hidden = false; txApi.shown(tx.sig);
     } catch (error) {
       if (generation === scanPreviewGeneration && error.name !== 'RenderingCancelledException') {
         el('scanPreview').hidden = true; status('Не удалось показать скан: ' + error.message);
@@ -1150,6 +1154,7 @@ window.addEventListener('pagehide',savePreferences);
   loadControls();
 }
 
+const txApi = {}; // правки текста — для предпросмотра скана
 const placeImages = editedPdf; // только изображения, без правок текста
 // ===== Правка текста в PDF =====
 // Строка из PDF закрывается прямоугольником цвета фона, поверх пишется новый текст
@@ -1429,9 +1434,77 @@ const placeImages = editedPdf; // только изображения, без п
       const n = document.createElement('div'); n.className = 'tedit'; n.dataset.ed = e.id; n.textContent = e.text; place(n, e, fonts[e.font]); out.push(n);
     }
     if (TX.cur) { const c = TX.cur; if (c.cover) box(c.cover, c.ed.cover); place(c.node, c.ed, c.font); out.push(...c.nodes); }
-    L.replaceChildren(...out);
+    L.replaceChildren(...out); txMarks(); txBase();
+    if (el('scanMode').checked && TX.scanSig !== txSig()) scheduleScanPreview();
     if (TX.cur) txBarPos();
   }
+  // Лист без старых букв: они убираются из копии страницы, поэтому под ними виден настоящий фон —
+  // бумага, фото, цвет, — а не закрашенная полоса. gone — правки, у которых старых букв не осталось;
+  // остальные (сканы, необычные шрифты) закрашиваются цветом фона, как раньше.
+  const CL = { src: new WeakMap(), pages: new Map() };
+  function txClean(num, eds) {
+    const bytes = state.pdfBytes, cov = eds.filter(e => e.cover), orig = async () => ({ page: await state.doc.getPage(num), gone: new Set() });
+    if (!cov.length) return orig();
+    if (CL.bytes !== bytes) { CL.bytes = bytes; for (const j of CL.pages.values()) txDrop(j); CL.pages.clear(); }
+    const key = num + JSON.stringify(cov.map(e => [e.id, e.cover]));
+    if (!CL.pages.has(key)) {
+      if (CL.pages.size > 5) { const k = CL.pages.keys().next().value; txDrop(CL.pages.get(k)); CL.pages.delete(k); }
+      CL.pages.set(key, (async () => {
+        try {
+          if (!CL.src.has(bytes)) CL.src.set(bytes, PDFDocument.load(bytes.slice(), { updateMetadata: false }));
+          const one = await PDFDocument.create(); one.addPage((await one.copyPages(await CL.src.get(bytes), [num - 1]))[0]);
+          const hit = txStrip(one, one.getPage(0), cov.map(e => e.cover));
+          if (!hit.size) return await orig();
+          const doc = await pdfjsLib.getDocument({ data: await one.save() }).promise, page = await doc.getPage(1), left = (await page.getTextContent()).items.filter(t => t.str?.trim());
+          const gone = new Set(cov.filter((e, k) => { const [a, b, c, d] = e.cover; return hit.get(k) && !left.some(t => { const x = t.transform[4], y = t.transform[5] + t.height * .3; return y > b && y < d && x + t.width > a + 1 && x < c - 1; }); }).map(e => e.id));
+          return { page, gone, doc };
+        } catch (err) { console.warn('Правка текста: старое место закрашено', err); return await orig(); }
+      })());
+    }
+    return CL.pages.get(key);
+  }
+  const txDrop = j => setTimeout(() => j.then(r => r.doc?.destroy()).catch(() => {}), 20000); // дать закончить отрисовку
+  const txHere = (num = state.pageNum) => state.textEdits.filter(e => e.pageId === state.pageIds[num - 1] && e.id !== TX.cur?.ed.id);
+  const txAll = num => TX.cur && TX.cur.ed.pageId === state.pageIds[num - 1] ? txHere(num).concat([TX.cur.ed]) : txHere(num);
+  const txSig = (num = state.pageNum) => num + JSON.stringify([txHere(num), TX.cur?.ed.cover || 0]);
+  const txCov = () => JSON.stringify(txAll(state.pageNum).filter(e => e.cover).map(e => [e.id, e.cover]));
+  // Что уже показано на самом листе, то поверх не рисуем.
+  function txMarks() {
+    const scan = el('scanMode').checked, all = scan && !el('scanPreview').hidden && TX.scanSig === txSig(), base = !scan && TX.base?.cov === txCov() ? TX.base.gone : null;
+    const cur = TX.cur, mark = (n, id) => n.classList.toggle('clean', all || !!(base && n.classList.contains('tcover') && base.has(id)));
+    for (const n of txLayer().querySelectorAll('[data-ed]')) mark(n, n.dataset.ed);
+    if (cur?.cover) mark(cur.cover, cur.ed.id);
+  }
+  // Перерисовать лист без старых букв (или с ними, если правку отменили).
+  async function txBase() {
+    const cov = txCov(); if (!state.doc || (TX.base?.cov || '[]') === cov) return;
+    const gen = TX.baseGen = (TX.baseGen || 0) + 1, cv = el('canvas'), num = state.pageNum, w = cv.width, h = cv.height, bytes = state.pdfBytes, sc = state.renderScale;
+    const same = () => gen === TX.baseGen && num === state.pageNum && bytes === state.pdfBytes && cv.width === w && cv.height === h && sc === state.renderScale;
+    try {
+      const { page, gone } = await txClean(num, txAll(num)); if (!same() || !w) return;
+      const c = document.createElement('canvas'), vp = page.getViewport({ scale: sc }), k = w / vp.width; c.width = w; c.height = h;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: [k, 0, 0, h / vp.height, 0, 0] }).promise;
+      if (!same()) return;
+      const x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(c, 0, 0); c.width = c.height = 0;
+      TX.base = { cov, gone }; txMarks();
+    } catch (err) { console.warn('Правка текста: лист не перерисован', err); }
+  }
+  // Для предпросмотра скана: страница без старых букв и рисование новых строк.
+  txApi.view = async num => {
+    const eds = txHere(num).map(e => ({ ...e })), all = txAll(num), sig = txSig(num), { page, gone } = await txClean(num, all), cov = all.filter(e => e.cover && !gone.has(e.id)).map(e => ({ cover: e.cover, bg: e.bg }));
+    return { page, sig, draw: async (ctx, vp) => {
+      const fonts = {}; for (const e of eds) if (e.text) fonts[e.font] = await txFont(e.font);
+      ctx.save(); ctx.setTransform(...vp.transform);
+      for (const e of cov) { ctx.fillStyle = e.bg; ctx.fillRect(e.cover[0], e.cover[1], e.cover[2] - e.cover[0], e.cover[3] - e.cover[1]); }
+      for (const e of eds) if (e.text) {
+        ctx.save(); ctx.transform(e.hs || 1, 0, 0, 1, e.x, e.y); ctx.scale(1, -1);
+        ctx.font = e.size + 'px "' + fonts[e.font].css + '"'; ctx.fontKerning = 'none'; ctx.fillStyle = e.color; ctx.textBaseline = 'alphabetic'; ctx.fillText(e.text, 0, 0); ctx.restore();
+      }
+      ctx.restore();
+    } };
+  };
+  txApi.shown = sig => { TX.scanSig = sig; txMarks(); };
+  el('scanMode').addEventListener('change', () => { if (state.doc) txMarks(); });
   // Нажатие в режиме текста.
   async function txDown(e) {
     if (!TX.on || e.button > 0) return;
@@ -1596,7 +1669,7 @@ const placeImages = editedPdf; // только изображения, без п
     if (TX.auto) { TX.auto = 0; el('page').classList.add('tx-flash'); setTimeout(() => el('page').classList.remove('tx-flash'), 1600); status('Текст можно править: нажмите на строку в документе. Кнопка «Текст» выключает правку.'); }
     return r;
   };
-  showPage = async function () { await prevShow(); if (TX.cur && TX.cur.ed.pageId !== pid()) txCommit(); await txRender(); };
+  showPage = async function () { TX.base = null; TX.baseGen = (TX.baseGen || 0) + 1; await prevShow(); TX.base = null; if (TX.cur && TX.cur.ed.pageId !== pid()) txCommit(); await txRender(); };
 
   // Убрать из страницы сами буквы старого текста (а не только закрасить): разбираем поток
   // содержимого, считаем положение каждой буквы, и буквы внутри прямоугольников правок
@@ -1737,6 +1810,7 @@ const placeImages = editedPdf; // только изображения, без п
       if (!wrapped.has(page)) {
         const pe = eds.filter(x => x.cover && x.pageId === e.pageId);
         try { const hit = txStrip(pdf, page, pe.map(x => x.cover)); pe.forEach((x, k) => { if ((hit.get(k) || 0) >= (x.orig || '').length) gone.add(x); }); } catch (err) { console.warn('Правка текста: старый текст только закрашен', err); }
+        try { const { gone: g } = await txClean(state.pageIds.indexOf(e.pageId) + 1, eds.filter(x => x.pageId === e.pageId)); pe.forEach(x => g.has(x.id) && gone.add(x)); } catch {}
         page.node.normalize(); page.node.wrapContentStreams(mk([pushGraphicsState()]), mk([popGraphicsState()])); wrapped.add(page); }
       if (e.cover && !gone.has(e)) { const [r, g, b] = unhex(e.bg); page.drawRectangle({ x: e.cover[0], y: e.cover[1], width: e.cover[2] - e.cover[0], height: e.cover[3] - e.cover[1], color: rgb(r / 255, g / 255, b / 255), borderWidth: 0 }); }
       if (!e.text) continue;
