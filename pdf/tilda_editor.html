@@ -2,7 +2,7 @@
 <style>
 :root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#24262d;background:#f7f8fa;font-synthesis:none;--line:#e9eaee;--muted:#868a96;--accent:#6658e8}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button,label.file,summary{ -webkit-tap-highlight-color:transparent}button{cursor:pointer}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}button:disabled{opacity:.3;cursor:default}button:focus-visible,a:focus-visible,label.file:focus-within,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #c2baff;outline-offset:3px}[hidden]{display:none!important}.top{height:76px;background:#fff;border-bottom:1px solid var(--line);padding:0 30px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:11px;font-size:17px;font-weight:650;letter-spacing:-.5px}.brand-mark{width:34px;height:38px;display:grid;place-items:center;background:#efedff;border-radius:10px;color:var(--accent)}.header-actions{display:flex;align-items:center;gap:10px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:41px;border:1px solid transparent;border-radius:10px;padding:10px 15px;background:var(--accent);color:white;font-size:13px;font-weight:600;transition:background .16s,box-shadow .16s}.btn:hover:not(:disabled){background:#5647da;box-shadow:0 3px 9px #6658e822}.btn.minor{background:#fff;color:#555b69;border-color:var(--line)}.btn.minor:hover:not(:disabled){background:#f5f5f9;box-shadow:none}.layout{display:grid;grid-template-columns:276px minmax(0,1fr);min-height:calc(100vh - 76px)}aside{background:#fff;border-right:1px solid var(--line);padding:26px 22px}main{min-width:0;padding:20px 28px 16px}.panel{margin-bottom:28px}.section-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 13px}.section-heading h3{font-size:12px;font-weight:600;color:#858995;margin:0;letter-spacing:.02em}.file{display:flex;align-items:center;gap:11px;cursor:pointer;position:relative}.file input{position:absolute;width:1px;height:1px;opacity:0}.upload{border:1px solid var(--line);border-radius:11px;padding:12px;transition:border-color .16s,background .16s}.upload:hover{border-color:#b8b1ee;background:#fcfbff}.file-icon{width:33px;height:36px;border-radius:8px;display:grid;place-items:center;background:#f3f2fb;color:var(--accent);flex-shrink:0}.file-copy{min-width:0;flex:1}.file b{font-size:13px;font-weight:550;display:block}.file span.meta{display:block;font-size:11px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file>.add-icon{color:#9699a4;width:16px}.icon-btn{width:34px;height:34px;padding:7px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;border:1px solid transparent;background:transparent;color:#686d79;border-radius:8px;transition:background .16s,color .16s}.icon-btn:hover:not(:disabled){background:#eeedf6;color:var(--accent)}.icon-btn.danger:hover:not(:disabled){background:#fff0f1;color:#d14558}.section-heading .icon-btn{width:27px;height:27px;padding:5px}.image-row{display:flex;align-items:center;gap:5px;margin:15px 0 18px}select,input[type=number]{width:100%;min-width:0;border:1px solid #e5e6ed;border-radius:8px;background:#fff;padding:9px 10px;font-size:12px;color:#484d59}label.field{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;margin:18px 0 9px;color:#616673}label.field output{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}input[type=range]{width:100%;height:4px;accent-color:var(--accent);cursor:pointer;margin:7px 0}input[type=checkbox],input[type=radio]{accent-color:var(--accent);margin:0;width:14px;height:14px}.check{display:flex;align-items:center;gap:7px;font-size:12px;color:#737886;margin:0;white-space:nowrap}.scope{border-top:1px solid var(--line);margin-top:23px;padding-top:19px}.scope-title{font-size:12px;margin-bottom:12px;color:#616673}.radio-row{display:flex;gap:18px}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}.twocol label.field{margin-top:12px}.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;margin-bottom:14px;flex-wrap:wrap}.tool-group{display:flex;gap:3px;align-items:center}.separator{width:1px;height:20px;background:#dedfe7;margin:0 9px}.page-no{font-size:12px;color:#737886;min-width:62px;text-align:center;font-variant-numeric:tabular-nums}.rotate-scope{margin-left:9px}.pages-list{display:flex;gap:10px;overflow-x:auto;padding:3px 2px 17px;scrollbar-width:thin}.pages-list:empty{display:none}.page-tile{position:relative;min-width:73px;max-width:73px;padding:7px 6px 6px;border:1px solid #e1e3e9;border-radius:9px;background:#fff;cursor:pointer;text-align:center;color:#8b8f9a;transition:border-color .16s,background .16s}.page-tile.current{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:#f5f3ff;color:var(--accent)}.page-tile.dragging{opacity:.35}.page-tile img{display:block;width:56px;height:64px;object-fit:contain;margin:0 auto 6px}.page-tile b{font-size:10px;font-weight:500}.tile-name{display:none}.viewer{background:#eef0f4;border:1px solid #e6e8ed;border-radius:14px;min-height:calc(100vh - 275px);overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:26px}.page{position:relative;background:#fff;box-shadow:0 4px 26px #25283812;flex:none;touch-action:none}.page canvas{display:block;width:100%;height:100%}.stamp{position:absolute;cursor:grab;touch-action:none;border:1px dashed var(--accent);user-select:none;display:none}.stamp:active{cursor:grabbing}.stamp img{display:block;width:100%;height:100%;pointer-events:none}.stamp::after{content:'';position:absolute;width:11px;height:11px;right:-6px;bottom:-6px;border:2px solid #fff;border-radius:3px;background:var(--accent);cursor:nwse-resize}.status{min-height:20px;margin-top:12px;color:#8a8e9a;font-size:11px;line-height:1.5}.empty-state{min-height:calc(100vh - 275px);width:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:40px 10px}.empty-state>.empty-icon{height:68px;width:62px;border:1px solid #e0dff0;border-radius:16px;background:#fafaff;color:#8d82dc;display:grid;place-items:center;margin-bottom:22px;box-shadow:0 6px 18px #33333305}.empty-icon svg{width:29px;height:29px}.empty-state h2{font-size:20px;font-weight:550;letter-spacing:-.5px;margin:0 0 10px}.empty-state p{font-size:13px;color:#8a8e99;margin:0 0 22px}.empty-state .btn{cursor:pointer}.viewer.is-empty{background:transparent;border:1px dashed #dce0e8;padding:0}.viewer.is-empty .page{display:none}.viewer.drag-over{border-color:var(--accent);background:#efedff}.drop-text{font-size:11px;color:#a0a4ae;margin-top:13px}.error{color:#c23e50}.footer-note{display:flex;align-items:center;gap:6px;font-size:10px;color:#a1a4ae;margin-top:4px}.privacy-dot{width:5px;height:5px;background:#a9b0a5;border-radius:50%}@media(prefers-reduced-motion:reduce){*{transition:none!important}}@media(min-width:1000px){aside{position:sticky;top:0;height:calc(100vh - 76px);overflow:auto}}@media(max-width:760px){.top{height:65px;padding:0 16px}.brand{font-size:15px}.header-actions{gap:5px}.header-actions .btn{padding:9px 11px;font-size:12px}.header-actions .btn.minor{font-size:0;gap:0}.layout{grid-template-columns:1fr}aside{padding:18px 16px;border-right:0;border-bottom:1px solid var(--line);display:flex;gap:16px;flex-wrap:wrap}.panel{flex:1;min-width:200px;margin:0}main{padding:16px}.viewer,.empty-state{min-height:380px}.viewer{padding:18px}.rotate-scope{font-size:11px}.separator{margin:0 4px}.tool-group{gap:0}.toolbar{gap:8px}.image-settings{width:100%}.brand-mark{width:30px;height:34px}.footer-note{display:none}}
 .scan-option{margin-right:9px;color:#555b69}@media(max-width:760px){.top{height:auto;min-height:65px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}.header-actions{flex-wrap:wrap}.header-actions .btn.minor{font-size:11px}.scan-option{margin-right:4px}}
-.scan-settings{border-top:1px solid var(--line);padding-top:23px}.scan-top{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end}.scan-top label.field{margin-top:0}.frame-check{height:34px;gap:10px}.frame-check input{appearance:none;width:30px;height:18px;background:#d9dbe4;border-radius:20px;position:relative;cursor:pointer;transition:background .15s}.frame-check input::after{content:'';position:absolute;width:14px;height:14px;top:2px;left:2px;border-radius:50%;background:white;box-shadow:0 1px 3px #0002;transition:transform .15s}.frame-check input:checked{background:var(--accent)}.frame-check input:checked::after{transform:translateX(12px)}.scan-toggle{border:0;background:none;padding:2px 0;margin:0;display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer}.scan-toggle:hover{color:var(--accent)}.scan-toggle svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.scan-toggle[aria-expanded=true] svg{transform:rotate(90deg)}.recent-images{margin-top:12px}.recent-head{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;font-weight:600;color:#858995;margin-bottom:7px}.recent-note{font-weight:400;font-size:10px;color:#a7aab4}.recent-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.recent-item{position:relative}.recent-thumb{display:block;width:100%;aspect-ratio:1;padding:4px;border:1px solid var(--line);border-radius:8px;background:#fff repeating-conic-gradient(#f1f2f5 0 25%,#fff 0 50%) 0 0/12px 12px;cursor:pointer}.recent-thumb:hover{border-color:var(--accent)}.recent-thumb:disabled{opacity:.45;cursor:not-allowed}.recent-thumb img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}.recent-del{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#868a96;font-size:12px;line-height:15px;padding:0;cursor:pointer;opacity:0;transition:opacity .12s}.recent-item:hover .recent-del,.recent-del:focus{opacity:1}@media (hover:none){.recent-del{opacity:1}}.recent-del:hover{color:#b3261e;border-color:#b3261e}.reset-scan{border:0;background:none;padding:4px 0;color:#9992cc;font-size:10px}.reset-scan:hover{color:var(--accent)}#scanPreview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}body.scan-active .stamp{z-index:3}body.scan-active .stamp img{visibility:hidden}.scan-settings output{white-space:nowrap}@media(max-width:760px){.scan-settings{flex-basis:100%}}
+.scan-settings{border-top:1px solid var(--line);padding-top:23px}.scan-top{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end}.scan-top label.field{margin-top:0}.frame-check{height:34px;gap:10px}.frame-check input{appearance:none;width:30px;height:18px;background:#d9dbe4;border-radius:20px;position:relative;cursor:pointer;transition:background .15s}.frame-check input::after{content:'';position:absolute;width:14px;height:14px;top:2px;left:2px;border-radius:50%;background:white;box-shadow:0 1px 3px #0002;transition:transform .15s}.frame-check input:checked{background:var(--accent)}.frame-check input:checked::after{transform:translateX(12px)}.scan-toggle{border:0;background:none;padding:2px 0;margin:0;display:inline-flex;align-items:center;gap:6px;font:inherit;color:inherit;letter-spacing:inherit;cursor:pointer}.scan-toggle:hover{color:var(--accent)}.scan-toggle svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.scan-toggle[aria-expanded=true] svg{transform:rotate(90deg)}.recent-images{margin-top:12px}.recent-head{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;font-weight:600;color:#858995;margin-bottom:7px}.recent-note{font-weight:400;font-size:10px;color:#a7aab4}.recent-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.recent-item{position:relative}.recent-thumb{display:block;width:100%;aspect-ratio:1;padding:4px;border:1px solid var(--line);border-radius:8px;background:#fff repeating-conic-gradient(#f1f2f5 0 25%,#fff 0 50%) 0 0/12px 12px;cursor:pointer}.recent-thumb:hover{border-color:var(--accent)}.recent-thumb:disabled{opacity:.45;cursor:not-allowed}.recent-thumb img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}.recent-del{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#868a96;font-size:12px;line-height:15px;padding:0;cursor:pointer;opacity:0;transition:opacity .12s}.recent-item:hover .recent-del,.recent-del:focus{opacity:1}@media (hover:none){.recent-del{opacity:1}}.recent-del:hover{color:#b3261e;border-color:#b3261e}.reset-scan{border:0;background:none;padding:4px 0;color:#9992cc;font-size:10px}.reset-scan:hover{color:var(--accent)}#scanPreview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}body.scan-active .stamp img{visibility:hidden}.scan-settings output{white-space:nowrap}@media(max-width:760px){.scan-settings{flex-basis:100%}}
 .tools-nav{display:grid;gap:3px}.tool-link{border:0;background:transparent;display:flex;align-items:center;gap:11px;text-align:left;width:100%;padding:9px 10px;border-radius:9px;color:#646977;font-size:12px;font-weight:500;transition:background .15s,color .15s}.tool-link svg{width:17px;height:17px;color:#928acb}.tool-link:hover{background:#f7f6fc}.tool-link[aria-pressed=true]{background:#efedff;color:var(--accent)}.tool-card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:18px 20px;margin-bottom:18px;max-width:100%}.tool-card-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}.tool-card h2{font-size:15px;letter-spacing:-.3px;font-weight:600;margin:0}.tool-card p{font-size:12px;color:#8a8e99;margin:7px 0 0;line-height:1.5}.tool-card select,.text-input{max-width:440px}.text-input{width:100%;border:1px solid #e5e6ed;border-radius:8px;padding:10px 12px;background:white;font-size:13px;color:#484d59;min-width:0}.tool-action{margin-top:14px;display:flex}.tool-note{display:block;font-size:11px;color:#969aa5;margin-top:9px;line-height:1.5}.tool-feedback{font-size:12px;color:#696386;line-height:1.5;margin-top:10px}.tool-feedback:empty{display:none}.tool-feedback.error{color:#c23e50}.order-row{display:flex;align-items:center;gap:8px}.image-import-actions{display:flex;gap:8px}.tool-card .file{width:auto}.tool-card-head .icon-btn{font-size:23px}.tool-card input[aria-invalid=true]{border-color:#d87985}@media(max-width:760px){.tools-panel{flex-basis:100%}.tools-nav{grid-template-columns:1fr 1fr}.tool-card{padding:16px}.order-row{flex-wrap:wrap}.tool-link{font-size:11px}}
 @media(max-width:760px){.header-actions .new-document{font-size:11px;gap:5px}}
 .seo-content{max-width:1080px;margin:0 auto;padding:58px 28px 30px;border-top:1px solid var(--line);color:#656b78}.seo-heading{max-width:660px}.seo-eyebrow{font-size:10px;letter-spacing:.14em;color:#9b95b4}.seo-heading h1{font-size:25px;letter-spacing:-.7px;color:#353943;font-weight:600;margin:11px 0 13px}.seo-content p{font-size:13px;line-height:1.8;margin:0;color:#858a96}.seo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px;margin-top:35px}.seo-content h2{font-size:14px;font-weight:550;color:#555b68;margin:0 0 10px;line-height:1.6}.seo-grid article{scroll-margin-top:20px}.seo-faq{margin-top:40px;max-width:780px}.seo-faq>h2{margin-bottom:13px}.seo-faq details{border-bottom:1px solid var(--line);padding:13px 0}.seo-faq summary{font-size:12px;color:#676d7a;cursor:pointer}.seo-faq details p{margin-top:10px;font-size:12px}.seo-footer{border-top:1px solid var(--line);margin-top:35px;padding-top:20px;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;font-size:11px}.seo-footer nav{display:flex;gap:18px;flex-wrap:wrap}.seo-footer a{color:#9992b5;text-decoration:none}.seo-footer a:hover{text-decoration:underline}@media(max-width:760px){.seo-content{padding:35px 18px 25px}.seo-grid{grid-template-columns:1fr;gap:22px}.seo-heading h1{font-size:22px}}.image-rotation{display:flex;align-items:center;gap:8px}.image-rotation .icon-btn{font-size:23px}.image-clipboard{display:flex;gap:7px;margin-top:12px}.image-clipboard .btn{font-size:11px;min-height:33px;padding:7px 9px}.radio-row{gap:12px;flex-wrap:wrap}.stamp{transform-origin:center center}#undoBtn,#redoBtn{height:30px;padding:0 10px;font-size:13px}.stamp.msel{outline:2px solid var(--accent);outline-offset:3px;box-shadow:0 0 0 6px rgba(106,92,255,.15)}
@@ -21,17 +21,19 @@
 .tb-color{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer}.tb-color input{width:20px;height:20px;padding:0;border:1px solid #d9dbe4;border-radius:50%;overflow:hidden}.tb-color input::-webkit-color-swatch-wrapper{padding:0}.tb-color input::-webkit-color-swatch{border:0;border-radius:50%}
 .tbar .tb-grip{cursor:move;color:#8a8ea0}.tbar .tb-ok{background:var(--accent,#6658e8);color:#fff;font-weight:600;padding:0 12px}.tbar .tb-ok:hover{background:#5547d6}.tb-src{flex-basis:100%;font-size:10.5px;color:#9a9eac;padding:0 4px 1px}.tb-src:empty{display:none}
 @media(max-width:760px){.tbar{left:8px!important;right:8px;justify-content:center}}
+.stamp{z-index:3}#stamp{z-index:4}.im-hl{position:absolute;z-index:5;pointer-events:none;border-radius:2px;transform-origin:center center;background:rgba(102,88,232,.08);box-shadow:0 0 0 2px rgba(102,88,232,.6)}.im-hl.flash{animation:txflash 1.5s ease forwards}.page.im-on,.page.im-on .txt-layer,.page.im-on .tline{cursor:grab!important}
+.im-rot{display:none;position:absolute;left:50%;top:-27px;width:15px;height:15px;margin-left:-8px;border:2px solid #fff;border-radius:50%;background:var(--accent);box-shadow:0 1px 5px rgba(30,32,50,.35);cursor:grab;touch-action:none}.im-rot::before{content:'';position:absolute;inset:-9px}.im-rot::after{content:'';position:absolute;left:5px;top:13px;height:13px;border-left:1px solid var(--accent)}.stamp.im-sel .im-rot{display:block}.im-bar{flex-wrap:nowrap}@media(prefers-reduced-motion:reduce){.im-hl.flash{animation:none}}@media(max-width:400px){.im-bar{font-size:11px}.im-bar button{padding:0 5px}}
 </style>
 <header class="top"><div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>PDF редактор</div><div class="header-actions"><button class="btn minor new-document" id="clearAll" type="button" disabled hidden title="Убрать текущий PDF и изображения, начать новый документ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 11v7M8.5 14.5h7"/></svg>Новый документ</button><label class="check scan-option" title="Эффект сканера при скачивании"><input type="checkbox" id="scanMode">Как скан</label><button class="btn minor" id="downloadPlain" disabled hidden title="Скачать без изображений">Без изображений</button><button class="btn" id="download" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Скачать PDF</button></div></header>
 <div class="layout"><aside><section class="panel tools-panel"><div class="section-heading"><h3>Инструменты PDF</h3></div><nav class="tools-nav" aria-label="Инструменты PDF"><button class="tool-link" data-tool="merge" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h6v6H4z M14 15h6v6h-6z M7 9v8h7 M10 14l4 3-4 3"/></svg>Объединить PDF</button><button class="tool-link" data-tool="split" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v6H5z M5 15h5v6H5z M14 15h5v6h-5z M12 9v3 M7 15v-3h10v3"/></svg>Разделить PDF</button><button class="tool-link" data-tool="remove" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5z M9 9l6 6 M15 9l-6 6"/></svg>Удалить страницы</button><button class="tool-link" data-tool="extract" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h10v14H4z M10 7h10v14H10 M7 10h10 M14 7l3 3-3 3"/></svg>Извлечь страницы</button><button class="tool-link" data-tool="organize" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4z M14 14h6v6h-6z M15 4h5v5 M20 4l-7 7 M4 15v5h5 M4 20l7-7"/></svg>Порядок страниц</button><button class="tool-link" data-tool="images" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4z M7 15l4-4 6 6 M16 8h.01"/></svg>Скан в PDF</button></nav></section>
 <section class="panel"><div class="section-heading"><h3>Документ</h3></div><label class="file upload"><span class="file-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span><div class="file-copy"><b>PDF, Word или Excel</b><span class="meta" id="pdfFileName">Один или несколько файлов</span></div><svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="pdfInput" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple></label></section>
-<section class="panel"><div class="section-heading"><h3>Подписи и печати</h3></div><label class="file upload"><span class="file-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><div class="file-copy"><b>Добавить изображение</b><span class="meta" id="imageFileName">PNG, JPG, WebP</span></div><svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="imgInput" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
+<section class="panel"><div class="section-heading"><h3>Подписи, печати, картинки</h3></div><label class="file upload"><span class="file-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span><div class="file-copy"><b>Добавить изображение</b><span class="meta" id="imageFileName">PNG, JPG, WebP</span></div><svg class="add-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="imgInput" type="file" accept="image/png,image/jpeg,image/webp" multiple></label>
 <div class="recent-images" id="recentImages" hidden><div class="recent-head"><span>Недавние</span><span class="recent-note">хранятся в этом браузере</span></div><div class="recent-grid" id="recentGrid"></div></div>
 <div class="image-settings" id="imageSettings" hidden><div class="image-row"><select id="imageSelect" aria-label="Выбранное изображение" disabled></select><button class="icon-btn" id="removeImage" title="Удалить изображение (Delete)" aria-label="Удалить изображение" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div>
 <label class="field" for="position">Расположение</label><select id="position"><option value="custom">Вручную</option><option value="bl">Снизу слева</option><option value="br">Снизу справа</option><option value="tl">Сверху слева</option><option value="tr">Сверху справа</option><option value="center">По центру</option></select>
 <div id="marginField" hidden><label class="field" for="margin">Отступ <output><span id="marginVal">15</span> мм</output></label><input type="range" id="margin" min="0" max="60" value="15" step="1"></div>
 <label class="field" for="width">Ширина <output><span id="widthVal">50</span> мм</output></label><input type="range" id="width" min="10" max="150" value="50" step="1">
-<label class="field" for="imageAngle">Поворот изображения<output id="imageAngleVal">0°</output></label><div class="image-rotation"><button class="icon-btn" id="imageRotateLeft" title="Повернуть изображение влево на 90°" aria-label="Повернуть изображение влево на 90°">↶</button><input type="range" id="imageAngle" min="-180" max="180" value="0" step="1"><button class="icon-btn" id="imageRotateRight" title="Повернуть изображение вправо на 90°" aria-label="Повернуть изображение вправо на 90°">↷</button></div><div class="image-clipboard"><button class="btn minor" id="copyImage" disabled title="Ctrl+C">Копировать</button><button class="btn minor" id="pasteImage" disabled title="Ctrl+V">Вставить</button></div><label class="field" for="opacity">Непрозрачность <output><span id="opacityVal">100</span>%</output></label><input type="range" id="opacity" min="5" max="100" value="100" step="1">
+<label class="field" for="imageAngle">Поворот изображения<output id="imageAngleVal">0°</output></label><div class="image-rotation"><button class="icon-btn" id="imageRotateLeft" title="Повернуть изображение влево на 90°" aria-label="Повернуть изображение влево на 90°">↶</button><input type="range" id="imageAngle" min="-180" max="180" value="0" step="0.1"><button class="icon-btn" id="imageRotateRight" title="Повернуть изображение вправо на 90°" aria-label="Повернуть изображение вправо на 90°">↷</button></div><div class="image-clipboard"><button class="btn minor" id="copyImage" disabled title="Ctrl+C">Копировать</button><button class="btn minor" id="pasteImage" disabled title="Ctrl+V">Вставить</button></div><label class="field" for="opacity">Непрозрачность <output><span id="opacityVal">100</span>%</output></label><input type="range" id="opacity" min="5" max="100" value="100" step="1">
 <div class="scope"><div class="scope-title">Выбранное изображение на страницах</div><div class="radio-row"><label class="check"><input type="radio" name="pages" value="current" checked>Этот лист</label><label class="check"><input type="radio" name="pages" value="all">Все</label><label class="check"><input type="radio" name="pages" value="range">Диапазон</label></div><div class="twocol" id="rangeFields" hidden><div><label class="field" for="start">От</label><input type="number" id="start" min="1" value="1"></div><div><label class="field" for="end">До</label><input type="number" id="end" min="1" value="1"></div></div><div class="tool-note" id="scopeHint"></div></div></div></section>
 <section class="panel scan-settings" id="scanSettings" hidden><div class="section-heading"><h3><button class="scan-toggle" id="scanToggle" type="button" aria-expanded="false" aria-controls="scanBody">Настройки скана<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></h3><button class="reset-scan" id="resetScan" type="button" title="Вернуть исходные настройки">Сбросить</button></div><div id="scanBody" hidden><div class="scan-top"><div><label class="field" for="scanColor">Цвет</label><select id="scanColor"><option value="color">Цветной</option><option value="gray">Оттенки серого</option></select></div><label class="check frame-check">Рамка<input type="checkbox" id="scanBorder" role="switch" checked></label></div><label class="field" for="scanRotation">Поворот<output id="scanRotationVal" for="scanRotation">0,2 °</output></label><input type="range" id="scanRotation" min="-5" max="5" step="0.1" value="0.2"><label class="field" for="scanVariation">Вариация поворота<output id="scanVariationVal" for="scanVariation">±0,5 °</output></label><input type="range" id="scanVariation" min="0" max="3" step="0.1" value="0.5"><label class="field" for="scanBrightness">Яркость<output id="scanBrightnessVal" for="scanBrightness">100 %</output></label><input type="range" id="scanBrightness" min="50" max="150" step="1" value="100"><label class="field" for="scanContrast">Контраст<output id="scanContrastVal" for="scanContrast">100 %</output></label><input type="range" id="scanContrast" min="50" max="150" step="1" value="100"><label class="field" for="scanBlur">Размытие<output id="scanBlurVal" for="scanBlur">36 %</output></label><input type="range" id="scanBlur" min="0" max="100" step="1" value="36"><label class="field" for="scanNoise">Шум<output id="scanNoiseVal" for="scanNoise">42 %</output></label><input type="range" id="scanNoise" min="0" max="100" step="1" value="42"><label class="field" for="scanYellow">Желтоватый оттенок<output id="scanYellowVal" for="scanYellow">12 %</output></label><input type="range" id="scanYellow" min="0" max="100" step="1" value="12"><label class="field" for="scanPpi">Разрешение<output id="scanPpiVal" for="scanPpi">193 PPI</output></label><input type="range" id="scanPpi" min="72" max="300" step="1" value="193"></div></section></aside><main><section class="tool-card" id="toolCard" hidden aria-labelledby="toolTitle"><div class="tool-card-head"><div><h2 id="toolTitle"></h2><p id="toolDescription"></p></div><button class="icon-btn" id="closeTool" aria-label="Закрыть инструмент" title="Закрыть">×</button></div>
 <div id="mergeTool" hidden><button class="btn minor" id="mergeAdd">Добавить PDF</button><span class="tool-note">Файлы объединяются в порядке добавления.</span></div>
@@ -42,7 +44,7 @@
 <div id="toolFeedback" class="tool-feedback" role="status" aria-live="polite"></div></section><div class="toolbar" id="documentTools" hidden><div class="tool-group"><button class="icon-btn" id="prev" title="Предыдущая страница" aria-label="Предыдущая страница" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><span class="page-no" id="pageNo">— / —</span><button class="icon-btn" id="next" title="Следующая страница" aria-label="Следующая страница" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><span class="separator"></span><button class="icon-btn" id="moveLeft" title="Переместить страницу назад" aria-label="Переместить страницу назад" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button class="icon-btn" id="moveRight" title="Переместить страницу вперёд" aria-label="Переместить страницу вперёд" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><button class="icon-btn" id="deletePage" title="Удалить страницу" aria-label="Удалить страницу" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div><div class="tool-group"><button class="btn minor text-mode-btn" id="textMode" type="button" aria-pressed="false" title="Изменить текст в PDF: нажмите на строку или на пустое место"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6V4h12v2M10 4v14M7 18h6M15 20l5-5 2 2-5 5h-2z"/></svg>Текст</button></div><div class="tool-group"><button class="btn minor" id="undoBtn" title="Отменить последнее действие (Ctrl+Z)" disabled>Отменить</button><button class="btn minor" id="redoBtn" title="Вернуть отменённое (Ctrl+Shift+Z)" disabled>Вернуть</button></div><div class="tool-group"><button class="icon-btn" id="rotateLeft" title="Повернуть влево на 90°" aria-label="Повернуть влево на 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button><button class="icon-btn" id="rotateRight" title="Повернуть вправо на 90°" aria-label="Повернуть вправо на 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10a9 9 0 1 0-2 8M21 4v6h-6"/></svg></button><label class="check rotate-scope"><input type="checkbox" id="rotateAll">Все страницы</label><span class="separator"></span><button class="icon-btn" id="fit" title="Вписать страницу" aria-label="Вписать страницу" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div></div>
 <div class="pages-list" id="pagesList" aria-label="Страницы документа"></div>
 <div class="viewer is-empty" id="viewer"><div class="empty-state" id="emptyState"><div class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div><h2>Ваш документ здесь</h2><p>Объединяйте, поворачивайте и добавляйте подписи</p><label class="btn" for="pdfInput"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Выбрать файл</label><span class="drop-text">или перетащите файлы сюда</span></div><div class="page" id="page"><canvas id="canvas"></canvas><canvas id="scanPreview" hidden aria-label="Предпросмотр скана"></canvas><div class="stamp" id="stamp" tabindex="0" title="Перетащите для перемещения, потяните угол для изменения размера"><img id="stampImg" alt="Изображение"></div></div></div>
-<div class="status" id="status" role="status" aria-live="polite"></div><div class="footer-note"><span class="privacy-dot"></span>Файлы остаются на вашем устройстве</div></main></div><section class="seo-content" aria-labelledby="seoTitle"><div class="seo-heading"><span class="seo-eyebrow">FRUDOM · PDF</span><h1 id="seoTitle">PDF редактор онлайн</h1><p>Объединяйте документы, редактируйте страницы, добавляйте подпись и скачивайте PDF в виде скана. Бесплатно, без регистрации.</p></div><div class="seo-grid"><article id="pdf-merge"><h2>Объединить PDF</h2><p>Добавьте несколько PDF в один документ. Порядок страниц можно менять перетаскиванием или списком.</p></article><article id="pdf-split"><h2>Разделить PDF и извлечь страницы</h2><p>Разделите документ на отдельные страницы или диапазоны и скачайте ZIP с PDF. Выбранные страницы можно сохранить отдельным файлом.</p></article><article id="pdf-pages"><h2>Удалить, повернуть и переставить страницы</h2><p>Уберите ненужные листы, поверните выбранную страницу или весь документ на 90° и задайте новый порядок.</p></article><article id="pdf-signature"><h2>Добавить подпись и печать в PDF</h2><p>Загрузите изображение подписи или печати, выберите размер, положение, прозрачность и страницы для размещения.</p></article><article id="pdf-scan"><h2>Сделать PDF как скан</h2><p>Включите «Как скан»: настройте цвет, рамку, поворот, яркость, контраст, размытие, шум, оттенок бумаги и разрешение. Результат виден в предпросмотре.</p></article><article id="pdf-text"><h2>Изменить текст в PDF</h2><p>Нажмите «Текст», затем на нужную строку — и исправьте её. Шрифт, размер и цвет подбираются как в документе. Можно добавить новый текст в любое место листа.</p></article><article id="word-photo-pdf"><h2>Word, Excel и фотографии в PDF</h2><p>Загрузите DOCX для преобразования в PDF с эффектом сканирования или создайте страницы из фотографий. Таблицу XLSX можно преобразовать в страницы PDF, добавить штамп и скачать для печати. Диаграммы и сложная вёрстка Office могут отличаться — проверьте предпросмотр.</p></article></div><div class="seo-faq"><h2>Вопросы о редакторе</h2>
+<div class="status" id="status" role="status" aria-live="polite"></div><div class="footer-note"><span class="privacy-dot"></span>Файлы остаются на вашем устройстве</div></main></div><section class="seo-content" aria-labelledby="seoTitle"><div class="seo-heading"><span class="seo-eyebrow">FRUDOM · PDF</span><h1 id="seoTitle">PDF редактор онлайн</h1><p>Объединяйте документы, редактируйте страницы, добавляйте подпись и скачивайте PDF в виде скана. Бесплатно, без регистрации.</p></div><div class="seo-grid"><article id="pdf-merge"><h2>Объединить PDF</h2><p>Добавьте несколько PDF в один документ. Порядок страниц можно менять перетаскиванием или списком.</p></article><article id="pdf-split"><h2>Разделить PDF и извлечь страницы</h2><p>Разделите документ на отдельные страницы или диапазоны и скачайте ZIP с PDF. Выбранные страницы можно сохранить отдельным файлом.</p></article><article id="pdf-pages"><h2>Удалить, повернуть и переставить страницы</h2><p>Уберите ненужные листы, поверните выбранную страницу или весь документ на 90° и задайте новый порядок.</p></article><article id="pdf-signature"><h2>Добавить подпись и печать в PDF</h2><p>Загрузите изображение подписи или печати, выберите размер, положение, прозрачность и страницы для размещения.</p></article><article id="pdf-scan"><h2>Сделать PDF как скан</h2><p>Включите «Как скан»: настройте цвет, рамку, поворот, яркость, контраст, размытие, шум, оттенок бумаги и разрешение. Результат виден в предпросмотре.</p></article><article id="pdf-text"><h2>Изменить текст в PDF</h2><p>Нажмите «Текст», затем на нужную строку — и исправьте её. Шрифт, размер и цвет подбираются как в документе. Можно добавить новый текст в любое место листа.</p></article><article id="pdf-images"><h2>Изменить картинки в PDF</h2><p>Нажмите на картинку в документе: её можно двигать, поворачивать, увеличивать, копировать, вставить на другой лист или удалить.</p></article><article id="word-photo-pdf"><h2>Word, Excel и фотографии в PDF</h2><p>Загрузите DOCX для преобразования в PDF с эффектом сканирования или создайте страницы из фотографий. Таблицу XLSX можно преобразовать в страницы PDF, добавить штамп и скачать для печати. Диаграммы и сложная вёрстка Office могут отличаться — проверьте предпросмотр.</p></article></div><div class="seo-faq"><h2>Вопросы о редакторе</h2>
 <details><summary>Как сделать скан из PDF или Word?</summary><p>Загрузите PDF или DOCX, включите «Как скан», настройте эффект и нажмите «Скачать PDF». Для DOCX режим скана включается автоматически. Старый формат DOC предварительно сохраните как DOCX в Word.</p></details>
 <details><summary>Можно ли объединить PDF и убрать лишние страницы?</summary><p>Да. Загруженные PDF добавляются в общий документ. Выберите «Удалить страницы» и укажите номера, например 1–3, 5. Можно также извлечь выбранные страницы или разделить PDF на несколько файлов.</p></details>
 <details><summary>Как подписать PDF?</summary><p>В разделе «Подписи и печати» загрузите изображение подписи или печати, например PNG с прозрачным фоном. Это размещение изображения в документе; квалифицированную электронную подпись редактор не создаёт.</p></details>
@@ -51,7 +53,7 @@
 </div><footer class="seo-footer"><a href="https://frudom.ru/">Frudom</a><nav aria-label="Возможности редактора"><a href="#pdf-merge">Объединение PDF</a><a href="#pdf-split">Разделение PDF</a><a href="#pdf-scan">PDF как скан</a><a href="#word-photo-pdf">Word в PDF</a></nav></footer></section>
 <script type="module">
 import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
-import { PDFDocument, degrees, rgb, pushGraphicsState, popGraphicsState, concatTransformationMatrix, PDFContentStream, decodePDFRawStream, PDFName, PDFArray, PDFDict, PDFNumber, PDFRawStream } from 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
+import { PDFDocument, degrees, rgb, pushGraphicsState, popGraphicsState, concatTransformationMatrix, PDFContentStream, decodePDFRawStream, PDFName, PDFArray, PDFDict, PDFNumber, PDFRawStream, PDFObjectCopier } from 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
 const el=id=>document.getElementById(id),state={pdfBytes:null,doc:null,imgBytes:null,imgType:null,imgURL:null,imgRatio:1,pageNum:1,count:0,coord:{x:15,y:15,w:50},renderScale:1,pxPerMm:1,renderJob:null,pageLabels:[],pageIds:[],thumbnailGeneration:0,images:[],activeImage:null,rotating:false,originalName:'',activeTool:null,textEdits:[]};
 const status=t=>{el('status').textContent=t;el('status').classList.toggle('error',/Ошибка|Не удалось/.test(t))};
@@ -406,7 +408,7 @@ async function addImageFiles(files){
  try{saveActiveImage();for(const file of files){let url=null;try{
   let bytes=new Uint8Array(await file.arrayBuffer()),type=file.type;url=URL.createObjectURL(file);const img=await loadImage(url);
   if(!['image/png','image/jpeg'].includes(type)){const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));if(!blob)throw new Error('Не удалось преобразовать изображение');bytes=new Uint8Array(await blob.arrayBuffer());type='image/png';URL.revokeObjectURL(url);url=URL.createObjectURL(blob)}
-  const item={id:crypto.randomUUID(),name:file.name||'Изображение из буфера',bytes,type,url,ratio:img.naturalWidth/img.naturalHeight,coord:{x:state.coord.x,y:state.coord.y,w:+el('width').value},opacity:+el('opacity').value,position:el('position').value,margin:+el('margin').value,angle:0,scope:defaultImageScope(pageId)};
+  const item={id:crypto.randomUUID(),name:file.name||'Изображение из буфера',bytes,type,url,ratio:img.naturalWidth/img.naturalHeight,coord:{x:state.coord.x,y:state.coord.y,w:activeImage()?.fromPdf?50:+el('width').value},opacity:activeImage()?.fromPdf?100:+el('opacity').value,position:el('position').value,margin:+el('margin').value,angle:0,scope:defaultImageScope(pageId)};
   clampImage(item);state.images.push(item);lastId=item.id;added++;recentImages.add(item.name,bytes,type);
  }catch(err){if(url)URL.revokeObjectURL(url);errors.push(file.name||'Изображение')}}if(lastId)selectImage(lastId);status('Добавлено изображений: '+added+'.'+(errors.length?' Не удалось загрузить: '+errors.join(', '):''))}
  finally{el('imgInput').disabled=false;ready()}
@@ -456,7 +458,7 @@ function clampImage(item){
  const cy=halfH*2>state.pageH?state.pageH/2:Math.max(halfH,Math.min(state.pageH-halfH,item.coord.y+h/2));item.coord.x=cx-w/2;item.coord.y=cy-h/2;
 }
 function setImageAngle(value){const item=activeImage();if(!item)return;const angle=((+value+180)%360+360)%360-180;el('imageAngle').value=angle;el('imageAngleVal').textContent=angle+'°';item.angle=angle;item.coord={...state.coord};clampImage(item);state.coord={...item.coord};updateStamp()}
-el('imageAngle').addEventListener('input',()=>setImageAngle(el('imageAngle').value));
+el('imageAngle').addEventListener('input',()=>setImageAngle(Math.round(el('imageAngle').value)));
 el('imageRotateLeft').onclick=()=>setImageAngle((activeImage()?.angle||0)-90);
 el('imageRotateRight').onclick=()=>setImageAngle((activeImage()?.angle||0)+90);
 let imageClipboard=null,imageClipboardToken='';
@@ -501,7 +503,7 @@ function updateStamp(){
 }
 
 el('prev').onclick=async()=>{if(state.pageNum>1){state.pageNum--;await showPage()}};el('next').onclick=async()=>{if(state.pageNum<state.count){state.pageNum++;await showPage()}};el('fit').onclick=showPage;window.addEventListener('resize',()=>{if(state.doc)showPage()});
-let drag=null;el('stamp').addEventListener('pointerdown',e=>{e.preventDefault();el('stamp').focus({preventScroll:true});const rect=el('stamp').getBoundingClientRect(),angle=(activeImage()?.angle||0)*Math.PI/180,dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2),localX=Math.cos(angle)*dx+Math.sin(angle)*dy+state.coord.w*state.pxPerMm/2,localY=-Math.sin(angle)*dx+Math.cos(angle)*dy+state.coord.w/state.imgRatio*state.pxPerMm/2;drag={x:e.clientX,y:e.clientY,angle,coord:{...state.coord},resize:localX>state.coord.w*state.pxPerMm-22&&localY>state.coord.w/state.imgRatio*state.pxPerMm-22};try{el('stamp').setPointerCapture(e.pointerId)}catch{};});el('stamp').addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.x)/state.pxPerMm,dy=(e.clientY-drag.y)/state.pxPerMm;if(drag.resize){state.coord.w=Math.min(150,Math.max(10,drag.coord.w+Math.cos(drag.angle)*dx+Math.sin(drag.angle)*dy));el('width').value=Math.round(state.coord.w);el('widthVal').textContent=Math.round(state.coord.w)}else{state.coord.x=drag.coord.x+dx;state.coord.y=drag.coord.y+dy;const item=activeImage();if(item){item.coord={...state.coord};clampImage(item);state.coord={...item.coord}}}el('position').value='custom';updateStamp()});el('stamp').addEventListener('pointerup',()=>drag=null);el('stamp').addEventListener('pointercancel',()=>drag=null);
+let drag=null;el('stamp').addEventListener('pointerdown',e=>{e.preventDefault();el('stamp').focus({preventScroll:true});const rect=el('stamp').getBoundingClientRect(),angle=(activeImage()?.angle||0)*Math.PI/180,dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2),localX=Math.cos(angle)*dx+Math.sin(angle)*dy+state.coord.w*state.pxPerMm/2,localY=-Math.sin(angle)*dx+Math.cos(angle)*dy+state.coord.w/state.imgRatio*state.pxPerMm/2;drag={x:e.clientX,y:e.clientY,angle,coord:{...state.coord},resize:localX>state.coord.w*state.pxPerMm-22&&localY>state.coord.w/state.imgRatio*state.pxPerMm-22};try{el('stamp').setPointerCapture(e.pointerId)}catch{};});el('stamp').addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.x)/state.pxPerMm,dy=(e.clientY-drag.y)/state.pxPerMm;if(drag.resize){state.coord.w=Math.min(Math.max(150,drag.coord.w,(state.pageW||0)*1.2),Math.max(Math.min(5,drag.coord.w),drag.coord.w+Math.cos(drag.angle)*dx+Math.sin(drag.angle)*dy));el('width').value=Math.round(state.coord.w);el('widthVal').textContent=Math.round(state.coord.w)}else{state.coord.x=drag.coord.x+dx;state.coord.y=drag.coord.y+dy;const item=activeImage();if(item){item.coord={...state.coord};clampImage(item);state.coord={...item.coord}}}el('position').value='custom';updateStamp()});el('stamp').addEventListener('pointerup',()=>drag=null);el('stamp').addEventListener('pointercancel',()=>drag=null);
 function hasPage(n){const item=activeImage();return !!item&&imageHasPage(item,n)}
 function outputFilename(){return (state.originalName||'Документ.pdf').replace(/\.(pdf|docx|xlsx)$/i,'')+'_pdf.pdf'}
 function downloadBytes(bytes,filename){const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
@@ -745,6 +747,7 @@ const preferenceFields={
  ...Object.fromEntries([...Object.values(scanFields),...controls].map(id=>[id,'number']))
 };
 function savePreferences(){
+ if(activeImage()?.fromPdf)return; // размер картинки документа — не настройка подписи
  try{
   const values={};for(const [id,type] of Object.entries(preferenceFields))values[id]=type==='boolean'?el(id).checked:type==='number'?+el(id).value:el(id).value;
   const placement={x:state.coord.x,y:state.coord.y};
@@ -870,16 +873,18 @@ window.addEventListener('pagehide',savePreferences);
       const base = page.getViewport({ scale: 1 });
       const scale = Math.min(1.5, Math.max(260, el('viewer').clientWidth - 52) / base.width);
       const viewport = page.getViewport({ scale });
-      const canvas = el('canvas'), dpr = window.devicePixelRatio || 1;
+      const shown = el('canvas'), canvas = document.createElement('canvas'), dpr = window.devicePixelRatio || 1; // рисуем рядом и подменяем готовое — без мигания
       canvas.width = Math.round(viewport.width * dpr);
       canvas.height = Math.round(viewport.height * dpr);
-      canvas.style.width = el('page').style.width = viewport.width + 'px';
-      canvas.style.height = el('page').style.height = viewport.height + 'px';
       const ctx = canvas.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       state.renderJob = page.render({ canvasContext: ctx, viewport });
       await state.renderJob.promise;
       if (version !== renderVersion || doc !== state.doc) return;
+      shown.width = canvas.width; shown.height = canvas.height;
+      shown.style.width = el('page').style.width = viewport.width + 'px';
+      shown.style.height = el('page').style.height = viewport.height + 'px';
+      shown.getContext('2d').drawImage(canvas, 0, 0); canvas.width = canvas.height = 0;
       state.renderScale = scale;
       state.pxPerMm = scale * 72 / 25.4;
       state.pageW = base.width * 25.4 / 72;
@@ -1085,7 +1090,7 @@ window.addEventListener('pagehide',savePreferences);
       imageClipboard.multi = ids.map(id => {
         const it = state.images.find(i => i.id === id);
         const p = clone(placement(it, currentPageId(), state.pageW, state.pageH));
-        return { name: it.name, type: it.type, ratio: it.ratio, bytes: it.bytes.slice(), ...p };
+        return { name: it.name, fromPdf: it.fromPdf, type: it.type, ratio: it.ratio, bytes: it.bytes.slice(), ...p };
       });
       imageClipboard.fromPage = currentPageId();
       status('Скопировано изображений: ' + ids.length + '. Откройте нужный лист и нажмите Ctrl+V.');
@@ -1128,7 +1133,7 @@ window.addEventListener('pagehide',savePreferences);
   let past = [], future = [], cur = null, busy = false, lastInput = 0, pressed = false;
   const syncHist = () => { el('undoBtn').disabled = !past.length || busy; el('redoBtn').disabled = !future.length || busy; };
   const check = () => {
-    if (busy || state.rotating || pressed || el('imgInput').disabled || Date.now() - lastInput < 600) return;
+    if (busy || state.lifting || state.rotating || pressed || el('imgInput').disabled || Date.now() - lastInput < 600) return;
     saveActiveImage();
     if (!state.pdfBytes) { if (past.length || future.length || cur) { past = []; future = []; cur = null; syncHist(); } return; }
     if (!cur) { cur = snap(); return; }
@@ -1157,8 +1162,8 @@ window.addEventListener('pagehide',savePreferences);
       cur = snap(); cur.sig = sigNow();
     } finally { busy = false; syncHist(); }
   };
-  const undo = async () => { if (busy) return; lastInput = 0; pressed = false; check(); if (!past.length) { status('Отменять нечего.'); return; } future.push(cur); await restore(past.pop()); status('Действие отменено.'); };
-  const redo = async () => { if (busy) return; lastInput = 0; pressed = false; check(); if (!future.length) { status('Возвращать нечего.'); return; } past.push(cur); await restore(future.pop()); status('Действие возвращено.'); };
+  const undo = async () => { if (busy || state.lifting) return; lastInput = 0; pressed = false; check(); if (!past.length) { status('Отменять нечего.'); return; } future.push(cur); await restore(past.pop()); status('Действие отменено.'); };
+  const redo = async () => { if (busy || state.lifting) return; lastInput = 0; pressed = false; check(); if (!future.length) { status('Возвращать нечего.'); return; } past.push(cur); await restore(future.pop()); status('Действие возвращено.'); };
   el('undoBtn').onclick = undo; el('redoBtn').onclick = redo;
   const typing = t => !!t?.closest?.('textarea,[contenteditable=true],input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file])');
   document.addEventListener('keydown', e => {
@@ -1170,11 +1175,12 @@ window.addEventListener('pagehide',savePreferences);
   for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { pressed = false; }, true);
   document.addEventListener('input', () => { lastInput = Date.now(); }, true);
   setInterval(check, 300);
-  window.__pdfHist = { check: () => { lastInput = 0; pressed = false; check(); }, n: () => [past.length, future.length], undo, redo };
+  window.__pdfHist = { check: () => { lastInput = 0; pressed = false; check(); }, mark: () => { const p = pressed; lastInput = 0; pressed = false; check(); pressed = p; }, n: () => [past.length, future.length], undo, redo };
   syncHist();
   loadControls();
 }
 
+const placeImages = editedPdf; // только изображения, без правок текста
 // ===== Правка текста в PDF =====
 // Строка из PDF закрывается прямоугольником цвета фона, поверх пишется новый текст
 // тем же шрифтом (метрически совместимые замены: Times New Roman → Tinos, Arial → Arimo,
@@ -1774,6 +1780,370 @@ window.addEventListener('pagehide',savePreferences);
   };
   window.__pdfOcr = { res: OCR.res, busy: OCR.busy };
   window.__pdfText = { mode: txMode, edits: () => state.textEdits, lines: () => TX.lines, cur: () => TX.cur, commit: c => txCommit(c), render: txRender };
+}
+
+// ===== Картинки внутри загруженного PDF =====
+// Нажали на картинку — она вынимается из страницы (её рисование удаляется из файла) и становится
+// обычным изображением редактора на том же месте: двигать, поворачивать, менять размер, копировать, удалять.
+{
+  const P = n => PDFName.of(n), DEG = 180 / Math.PI, MM = 25.4 / 72;
+  const IM = { list: [], key: '', docs: new WeakMap(), gen: 0, busy: false, sel: false };
+  // строчные матрицы: точка × m
+  const mul = (m, k) => [m[0] * k[0] + m[1] * k[2], m[0] * k[1] + m[1] * k[3], m[2] * k[0] + m[3] * k[2], m[2] * k[1] + m[3] * k[3], m[4] * k[0] + m[5] * k[2] + k[4], m[4] * k[1] + m[5] * k[3] + k[5]];
+  const pt = (x, y, m) => [x * m[0] + y * m[2] + m[4], x * m[1] + y * m[3] + m[5]];
+  const inv = m => { const d = m[0] * m[3] - m[1] * m[2]; return [m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, (m[2] * m[5] - m[3] * m[4]) / d, (m[1] * m[4] - m[0] * m[5]) / d]; };
+  const pid = () => state.pageIds[state.pageNum - 1];
+  const latin = b => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return s; };
+  const unlatin = s => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; return b; };
+  const pdfOf = bytes => { if (!IM.docs.has(bytes)) IM.docs.set(bytes, PDFDocument.load(bytes.slice(), { parseSpeed: 1500, updateMetadata: false })); return IM.docs.get(bytes); };
+
+  function reader(src) {
+    let i = 0; const n = src.length, ws = c => c === 32 || c === 10 || c === 13 || c === 9 || c === 12 || c === 0;
+    const DL = '()<>[]{}/%', delim = i => DL.includes(src[i]), word = () => { const a = i; while (i < n && !ws(src.charCodeAt(i)) && !delim(i)) i++; return src.slice(a, i); };
+    const next = () => {
+      while (i < n) { const c = src.charCodeAt(i); if (ws(c)) i++; else if (c === 37) { while (i < n && src[i] !== '\n' && src[i] !== '\r') i++; } else break; }
+      if (i >= n) return null;
+      const ch = src[i], at = i;
+      if (ch === '(') { let d = 1, len = 0; i++; while (i < n && d) { const c = src[i++]; if (c === '\\') { i++; len++; } else if (c === '(') { d++; len++; } else if (c === ')') { d--; len++; } else len++; } return { t: 's', v: len, at }; }
+      if (ch === '<' && src[i + 1] === '<') { i += 2; return { t: '<<', at }; }
+      if (ch === '<') { const e = src.indexOf('>', i); const v = ((e < 0 ? n : e) - i - 1) / 2; i = e < 0 ? n : e + 1; return { t: 's', v, at }; }
+      if (ch === '>' && src[i + 1] === '>') { i += 2; return { t: '>>', at }; }
+      if ('[]{}'.includes(ch)) { i++; return { t: ch, at }; }
+      if (ch === '/') { i++; return { t: 'n', v: word().replace(/#([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))), at }; }
+      const s = word(); if (!s) { i++; return { t: '?', at }; }
+      return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(s) ? { t: '#', v: +s, at } : { t: 'o', v: s, at };
+    };
+    const inlineEnd = () => {
+      const m = /\sID[\s]/g; m.lastIndex = i - 1; const r = m.exec(src); if (!r) return i = n;
+      let e = r.index + 4; const head = src.slice(i, r.index);
+      for (;;) { const q = src.indexOf('EI', e); if (q < 0) { i = n; break; } if (ws(src.charCodeAt(q - 1)) && (q + 2 >= n || ws(src.charCodeAt(q + 2)))) { i = q + 2; break; } e = q + 2; }
+      return head;
+    };
+    return { next, inlineEnd, pos: () => i };
+  }
+
+  // Все картинки страницы: положение, обрезка, прозрачность, цвет, порядок рисования.
+  function collect(pdf, page) {
+    const ctx = pdf.context, L = o => o && ctx.lookup(o), nums = a => a instanceof PDFArray ? a.asArray().map(x => L(x)?.asNumber?.() ?? 0) : null;
+    const images = [], texts = []; let order = 0;
+    const run = (src, res, g0, path) => {
+      if (src.length > 12e6) return;
+      const lv = { src, res, uses: new Map() }, R = reader(src), xo = L(res?.get(P('XObject'))), egs = L(res?.get(P('ExtGState')));
+      let g = g0, stack = [], ops = [], from = null, Tm = [1, 0, 0, 1, 0, 0], Tlm = Tm, segs = [], cp = null, pend = null, t;
+      const here = () => path.concat([{ lv }]);
+      const pp = (x, y) => { cp = [x, y]; return pt(x, y, g.ctm); };
+      const text = k => {
+        const w = k * g.fs * .5, m = mul(Tm, g.ctm); order++;
+        if (g.tr !== 3 && k) for (let s = 0; s <= 8; s++) texts.push([order, ...pt(w * s / 8, g.fs * .3, m)]);
+        Tm = mul([1, 0, 0, 1, w, 0], Tm);
+      };
+      const line = (x, y) => { Tlm = mul([1, 0, 0, 1, x, y], Tlm); Tm = Tlm; };
+      while ((t = R.next())) {
+        if (t.t !== 'o') {
+          from ??= t.at;
+          if (t.t === '[') { const v = []; let x; while ((x = R.next()) && x.t !== ']') v.push(x); ops.push({ t: 'a', v }); }
+          else if (t.t === '<<') { let d = 1, x; while (d && (x = R.next())) d += x.t === '<<' ? 1 : x.t === '>>' ? -1 : 0; ops.push({ t: 'd' }); }
+          else ops.push(t);
+          continue;
+        }
+        const a = ops, o = t.v, start = from ?? t.at, A = a.map(x => x.v); ops = []; from = null;
+        switch (o) {
+          case 'q': stack.push(g); g = { ...g }; break;
+          case 'Q': if (stack.length) g = stack.pop(); break;
+          case 'cm': if (A.length === 6) g.ctm = mul(A, g.ctm); break;
+          case 'gs': { const d = L(L(egs)?.get(P(A[0]))), ca = L(d?.get?.(P('ca')))?.asNumber?.(); if (ca !== undefined) g.ca = ca; break; }
+          case 'g': case 'rg': case 'k': g.fill = src.slice(start, R.pos()); break;
+          case 'cs': g.cs = g.fill = src.slice(start, R.pos()); break;
+          case 'sc': case 'scn': g.fill = (g.cs || '') + ' ' + src.slice(start, R.pos()); break;
+          case 'm': segs.push(['moveTo', ...pp(A[0], A[1])]); break;
+          case 'l': segs.push(['lineTo', ...pp(A[0], A[1])]); break;
+          case 'c': segs.push(['bezierCurveTo', ...pt(A[0], A[1], g.ctm), ...pt(A[2], A[3], g.ctm), ...pp(A[4], A[5])]); break;
+          case 'v': segs.push(['bezierCurveTo', ...pt(...(cp || [A[0], A[1]]), g.ctm), ...pt(A[0], A[1], g.ctm), ...pp(A[2], A[3])]); break;
+          case 'y': segs.push(['bezierCurveTo', ...pt(A[0], A[1], g.ctm), ...pt(A[2], A[3], g.ctm), ...pp(A[2], A[3])]); break;
+          case 'h': segs.push(['closePath']); break;
+          case 're': { const [x, y, w, h] = A; segs.push(['moveTo', ...pt(x, y, g.ctm)], ['lineTo', ...pt(x + w, y, g.ctm)], ['lineTo', ...pt(x + w, y + h, g.ctm)], ['lineTo', ...pp(x, y + h)], ['closePath']); break; }
+          case 'W': pend = 'nonzero'; break; case 'W*': pend = 'evenodd'; break;
+          case 'n': case 'f': case 'F': case 'f*': case 'S': case 's': case 'B': case 'B*': case 'b': case 'b*':
+            if (pend) { g.clips = g.clips.concat([{ segs, rule: pend }]); pend = null; } segs = []; break;
+          case 'BT': Tm = Tlm = [1, 0, 0, 1, 0, 0]; break;
+          case 'Tf': g.fs = A[1] || 0; break; case 'Tr': g.tr = A[0]; break; case 'TL': g.TL = A[0] || 0; break;
+          case 'Td': line(A[0] || 0, A[1] || 0); break; case 'TD': g.TL = -(A[1] || 0); line(A[0] || 0, A[1] || 0); break;
+          case 'Tm': if (A.length === 6) Tm = Tlm = A; break; case 'T*': line(0, -g.TL); break;
+          case "'": case '"': line(0, -g.TL); text(A[A.length - 1] || 0); break;
+          case 'Tj': text(A[0] || 0); break;
+          case 'TJ': text((A[0] || []).reduce?.((s, x) => s + (x.t === 's' ? x.v : 0), 0) || 0); break;
+          case 'BI': { const head = R.inlineEnd(); if (typeof head !== 'string') break;
+            const n = k => +(new RegExp('/(?:' + k + ')\\s+(\\d+)').exec(head)?.[1] || 0);
+            images.push({ g: { ...g }, order: ++order, path: here(), at: [start, R.pos()], raw: src.slice(start, R.pos()), W: n('W|Width'), H: n('H|Height') }); break; }
+          case 'Do': {
+            const name = A[0]; lv.uses.set(name, (lv.uses.get(name) || 0) + 1);
+            const x = L(L(xo)?.get(P(name))), d = x?.dict; if (!d) break;
+            const st = L(d.get(P('Subtype')))?.asString?.(), at = [start, R.pos()];
+            if (st === '/Image') images.push({ g: { ...g }, order: ++order, path: here(), at, name, x, W: L(d.get(P('Width')))?.asNumber?.() || 0, H: L(d.get(P('Height')))?.asNumber?.() || 0 });
+            else if (st === '/Form' && path.length < 6 && x instanceof PDFRawStream) {
+              const m = nums(L(d.get(P('Matrix')))) || [1, 0, 0, 1, 0, 0], b = nums(L(d.get(P('BBox')))), c = mul(m, g.ctm), G = { ...g, ctm: c };
+              if (b?.length === 4) G.clips = g.clips.concat([{ rule: 'nonzero', segs: [['moveTo', ...pt(b[0], b[1], c)], ['lineTo', ...pt(b[2], b[1], c)], ['lineTo', ...pt(b[2], b[3], c)], ['lineTo', ...pt(b[0], b[3], c)], ['closePath']] }]);
+              let s; try { s = latin(decodePDFRawStream(x).decode()); } catch { break; }
+              run(s, L(d.get(P('Resources'))) || res, G, path.concat([{ lv, at, name, x }]));
+            }
+          }
+        }
+      }
+    };
+    let c = L(page.node.get(P('Contents'))); if (!c) return [];
+    const src = (c instanceof PDFArray ? c.asArray().map(L) : [c]).map(p => latin(p instanceof PDFRawStream ? decodePDFRawStream(p).decode() : p.getUnencodedContents())).join('\n');
+    run(src, page.node.Resources(), { ctm: [1, 0, 0, 1, 0, 0], ca: 1, clips: [], fs: 0, tr: 0, TL: 0, fill: '' }, []);
+    for (const im of images) {
+      const M = im.M = im.g.ctm, I = im.I = inv(M); im.box = [0, 0, 1, 1]; im.clips = [];
+      if (!isFinite(I[0])) { im.bad = 1; continue; }
+      for (const cl of im.g.clips) {
+        const U = []; for (const s of cl.segs) for (let k = 1; k < s.length; k += 2) U.push(pt(s[k], s[k + 1], I));
+        const p = path2d(cl), inside = [[.004, .004], [.996, .004], [.996, .996], [.004, .996], [.5, .5]].every(q => probe.isPointInPath(p, ...pt(...q, M), cl.rule));
+        if (inside) continue;
+        im.clips.push(cl); const b = im.box, xs = U.map(u => u[0]), ys = U.map(u => u[1]);
+        im.box = [Math.max(b[0], Math.min(...xs)), Math.max(b[1], Math.min(...ys)), Math.min(b[2], Math.max(...xs)), Math.min(b[3], Math.max(...ys))];
+      }
+      const b = im.box, w = Math.hypot(M[0], M[1]) * (b[2] - b[0]), h = Math.hypot(M[2], M[3]) * (b[3] - b[1]);
+      // перекошенные, невидимые и совсем мелкие не трогаем
+      if (!(b[2] > b[0] && b[3] > b[1]) || w < 5 || h < 5 || !im.W || !im.H || im.g.ca < .02 || Math.abs(M[0] * M[2] + M[1] * M[3]) > .03 * Math.hypot(M[0], M[1]) * Math.hypot(M[2], M[3])) { im.bad = 1; continue; }
+      im.over = texts.some(q => { if (q[0] <= im.order) return false; const u = pt(q[1], q[2], I); return u[0] > b[0] && u[0] < b[2] && u[1] > b[1] && u[1] < b[3]; });
+      const s = page.getSize(); im.full = w * h > .8 * s.width * s.height;
+    }
+    return images.filter(im => !im.bad);
+  }
+  const probe = document.createElement('canvas').getContext('2d');
+  const path2d = cl => { const p = new Path2D(); for (const [f, ...a] of cl.segs) p[f](...a); return p; };
+
+  // Положение на экране: пункты PDF → пункты страницы, как её видно (с учётом поворота листа).
+  function placeOf(im, vp) {
+    const T = vp.transform, V = (x, y) => pt(...pt(x, y, im.M), T), [x0, y0, x1, y1] = im.box;
+    const o = V(x0, y1), r = V(x1, y1), d = V(x0, y0), c = V((x0 + x1) / 2, (y0 + y1) / 2);
+    const u = [r[0] - o[0], r[1] - o[1]], v = [d[0] - o[0], d[1] - o[1]];
+    return { cx: c[0], cy: c[1], w: Math.hypot(...u), h: Math.hypot(...v), angle: Math.atan2(u[1], u[0]) * DEG, flip: u[0] * v[1] - u[1] * v[0] < 0 };
+  }
+
+  // Точки картинки: исходный JPEG без изменений, если можно; иначе рисуем её одну на прозрачном листе.
+  function plainJpeg(im, ctx) {
+    const x = im.x, L = o => o && ctx.lookup(o); if (!(x instanceof PDFRawStream)) return null;
+    const d = x.dict; let f = L(d.get(P('Filter'))); if (f instanceof PDFArray) { if (f.size() !== 1) return null; f = L(f.get(0)); }
+    if (f !== P('DCTDecode')) return null;
+    if (['SMask', 'Mask', 'Decode', 'ImageMask'].some(k => d.get(P(k)))) return null;
+    let cs = L(d.get(P('ColorSpace'))); if (cs instanceof PDFArray && L(cs.get(0)) === P('ICCBased')) cs = { 1: P('DeviceGray'), 3: P('DeviceRGB') }[L(L(cs.get(1))?.dict?.get(P('N')))?.asNumber?.()];
+    if (cs !== P('DeviceRGB') && cs !== P('DeviceGray')) return null;
+    // без EXIF: иначе браузер сам повернёт фото
+    const b = x.contents, out = [b.subarray(0, 2)]; if (b[0] !== 0xFF || b[1] !== 0xD8) return null; let i = 2;
+    while (i + 4 < b.length && b[i] === 0xFF && b[i + 1] !== 0xDA) { const len = 2 + b[i + 2] * 256 + b[i + 3]; if (b[i + 1] !== 0xE1) out.push(b.subarray(i, i + len)); i += len; }
+    out.push(b.subarray(i)); const r = new Uint8Array(out.reduce((s, p) => s + p.length, 0)); let n = 0; for (const p of out) { r.set(p, n); n += p.length; }
+    return r;
+  }
+  async function pixels(im, pdf, flip) {
+    const jpg = plainJpeg(im, pdf.context);
+    if (jpg && !flip && !im.clips.length) return { bytes: jpg, type: 'image/jpeg' };
+    const k = Math.min(1, Math.sqrt(36e6 / (im.W * im.H)), 8000 / Math.max(im.W, im.H)), W = Math.max(1, Math.round(im.W * k)), H = Math.max(1, Math.round(im.H * k));
+    const one = await PDFDocument.create(), page = one.addPage([W, H]), copier = PDFObjectCopier.for(pdf.context, one.context), res = one.context.obj({});
+    const cs = pdf.context.lookup(im.path[im.path.length - 1].lv.res?.get(P('ColorSpace'))); if (cs) res.set(P('ColorSpace'), copier.copy(cs));
+    if (im.x) res.set(P('XObject'), one.context.obj({ I: one.context.register(copier.copy(im.x)) }));
+    page.node.set(P('Resources'), res);
+    page.node.set(P('Contents'), one.context.register(one.context.flateStream(unlatin(im.g.fill + '\nq ' + W + ' 0 0 ' + H + ' 0 0 cm ' + (im.raw || '/I Do') + '\nQ'))));
+    const doc = await pdfjsLib.getDocument({ data: await one.save() }).promise, mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+    try {
+      const pg = await doc.getPage(1), a = mk(W, H); await pg.render({ canvasContext: a.getContext('2d'), viewport: pg.getViewport({ scale: 1 }), background: 'rgba(0,0,0,0)' }).promise;
+      const [x0, y0, x1, y1] = im.box, X = Math.round(x0 * W), Y = Math.round((1 - y1) * H), w = Math.max(1, Math.round((x1 - x0) * W)), h = Math.max(1, Math.round((y1 - y0) * H));
+      const c = mk(w, h), g = c.getContext('2d'), F = flip ? [1, 0, 0, -1, 0, h] : [1, 0, 0, 1, 0, 0], T = mul(mul(im.I, [W, 0, 0, -H, -X, H - Y]), F);
+      for (const cl of im.clips) { g.setTransform(...T); g.clip(path2d(cl), cl.rule); }
+      g.setTransform(...F); g.drawImage(a, -X, -Y);
+      const type = jpg ? 'image/jpeg' : 'image/png'; if (jpg) { g.setTransform(1, 0, 0, 1, 0, 0); const px = g.getImageData(0, 0, w, h).data; for (let i = 3; i < px.length; i += 4) if (px[i] < 250) { return { bytes: await blobOf(c, 'image/png'), type: 'image/png' }; } }
+      return { bytes: await blobOf(c, type), type };
+    } finally { doc.destroy(); }
+  }
+  const blobOf = async (c, type) => { const b = await new Promise(r => c.toBlob(r, type, .95)); if (!b) throw new Error('картинка слишком большая'); return new Uint8Array(await b.arrayBuffer()); };
+
+  // Удалить рисование картинки из файла. Вложенные блоки (Form) копируются, чтобы не задеть другие листы.
+  async function removeFrom(pdf, page, im) {
+    const ctx = pdf.context; let put = '', ref = null, nm = '';
+    for (let k = im.path.length - 1; k >= 0; k--) {
+      const s = im.path[k], [a, b] = k === im.path.length - 1 ? im.at : s.at, name = k === im.path.length - 1 ? im.name : s.name;
+      const res = s.lv.res ? s.lv.res.clone(ctx) : ctx.obj({}), xd = ctx.lookup(res.get(P('XObject'))), xo = xd ? xd.clone(ctx) : ctx.obj({});
+      if (name && s.lv.uses.get(name) === 1) xo.delete(P(name));
+      if (ref) xo.set(P(nm), ref);
+      res.set(P('XObject'), xo);
+      const st = ctx.flateStream(unlatin(s.lv.src.slice(0, a) + ' ' + put + ' ' + s.lv.src.slice(b)));
+      if (k === 0) { page.node.set(P('Resources'), res); page.node.set(P('Contents'), ctx.register(st)); break; }
+      for (const [key, v] of im.path[k - 1].x.dict.entries()) if (![P('Length'), P('Filter'), P('DecodeParms')].includes(key)) st.dict.set(key, v);
+      st.dict.set(P('Resources'), res); ref = ctx.register(st);
+      const px = ctx.lookup(im.path[k - 1].lv.res?.get(P('XObject'))); let n = 0; do nm = 'FdIm' + n++; while (px?.get(P(nm))); put = '/' + nm + ' Do';
+    }
+    // новый документ — чтобы вынутая картинка не осталась внутри файла
+    const out = await PDFDocument.create(); for (const p of await out.copyPages(pdf, pdf.getPageIndices())) out.addPage(p);
+    return new Uint8Array(await out.save());
+  }
+
+  async function scan() {
+    const gen = ++IM.gen, bytes = state.pdfBytes, num = state.pageNum, doc = state.doc; IM.list = []; hover(null);
+    if (!doc || !bytes) return;
+    try {
+      const pdf = await pdfOf(bytes), pg = await doc.getPage(num); if (gen !== IM.gen) return;
+      const vp = pg.getViewport({ scale: 1 }), list = collect(pdf, pdf.getPage(num - 1));
+      for (const im of list) im.pl = placeOf(im, vp);
+      IM.list = list;
+    } catch (err) { console.warn('Картинки в PDF не разобраны:', err); }
+  }
+  function hitAt(e) {
+    const r = el('page').getBoundingClientRect(), x = (e.clientX - r.left) / state.renderScale, y = (e.clientY - r.top) / state.renderScale;
+    for (let i = IM.list.length - 1; i >= 0; i--) {
+      const p = IM.list[i].pl, a = p.angle / DEG, dx = x - p.cx, dy = y - p.cy;
+      if (Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) <= p.w / 2 && Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) <= p.h / 2) return IM.list[i];
+    }
+    return null;
+  }
+  // Текст важнее картинки под ним; строка, распознанная на самой картинке, — нет.
+  function pick(e) {
+    if (!state.doc || state.rotating || IM.busy || e.target.closest?.('.stamp,.tedit,.tcover')) return null;
+    const ln = e.target.closest?.('.tline'), im = hitAt(e); if (!im || im.full) return null;
+    if (ln && !window.__pdfText.lines()[+ln.dataset.line]?.ocr) return null;
+    return im;
+  }
+  const frame = (n, p) => { const k = state.renderScale; Object.assign(n.style, { left: (p.cx - p.w / 2) * k + 'px', top: (p.cy - p.h / 2) * k + 'px', width: p.w * k + 'px', height: p.h * k + 'px', transform: 'rotate(' + p.angle + 'deg)' }); };
+  function hover(im) {
+    let n = el('imHover'); if (!im) { n?.remove(); el('page').classList.remove('im-on'); return; }
+    if (!n) { n = document.createElement('div'); n.id = 'imHover'; n.className = 'im-hl'; el('page').append(n); }
+    frame(n, im.pl); el('page').classList.add('im-on');
+  }
+  el('page').addEventListener('pointermove', e => { if (e.pointerType !== 'touch') hover(e.buttons ? null : pick(e)); });
+  el('page').addEventListener('pointerleave', () => hover(null));
+
+  async function lift(im, e) {
+    window.__pdfHist.mark(); // состояние «до» — для отмены
+    IM.busy = state.lifting = true; hover(null); getSelection()?.removeAllRanges();
+    const bytes = state.pdfBytes, page = pid(), num = state.pageNum, last = { x: e.clientX, y: e.clientY, down: true, id: e.pointerId };
+    const mv = ev => { if (ev.pointerId === last.id) { last.x = ev.clientX; last.y = ev.clientY; } }, up = ev => { if (ev.pointerId === last.id) last.down = false; };
+    addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+    let url = null, added = null;
+    try {
+      const pdf = await pdfOf(bytes), pl = im.pl, px = await pixels(im, pdf, pl.flip);
+      IM.docs.delete(bytes); // документ сейчас изменится — в кеше его держать нельзя
+      const next = await removeFrom(pdf, pdf.getPage(num - 1), im);
+      if (state.pdfBytes !== bytes || pid() !== page || state.rotating) return;
+      url = URL.createObjectURL(new Blob([px.bytes], { type: px.type })); await loadImage(url);
+      const w = pl.w * MM, h = pl.h * MM, angle = +(pl.angle <= -179.95 ? 180 : pl.angle).toFixed(1);
+      const item = added = { id: crypto.randomUUID(), name: 'Картинка из PDF', bytes: px.bytes, type: px.type, url, ratio: w / h, coord: { x: pl.cx * MM - w / 2, y: pl.cy * MM - h / 2, w }, opacity: Math.max(5, Math.round(im.g.ca * 100)), position: 'custom', margin: +el('margin').value, angle, scope: defaultImageScope(page), fromPdf: true };
+      const top = el('page').getBoundingClientRect().top;
+      state.images.push(item); IM.sel = true; IM.list = []; selectImage(item.id);
+      scrollBy({ top: el('page').getBoundingClientRect().top - top, behavior: 'instant' }); // на телефоне настройки раскрываются над листом — лист остаётся под пальцем
+      if (window.__pdfText.lines().some(l => l.ocr)) window.__pdfOcr.res.delete(page);
+      // палец/кнопка ещё нажаты — продолжаем тем же движением
+      if (last.down) {
+        el('stamp').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: e.clientX, clientY: e.clientY, pointerId: last.id }));
+        el('stamp').dispatchEvent(new PointerEvent('pointermove', { clientX: last.x, clientY: last.y, pointerId: last.id }));
+      } else el('stamp').focus({ preventScroll: true });
+      const set = setDocument(next, state.pageLabels.slice(), num, state.pageIds.slice()); let end = false; set.finally(() => { end = true; });
+      while (!end && state.pdfBytes !== next) await new Promise(r => setTimeout(r, 20));
+      if (end) await set;
+      status(im.over ? 'Картинка теперь лежит поверх текста, который был на ней. Не подходит — «Отменить».' : 'Картинку можно двигать, поворачивать, копировать и удалять. Уголок меняет размер.');
+    } catch (err) {
+      console.error(err); if (added && state.pdfBytes === bytes) { state.images = state.images.filter(i => i !== added); selectImage(state.images[0]?.id); }
+      status('Не удалось взять картинку из PDF: ' + (err.message || err));
+    } finally {
+      removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true);
+      IM.busy = state.lifting = false; bar();
+    }
+  }
+  let lastOver = null;
+  el('page').addEventListener('pointerdown', e => {
+    if (e.button || !e.isTrusted) return;
+    if (IM.busy && !e.target.closest('.stamp')) { e.preventDefault(); e.stopPropagation(); return; }
+    const im = pick(e);
+    if (!im) { if (!e.target.closest('.stamp') && !el('page').classList.contains('text-mode') && hitAt(e)?.full) status('Этот лист — одна большая картинка (скан), отдельных картинок в нём нет.'); return; }
+    e.preventDefault(); e.stopPropagation();
+    // поверх картинки написан текст — берём её только вторым нажатием, чтобы случайно его не закрыть
+    if (im.over && !(lastOver?.im === im && Date.now() - lastOver.t < 700)) { lastOver = { im, t: Date.now() }; status('На этой картинке лежит текст. Чтобы взять картинку, нажмите на неё дважды — она станет поверх текста.'); return; }
+    lift(im, e);
+  }, true);
+
+  // Панель над выбранным изображением и ручка поворота.
+  const stamp = el('stamp'), rot = document.createElement('i'); rot.className = 'im-rot'; rot.title = 'Повернуть'; stamp.append(rot);
+  const B = document.createElement('div'); B.id = 'imBar'; B.className = 'tbar im-bar'; B.hidden = true;
+  B.innerHTML = '<button data-im="l" title="Повернуть влево на 90°" aria-label="Повернуть влево на 90°"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>'
+    + '<button data-im="r" title="Повернуть вправо на 90°" aria-label="Повернуть вправо на 90°"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-2 8M21 4v6h-6"/></svg></button>'
+    + '<button data-im="copy" title="Ctrl+C">Копировать</button><button data-im="paste" title="Ctrl+V">Вставить</button><button data-im="dup" title="Копия рядом">Дублировать</button>'
+    + '<button data-im="del" title="Удалить (Delete)" aria-label="Удалить"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15"/></svg></button>';
+  (el('fdpdf-root') || document.body).append(B);
+  function bar() {
+    const on = IM.sel && !!state.doc && !state.rotating && stamp.style.display === 'block' && !!activeImage();
+    stamp.classList.toggle('im-sel', on); if (!on || drag || IM.turn) { B.hidden = true; return; }
+    B.hidden = false; B.querySelector('[data-im=paste]').disabled = !imageClipboard;
+    const r = stamp.getBoundingClientRect(), v = el('viewer').getBoundingClientRect(); if (r.bottom < Math.max(0, v.top) || r.top > Math.min(innerHeight, v.bottom)) { B.hidden = true; return; }
+    if (matchMedia('(max-width:760px)').matches) { B.style.left = ''; B.style.top = innerHeight - B.offsetHeight - 8 + 'px'; return; }
+    let top = r.top - B.offsetHeight - 36; if (top < 8) top = r.bottom + 14; if (top + B.offsetHeight > innerHeight - 8) top = innerHeight - B.offsetHeight - 8;
+    B.style.top = top + 'px'; B.style.left = Math.max(8, Math.min(innerWidth - B.offsetWidth - 8, r.left + r.width / 2 - B.offsetWidth / 2)) + 'px';
+  }
+  B.addEventListener('click', e => {
+    const t = e.target.closest('[data-im]')?.dataset.im; if (!t || state.rotating) return;
+    if (t === 'l') el('imageRotateLeft').click(); else if (t === 'r') el('imageRotateRight').click();
+    else if (t === 'copy') sysCopy(); else if (t === 'paste') pasteSelectedImage();
+    else if (t === 'dup') { if (copySelectedImage()) pasteSelectedImage(); }
+    else { IM.sel = false; el('removeImage').click(); }
+    bar();
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!e.isTrusted && !e.target.closest?.('.stamp')) return;
+    if (e.target.closest?.('#imBar,#imageSettings')) return;
+    IM.sel = !!e.target.closest?.('.stamp'); setTimeout(bar);
+  }, true);
+  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => setTimeout(bar));
+  addEventListener('scroll', bar, true); addEventListener('resize', bar);
+  rot.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); IM.sel = IM.turn = true; bar(); const r = stamp.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const mv = ev => { let a = Math.atan2(ev.clientX - cx, cy - ev.clientY) * DEG; const q = Math.round(a / 90) * 90; a = Math.abs(a - q) < 3 ? q : Math.round(a); el('position').value = 'custom'; setImageAngle(a); };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); IM.turn = false; bar(); };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  });
+  document.addEventListener('keydown', e => {
+    if (!IM.sel || !activeImage() || textInputTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey || state.rotating) return;
+    if (e.key === 'Escape') { IM.sel = false; bar(); return; }
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
+    e.preventDefault(); const s = e.shiftKey ? 5 : .5; state.coord.x += d[0] * s; state.coord.y += d[1] * s; el('position').value = 'custom'; updateStamp();
+  });
+
+  // Встраивание в остальной редактор.
+  const prevUpdate = updateStamp;
+  updateStamp = function () {
+    prevUpdate(); const w = state.coord.w, s = el('width');
+    if (activeImage()) { s.max = Math.max(150, Math.ceil(w)); s.min = Math.min(10, Math.floor(w)); s.value = w; el('widthVal').textContent = Math.round(w); }
+    bar();
+  };
+  // Копия кнопкой попадает и в буфер компьютера — тогда работает и Ctrl+V.
+  const sysCopy = () => { getSelection()?.removeAllRanges(); const was = imageClipboardToken; try { document.execCommand('copy'); } catch {} if (imageClipboardToken === was) copySelectedImage(); };
+  el('copyImage').onclick = sysCopy;
+  const prevPaste = pasteSelectedImage;
+  pasteSelectedImage = function () { const r = prevPaste(); if (r) { IM.sel = true; bar(); } return r; };
+  el('pasteImage').onclick = pasteSelectedImage;
+  const prevSync = syncUI;
+  syncUI = function () { prevSync(); el('downloadPlain').hidden = !state.images.some(i => !i.fromPdf); };
+  const prevEdited = editedPdf;
+  editedPdf = async function (includeImages = true) {
+    // «Без изображений» — картинки самого документа остаются
+    if (window.__pdfText.cur()) window.__pdfText.commit();
+    saveActiveImage(); const all = state.images, bytes = state.pdfBytes, use = includeImages ? all : all.filter(i => i.fromPdf);
+    // сначала правки текста, изображения — поверх, как на экране
+    try { state.images = []; state.pdfBytes = await prevEdited(true); state.images = use; return await placeImages(true); }
+    finally { state.images = all; state.pdfBytes = bytes; }
+  };
+  const prevShow = showPage;
+  showPage = async function () { IM.list = []; hover(null); await prevShow(); bar(); scan(); };
+  el('fit').onclick = () => showPage();
+  const prevSet = setDocument;
+  setDocument = async function (...a) {
+    const first = !state.doc, r = await prevSet(...a);
+    if (first) setTimeout(async () => {
+      if (state.pdfBytes !== a[0]) return; for (let i = 0; i < 40 && !IM.list.length; i++) await new Promise(q => setTimeout(q, 100));
+      const list = IM.list.filter(i => !i.full); if (!list.length || state.pdfBytes !== a[0]) return;
+      const ns = list.map(im => { const n = document.createElement('div'); n.className = 'im-hl flash'; frame(n, im.pl); el('page').append(n); return n; }); setTimeout(() => ns.forEach(n => n.remove()), 1600);
+      status('Текст и картинки в документе можно менять: нажмите на строку или на картинку.');
+    }, 60);
+    return r;
+  };
+  window.__pdfImages = { list: () => IM.list, busy: () => IM.busy, scan };
 }
 
 restorePreferences();
