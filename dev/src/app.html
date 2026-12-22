@@ -2339,6 +2339,8 @@ body.jkbar-on #fd-toasts,body.jkbar-on #fd-undo,body.jkbar-on #tkf-fab{bottom:92
 #fd-app .dmk-opt .signopt{margin:0;display:inline-flex;gap:14px;flex-wrap:wrap}
 #fd-app .dmk-pdf{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}#fd-app .dmk-pdf[hidden]{display:none!important}
 #fd-app .dmk-l{font-size:13px;color:var(--muted)}
+#fd-app .dmk-inf{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}#fd-app .dmk-inf[hidden]{display:none!important}#fd-app .dmk-inf input{width:150px;min-height:38px}#fd-app .dmk-infh{color:#8a5a00;font-size:12px}#fd-app .dmk-infh:empty{display:none}#fd-app .inf-f{max-width:220px;margin-top:12px}
+@media (max-width:640px){#fd-app .dmk-inf{display:grid;grid-template-columns:1fr 1fr;width:100%}#fd-app .dmk-inf .dmk-l,#fd-app .dmk-infh{grid-column:1/-1}#fd-app .dmk-inf input{width:100%;min-height:44px}#fd-app .dmk-inf .dmk-go{min-height:44px;justify-content:center;padding:6px 8px}}
 #fd-app .pdfk{display:inline-flex;align-items:center;gap:6px;font:500 14px var(--ui);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:5px 12px 5px 9px;min-height:32px;cursor:pointer;transition:background .15s,border-color .15s,color .15s,transform .1s;user-select:none;-webkit-user-select:none}
 #fd-app .pdfk::before{content:"";width:14px;height:14px;flex:none;border-radius:4px;border:1.5px solid #b9c1bc;background:#fff center/10px no-repeat;transition:background-color .15s,border-color .15s}
 #fd-app .pdfk:hover{border-color:var(--accent)}#fd-app .pdfk:active{transform:scale(.97)}
@@ -5174,6 +5176,7 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
       <div class="dmk-msg muted" id="d-saved"></div>
       <div class="dmk-opt">
         <span class="dmk-pdf" data-npriv role="group" aria-label="Что войдёт в один PDF"><span class="dmk-l">Одним PDF:</span><button class="pdfk" type="button" data-pdfk="invoice" aria-pressed="false">Счёт</button><button class="pdfk" type="button" data-pdfk="torg12" aria-pressed="false">ТОРГ‑12</button><button class="pdfk" type="button" data-pdfk="upd" aria-pressed="false">УПД</button><button class="btn sm dmk-go dmk-prn" id="d-pdfgo" type="button" data-combo="invoice,torg12"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Скачать PDF</button><button class="btn sm dmk-go dmk-prn" id="d-pdfprn" type="button" data-combo="invoice,torg12" data-print="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Печать</button></span>
+        <span class="dmk-inf" id="d-infw" role="group" aria-label="Информационный лист" hidden><label class="dmk-l" for="d-cut">Инфолист · дата среза</label><input type="date" id="d-cut"><button class="btn sm dmk-go dmk-prn" id="d-inf" type="button" data-combo="info" title="Сохранит накладную и скачает информационный лист сразу с печатью и подписью"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Скачать инфолист</button><small class="dmk-infh" id="d-infh"></small></span>
         <span class="signopt"><label class="chk" id="d-signw" hidden><input type="checkbox" id="d-sign"> С печатью и подписью</label><label class="chk" id="d-scanw" hidden title="Только в скачанном PDF"><input type="checkbox" id="d-scan"> Вид скана в PDF</label></span>
         <span class="dmk-end"><button class="btn sm dmk-dr" id="d-drsave" type="button" title="Отложить документ: он уйдёт в «Черновики», а форма станет чистой"><span class="dmk-dri" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6"/><path d="M9 17h4"/></svg><svg class="ok" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="dmk-drt">В черновик</span></button>
         <button class="btn ghost sm dmk-new" id="d-new" type="button">Очистить форму</button></span>
@@ -6811,6 +6814,7 @@ $("#d-cus").onchange=e=>{ const dr=D.draft; dr.customerId=e.target.value; e.targ
 function renderBranch(){
   const dr=D.draft, bl=branches(cus(dr.customerId)), pv=isPriv(dr.customerId);
   $("#d-pbw").hidden=$("#d-pphw").hidden=!pv; $("#fd-app [data-make=\"nakl\"]").hidden=!pv; document.querySelectorAll("#fd-app [data-npriv]").forEach(e=>e.hidden=pv); $("#d-pbuyer").value=dr.buyer||""; $("#d-pphone").value=dr.bphone||"";
+  infSync();
   $("#d-brwrap").hidden=!bl.length;
   if(bl.length && !bl.some(b=>b.id===dr.branchId)) dr.branchId=bl[0].id;
   if(!bl.length) dr.branchId="";
@@ -6885,7 +6889,7 @@ $("#d-save").onclick=async()=>{
 function docFormReset(){ const s=D.draft.supplierId, c=D.draft.customerId; D.draft=newDraft(D); D.draft.supplierId=s; D.draft.customerId=c;
   D.draft.contractId=pickCtr(); { const x=ctr(D.draft.contractId); if(x&&x.supplierId) D.draft.supplierId=x.supplierId; } D.draft.number=nextNum(D.draft.supplierId, c); D.draft.basis=(ctr(D.draft.contractId)||{}).basis||""; saveLocal(); renderDoc(); $("#d-saved").textContent=""; }
 /* 08.12.2026: из правки — в новую накладную, старая не трогается */
-document.addEventListener("click", e=>{ if(!(e.target.closest&&e.target.closest("#d-asnew"))) return; const dr=D.draft; dr.id=uid(); delete dr._editBase; delete dr.qtyOnly; delete dr.numManual;
+document.addEventListener("click", e=>{ if(!(e.target.closest&&e.target.closest("#d-asnew"))) return; const dr=D.draft; dr.id=uid(); delete dr._editBase; delete dr.qtyOnly; delete dr.numManual; delete dr.cut; infSync();
   dr.number=nextNum(dr.supplierId, dr.customerId, null, null, typeof docCk==="function"?docCk(dr.customerId, dr):undefined); saveLocal(); renderDoc(); $("#d-saved").textContent="";
   toast("ok","Это новая накладная № "+dr.number,"Прежняя осталась в журнале без изменений. Проверьте дату, товары и количество."); });
 $("#d-new").onclick=$("#d-new2").onclick=e=>{ const bt=e.currentTarget; if(!armed(bt,"Точно очистить форму?")) return; delete bt.dataset.armed; bt.classList.remove("armed"); bt.textContent=bt.id==="d-new2"?"Очистить":"Очистить форму"; if(typeof drTick==="function") drTick(true); const drK=typeof drDocOn==="function"&&drDocOn(D.draft); docFormReset(); if(drK) toast("info","Форма очищена","Прежний документ остался в «Черновиках» — его можно продолжить или удалить."); };
@@ -6943,9 +6947,9 @@ function addSig(k){ if(!k||k.sig!==undefined||!D.signOn||!signAllowed()) return 
   let h=0; String(k.dr.id||k.dr.number).split("").forEach(ch=>h=(h*31+ch.charCodeAt(0))%997);
   return Object.assign({}, k, {sig:{stamp:s.stamp||"", sign:s.sign||"", rot:-12+(h%15), all:(cus(k.dr.customerId)||{}).signs==="3"}}); }
 const wrapSig = f => (k,P) => f(addSig(k),P);
-const KINDS={nakl:{t:"Накладная", f:wrapSig(docNakl), o:"portrait"}, invoice:{t:"Счёт на оплату", f:wrapSig(docInvoice), o:"portrait"}, torg12:{t:"ТОРГ‑12", f:wrapSig(docTorg12), o:"landscape"}, upd:{t:"УПД", f:wrapSig(docUPD), o:"landscape"}};
+const KINDS={nakl:{t:"Накладная", f:wrapSig(docNakl), o:"portrait"}, invoice:{t:"Счёт на оплату", f:wrapSig(docInvoice), o:"portrait"}, torg12:{t:"ТОРГ‑12", f:wrapSig(docTorg12), o:"landscape"}, upd:{t:"УПД", f:wrapSig(docUPD), o:"landscape"}, info:{t:"Информационный лист", f:docInfo, o:"portrait"}};
 function syncSignUI(){ pvEdUi(); if(cur&&cur.decl){ $("#pv-signw").hidden=$("#pv-scanw").hidden=true; return; } const sid=(cur&&cur.k&&cur.k.dr.supplierId)||D.draft.supplierId, ok=signAllowed();
-  $("#pv-signw").hidden=!(ok && cur && hasSign(cur.k.dr.supplierId)); $("#pv-sign").checked=!!D.signOn;
+  $("#pv-signw").hidden=!(ok && cur && cur.kind!=="info" && hasSign(cur.k.dr.supplierId)); $("#pv-sign").checked=!!D.signOn;
   $("#d-signw").hidden=!(ok && hasSign(D.draft.supplierId)); $("#d-sign").checked=!!D.signOn;
   $("#pv-scanw").hidden=$("#pv-signw").hidden || !D.signOn; $("#pv-scan").checked=!!D.scanLook; $("#d-scanw").hidden=$("#d-signw").hidden || !D.signOn; $("#d-scan").checked=!!D.scanLook; }
 $("#pv-scan").onchange=e=>{ D.scanLook=e.target.checked; saveLocal(); syncSignUI(); toast("info", D.scanLook?"Вид скана включён":"Вид скана выключен", D.scanLook?"Применяется к скачанному PDF: лёгкий наклон, серый фон, как у отсканированного листа.":""); };
@@ -7156,10 +7160,11 @@ async function addSheets(st, sheets, land){
 }
 function pagesFor(kind,k){ const K=KINDS[kind]; return K.o==="landscape"&&k.lines.length ? layout(k,K.f) : [].concat(K.f(k)); }
 const shortCus = k => { const base=(k.c&&k.c.priv?k.c.name:"")||(cus(k.dr.customerId).name)||k.c.name||""; const b=k.c.branchLabel||""; return b ? base+", "+b.replace(/[«»"]/g,"") : base; };
-const KSHORT={nakl:"Накладная", invoice:"Счёт", torg12:"ТОРГ-12", upd:"УПД"};
+const KSHORT={nakl:"Накладная", invoice:"Счёт", torg12:"ТОРГ-12", upd:"УПД", info:"Информационный лист"};
 function markDownloaded(id, kinds, silent){
   const j=D.journal.find(x=>x.id===id); if(!j||!j.snap) return;
   if(!silent) logEv("Скачивание","Скачан PDF ("+kinds.map(x=>KSHORT[x]).join(" + ")+"): "+jDesc(j), j.id);
+  if(kinds.every(x=>x==="info")) return;   /* инфолист — не сама накладная: отметку «скачан» не ставим */
   const m=j.snap.meta=j.snap.meta||{}; m.dl=new Date().toISOString(); m.kinds=[...new Set([...(m.kinds||[]),...kinds])];
   dirty("journal", j.id); if(curTab==="journal") renderJournal();
 }
@@ -9894,7 +9899,7 @@ function onJClick(arch){ return async e=>{
   if(b.dataset.ppx){ ppOpen(j); return; }
   if(!b.dataset.edit && !b.dataset.copy) return;
   const dr=clone(j.snap.dr); if(!b.dataset.copy)dr._editBase=clone((BASE.journal||{})[j.id]||jRow(j));
-  if(b.dataset.copy){ dr.id=uid(); delete dr.numManual; dr.number=nextNum(dr.supplierId, dr.customerId); dr.date=todayISO(); dr.lines.forEach(l=>{ if(prod(l.productId)) l.price=String(getPrice(dr.customerId,l.productId)); }); }
+  if(b.dataset.copy){ dr.id=uid(); delete dr.numManual; delete dr.cut; dr.number=nextNum(dr.supplierId, dr.customerId); dr.date=todayISO(); dr.lines.forEach(l=>{ if(prod(l.productId)) l.price=String(getPrice(dr.customerId,l.productId)); }); }
   D.draft=dr; saveLocal(); $("#d-saved").textContent = b.dataset.copy ? "Создана копия — проверьте количество и цены." : "Правка документа: после «Сформировать» он обновится в журнале под тем же номером.";
   showTab("doc");
 }; }
@@ -10167,7 +10172,7 @@ function docCard(j, arch){
   const k=calc(j.snap.dr, j.snap), dr=j.snap.dr, m=j.snap.meta||{}, w=jWho(j), lim=docLimited(), inG=!arch && jKey(j) && D.journal.filter(x=>x.snap&&!isArch(x)&&jKey(x)===jKey(j)).length>1;
   const info=[["Поставщик",j.snap.s.name||""],["Адрес доставки",dr.ship||j.snap.c.address||""],["Основание",dr.basis||""]].concat(whoLine(j)).filter(x=>x[1]);
   const acts = arch ? `<button class="btn" data-dc="close">Закрыть</button>`
-    : `<button class="btn" data-dc="decl" title="Скачать декларации на товары документа">Декларации</button>`+(lblOn(dr.customerId)?`<button class="btn" data-dc="lbl" title="Наклейки на коробки">Наклейки</button>`:"")+(j.snap.c&&j.snap.c.priv?`<button class="btn" data-dc="nakl">Накладная</button>`:`<button class="btn" data-dc="combo">Счёт+ТОРГ</button><button class="btn" data-dc="upd">УПД</button>`)+(inG&&!lim?`<button class="btn" data-dc="gedit">Редактировать комплект</button>`:"")+(me().admin?`<button class="btn" data-zkc="toggle" data-doc="${j.id}">${dcZkHas(j)?"Закупка ✓":"Добавить закупку"}</button>`:"")+(lim?`<button class="btn pri" data-dc="qty">Изменить количество</button>`:`<button class="btn pri" data-dc="edit">Изменить</button>`);
+    : `<button class="btn" data-dc="decl" title="Скачать декларации на товары документа">Декларации</button>`+(lblOn(dr.customerId)?`<button class="btn" data-dc="lbl" title="Наклейки на коробки">Наклейки</button>`:"")+(infOn(dr.customerId)?`<button class="btn" data-dc="info" title="Информационный лист к партии — сразу с печатью и подписью">Инфолист</button>`:"")+(j.snap.c&&j.snap.c.priv?`<button class="btn" data-dc="nakl">Накладная</button>`:`<button class="btn" data-dc="combo">Счёт+ТОРГ</button><button class="btn" data-dc="upd">УПД</button>`)+(inG&&!lim?`<button class="btn" data-dc="gedit">Редактировать комплект</button>`:"")+(me().admin?`<button class="btn" data-zkc="toggle" data-doc="${j.id}">${dcZkHas(j)?"Закупка ✓":"Добавить закупку"}</button>`:"")+(lim?`<button class="btn pri" data-dc="qty">Изменить количество</button>`:`<button class="btn pri" data-dc="edit">Изменить</button>`);
   CARD_RE=()=>{ const x=D.journal.find(y=>y.id===j.id); if(x) docCard(x, arch); else toast("info","Документа уже нет"); };
   openCard(`<div class="dc-head"><div><div class="dc-kicker">Документ № ${esc(j.number)} · ${fd(j.date)}</div><h3>${esc(w.main)}</h3>${arch?"":govPill(j)}</div><button class="dc-x" data-dc="close" aria-label="Закрыть">×</button></div>
     <dl class="dc-info">${info.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
@@ -10183,6 +10188,7 @@ function docCard(j, arch){
       if(a==="gedit"){ bundleEdit(D.journal.filter(x=>x.snap&&!isArch(x)&&jKey(x)===jKey(j)).sort(jNumSort)); return; }
       if(a==="decl"){ skDeclDocs([j]); return; }
       if(a==="lbl"){ lblOpen([j]); return; }
+      if(a==="info"){ infOpen(j.id); return; }
       const fake=document.createElement("button"); fake.dataset[{combo:"comboJ",upd:"p",nakl:"p",edit:"edit",qty:"qty"}[a]] = (a==="upd"||a==="nakl") ? a : j.id; if(a==="upd"||a==="nakl") fake.dataset.id=j.id;
       onJClick(arch)({target:fake}); });
 }
