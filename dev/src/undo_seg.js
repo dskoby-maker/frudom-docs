@@ -108,7 +108,7 @@ function unEvStart(e){ if(!UNDO) return;
   if(e.type==="keydown" && (!(e.key==="Enter" || e.key==="Delete") || (e.target && e.target.tagName==="TEXTAREA"))) return;
   if(e.target && e.target.closest && e.target.closest("#fd-undo")){ unTick(unLive()); unClose(); return; }
   /* переход на другую вкладку — не правка: вкладка при открытии сама ставит значения по умолчанию (дата, договор…) */
-  if(e.type==="click" && e.target && e.target.closest && e.target.closest("#fd-app nav.tabs, #mbar, #tsheet, [data-mt]")){ unTick(unLive()); unClose(); return; }
+  if(e.type==="click" && e.target && e.target.closest && e.target.closest("#fd-app nav.tabs, #subtabs, #mbar, #tsheet, [data-mt]")){ unTick(unLive()); unClose(); return; }
   unUser(); const now=Date.now(), o=UNDO.open, live=unLive(), sig=unSig(e.target);
   unTick(live); unRefs();
   if(live && o && o.sig===sig && (e.type==="input" || e.type==="change" || e.type==="paste")) o.last=now;

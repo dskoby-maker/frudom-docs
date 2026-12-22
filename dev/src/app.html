@@ -25,6 +25,16 @@
 #fd-app nav.tabs button{border:1px solid transparent;background:none;color:var(--muted);font:500 14px var(--ui);padding:7px 13px;cursor:pointer;white-space:nowrap;border-radius:10px;transition:background .15s,color .15s,box-shadow .15s,border-color .15s;user-select:none;-webkit-user-select:none}
 #fd-app nav.tabs button:hover{background:#ebe8e3;color:var(--ink)}
 #fd-app nav.tabs button[aria-selected="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+#fd-app nav.tabs button.insub{display:none}
+/* разделы внутри «Данных» (Архив, Задачи, События, Закупка) — строка над содержимым вкладки */
+#fd-app .subtabs{display:flex;gap:4px;width:fit-content;max-width:100%;box-sizing:border-box;margin:16px 0 0;padding:4px;border-radius:14px;background:rgba(28,34,32,.07);overflow-x:auto;scrollbar-width:none}
+#fd-app .subtabs[hidden],html.mailapp #fd-app .subtabs{display:none}#fd-app .subtabs::-webkit-scrollbar{display:none}
+#fd-app .subtabs button{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--muted);font:500 14px var(--ui);padding:8px 14px;border-radius:10px;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+#fd-app .subtabs button svg{width:16px;height:16px;flex:none;opacity:.8}
+#fd-app .subtabs button:hover{color:var(--ink)}
+#fd-app .subtabs button[aria-current="page"]{background:var(--surface);color:var(--accent);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+@media (max-width:560px){#fd-app .subtabs button{padding:9px 11px;font-size:13.5px}#fd-app .subtabs button svg{display:none}}
+@media (prefers-reduced-motion:reduce){#fd-app .subtabs button{transition:none}}
 #fd-app nav.tabs .tabedit{display:none!important;margin-left:auto;color:var(--muted);font-size:15px;padding:7px 10px}
 #fd-app nav.tabs.editing button[data-tab]{background:var(--surface);border-color:var(--line);color:var(--ink);cursor:grab;touch-action:none;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 #fd-app nav.tabs.editing button[data-tab]::before{content:"⠿";margin-right:6px;color:var(--muted);font-size:12px}
@@ -5123,6 +5133,7 @@ html.fd-dark #fd-app details.more .menu,html.fd-dark #fd-app .modal .bar{backgro
   <div id="srvOld" class="note srvold" style="margin-top:16px" hidden><b>Скрипт таблицы (Code.gs) старый.</b> Часть новых функций (категории, декларации, штуки на складе) не сохраняется в таблицу, пока его не обновить. <button type="button" class="btn sm" id="srvOldHow">Как обновить</button></div>
   <div id="demoNote" class="note" style="margin-top:16px" hidden>Реквизиты, товары и цены заполнены для примера. Замените их на свои во вкладках «Поставщики», «Товары» и «Заказчики и цены». <button class="btn ghost sm" id="hideDemo">Понятно</button></div>
 
+  <nav class="subtabs" id="subtabs" aria-label="Разделы «Данных»" hidden></nav>
   <section class="tab" id="tab-doc">
     <div class="card drcard" hidden></div>
     <div class="card impcard" id="imp-card">
@@ -5833,6 +5844,8 @@ const isStaff = () => role()==="staff";
 /* сотрудник склада с правом полностью редактировать документы (в «Пароли.gs»: docs:true) — в документах как менеджер */
 const docLimited = () => isStaff() && !me().docs;
 const STAFF_HIDE = ["invoices","archive","customers","products","suppliers","data","profit","ozon","purchase","events","tasks"];
+/* у Даниила эти вкладки убраны из шапки внутрь «Данных» (22.12.2026): кнопка в nav.tabs остаётся (права, адрес, порядок), но спрятана классом insub */
+const SUB_TABS = ["archive","tasks","events","purchase"];
 const ADMIN_TABS = ["events","profit","ozon","purchase","tasks","contracts","ai"];
 /* вкладку «Озон» видит и Склад (Таня, 15.12.2026) — с 15.12.2026 всё как у Даниила, настройки Озона общие (Code.gs ≥ 80) */
 const OZ_VIEW = ["Склад"];
@@ -6085,7 +6098,7 @@ function applyRole(){
   const u=curUser(), m=me(), logged=!!(u && pass()), adm=logged && !!m.admin && m.name===u;
   const chip=$("#fd-user"); chip.hidden=!logged; chip.classList.remove("armed"); chip.innerHTML = logged ? `<b>${esc(u[0])}</b>${esc(u)}` : "";
   const st=logged && isStaff();
-  document.querySelectorAll('#fd-app nav.tabs button[data-tab]').forEach(b=>{ const id=b.dataset.tab; b.hidden = id==="ozon" ? !(adm || (logged && ozViewer())) : ADMIN_TABS.includes(id) ? !adm : (st && STAFF_HIDE.includes(id)); });
+  document.querySelectorAll('#fd-app nav.tabs button[data-tab]').forEach(b=>{ const id=b.dataset.tab; b.hidden = id==="ozon" ? !(adm || (logged && ozViewer())) : ADMIN_TABS.includes(id) ? !adm : (st && STAFF_HIDE.includes(id)); b.classList.toggle("insub", adm && SUB_TABS.includes(id)); });
   const curBtn=document.querySelector(`#fd-app nav.tabs button[data-tab="${curTab}"]`); if(curBtn && curBtn.hidden) showTab("doc");
   document.getElementById("fd-app").classList.toggle("staff", st);
   if(typeof tabCols==="function") tabCols();
@@ -6210,12 +6223,19 @@ function showTab(t){
   if(t==="ai" && curTab!=="ai" && typeof AC!=="undefined") AC.prev=curTab;
   curTab=t; tabRemember(t); setTimeout(jkBar,0);
   { const tb=document.querySelector(`#fd-app nav.tabs button[data-tab="${t}"]`); logEvSoft("Вкладка","Открыта вкладка «"+((tb&&tb.textContent.trim())||t)+"»","tab:"+t); }
-  document.querySelectorAll("#fd-app nav.tabs button[data-tab]").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===t));
+  document.querySelectorAll("#fd-app nav.tabs button[data-tab]").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===t || (b.dataset.tab==="data" && subIn(t))));
   const ab=document.querySelector(`#fd-app nav.tabs button[data-tab="${t}"]`); if(ab && ab.parentElement.scrollWidth>ab.parentElement.clientWidth){ try{ ab.scrollIntoView({inline:"nearest", block:"nearest"}); }catch(e){} }
   document.querySelectorAll("#fd-app section.tab").forEach(s=>s.hidden = s.id!=="tab-"+t);
   rerender(); window.scrollTo(0, $("#fd-app").getBoundingClientRect().top + window.scrollY);
   if(typeof renderMobileNav==="function") renderMobileNav();
 }
+/* «Данные» и разделы внутри них: строка переключения над содержимым */
+function subIn(t){ const b=document.querySelector(`#fd-app nav.tabs button[data-tab="${t}"]`); return !!b && !b.hidden && b.classList.contains("insub"); }
+function subDraw(){ const el=$("#subtabs"); if(!el) return; const L=SUB_TABS.filter(subIn), on=L.length>0 && (curTab==="data" || L.includes(curTab)); el.hidden=!on; if(!on) return;
+  const k=L.join()+"|"+curTab; if(el.dataset.k===k) return; el.dataset.k=k;
+  el.innerHTML=["data",...L].map(id=>`<button type="button" data-st="${id}"${id===curTab?' aria-current="page"':""}>${svgI(id)}<span>${esc(document.querySelector(`#fd-app nav.tabs button[data-tab="${id}"]`).textContent.trim())}</span></button>`).join("");
+  const c=el.querySelector("[aria-current]"); if(c) el.scrollLeft=Math.max(0, c.offsetLeft-el.offsetLeft-40); }
+$("#subtabs").addEventListener("click",e=>{ const b=e.target.closest("[data-st]"); if(b && b.dataset.st!==curTab) goTab(b.dataset.st); });
 function rerender(){ ({doc:renderDoc, order:renderOrder, customers:renderCustomers, products:renderProducts, suppliers:renderSuppliers, journal:renderJournal, archive:renderArchive, calendar:renderCalendar, events:renderEvents, profit:renderProfit, ozon:()=>typeof renderOzon==="function"&&renderOzon(), stock:renderStock, purchase:renderPurchase, tasks:renderTasks, data:renderData, mail:renderMail, vprice:()=>typeof vpPage==="function"&&vpPage(), ai:()=>typeof acTabRender==="function"&&acTabRender()}[curTab]||(()=>{}))(); }
 $("#demoNote").hidden = !D.demo;
 $("#hideDemo").onclick=()=>{ D.demo=false; saveLocal(); $("#demoNote").hidden=true; };
@@ -12149,7 +12169,7 @@ function applyTabOrder(){ try{ themeApply(); }catch(e){}
   ord.forEach(id=>{ const b=btn(id); if(b) nav.insertBefore(b, edit); });
   tabCols(); if(typeof renderMobileNav==="function") renderMobileNav();
 }
-function tabCols(){ const nav=$("#fd-app nav.tabs"), n=[...nav.querySelectorAll("button")].filter(b=>!b.hidden).length; nav.style.setProperty("--tabcols", Math.ceil(n/2)); }
+function tabCols(){ const nav=$("#fd-app nav.tabs"), n=[...nav.querySelectorAll("button")].filter(b=>!b.hidden && !b.classList.contains("insub")).length; nav.style.setProperty("--tabcols", Math.ceil(n/2)); }
 /* плавная перестановка: каждый элемент едет со своего видимого места на новое; прошлая анимация снимается, а не накладывается */
 function flipItems(items, mutate, skip){ const r0=new Map(items.map(b=>[b,b.getBoundingClientRect()])); mutate();
   const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -12216,7 +12236,7 @@ const visTabs = () => [...document.querySelectorAll("#fd-app nav.tabs button[dat
 const SHORTN={doc:"Документ", customers:"Заказчики", pdf:"PDF", contracts:"Контракты"};
 function renderMobileNav(){
   const bar=$("#mbar"), logged=!$("#fd-login") || $("#fd-login").hidden, V=visTabs();
-  bar.hidden = !logged || !V.length;
+  bar.hidden = !logged || !V.length; subDraw();
   const main=V.slice(0,4), inMain=main.some(x=>x.id===curTab);
   bar.innerHTML = main.map(x=>`<button type="button" data-mt="${x.id}" aria-selected="${x.id===curTab}">${svgI(x.id)}<span>${esc(SHORTN[x.id]||x.name)}</span></button>`).join("")
     + `<button type="button" data-mt="__more" aria-selected="${!inMain}">${svgI("more")}<span>${inMain?"Ещё":esc(SHORTN[curTab]||(V.find(x=>x.id===curTab)||{}).name||"Ещё")}</span></button>`;
@@ -12226,7 +12246,8 @@ $("#mbar").addEventListener("click",e=>{ const b=e.target.closest("[data-mt]"); 
 /* --- лист «Все разделы» --- */
 let tsEdit=false;
 function drawTiles(){
-  const V=visTabs();
+  /* на компьютере окно показывает только вкладки шапки; на телефоне — все разделы */
+  const nav=$("#fd-app nav.tabs"), pc=getComputedStyle(nav).display!=="none", V=visTabs().filter(x=>!(pc && subIn(x.id)));
   $("#ts-grid").innerHTML = V.map((x,i)=>{ const c=(TAB_COLOR[x.id]||"#6a2c4e,#9b3d6f").split(",");
     return `<button type="button" class="tile${x.id===curTab?" cur":""}${i<4?" bar":""}" data-tile="${x.id}"><span class="ico" style="background:linear-gradient(145deg,${c[1]},${c[0]})">${svgI(x.id)}</span><span>${esc(x.name)}</span></button>`; }).join("");
   $("#ts-grid").classList.toggle("jiggle", tsEdit); $("#ts-edit").textContent = tsEdit ? "Готово" : "Изменить"; $("#ts-edit").classList.toggle("pri", tsEdit); $("#ts-reset").hidden=!tsEdit;
@@ -12236,8 +12257,8 @@ function drawTiles(){
 function openSheet(edit){ tsEdit=!!edit; drawTiles(); const s=$("#tsheet"); s.hidden=false; requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add("open"))); document.body.style.overflow="hidden"; }
 function closeSheet(){ const s=$("#tsheet"); if(tsEdit) saveTileOrder(true); tsEdit=false; s.classList.remove("open"); document.body.style.overflow=""; setTimeout(()=>{ s.hidden=true; }, 260); }
 function saveTileOrder(notify){ const ids=[...document.querySelectorAll("#ts-grid [data-tile]")].map(b=>b.dataset.tile); if(!ids.length) return;
-  const all=[...document.querySelectorAll("#fd-app nav.tabs button[data-tab]")].map(b=>b.dataset.tab), rest=all.filter(id=>!ids.includes(id));
-  const p=getPrefs(), before=JSON.stringify(p.tabs||[]); p.tabs=ids.concat(rest); if(JSON.stringify(p.tabs)===before) return; setPrefs(p,true); applyTabOrder(); renderMobileNav();
+  const all=[...document.querySelectorAll("#fd-app nav.tabs button[data-tab]")].map(b=>b.dataset.tab); let k=0;   /* вкладки, которых нет в окне, остаются на своих местах */
+  const p=getPrefs(), before=JSON.stringify(p.tabs||[]); p.tabs=all.map(id=>ids.includes(id)?ids[k++]:id); if(JSON.stringify(p.tabs)===before) return; setPrefs(p,true); applyTabOrder(); renderMobileNav();
   if(notify) toast("ok","Порядок разделов сохранён","Будет таким же на всех ваших устройствах."); }
 $("#ts-back").onclick=closeSheet;
 $("#ts-edit").onclick=()=>{ if(tsEdit){ saveTileOrder(true); tsEdit=false; drawTiles(); } else { tsEdit=true; drawTiles(); } };
