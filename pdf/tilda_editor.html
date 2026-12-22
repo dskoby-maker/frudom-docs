@@ -21,8 +21,16 @@
 .tb-color{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer}.tb-color input{width:20px;height:20px;padding:0;border:1px solid #d9dbe4;border-radius:50%;overflow:hidden}.tb-color input::-webkit-color-swatch-wrapper{padding:0}.tb-color input::-webkit-color-swatch{border:0;border-radius:50%}
 .tbar .tb-grip{cursor:move;color:#8a8ea0}.tbar .tb-ok{background:var(--accent,#6658e8);color:#fff;font-weight:600;padding:0 12px}.tbar .tb-ok:hover{background:#5547d6}.tb-src{flex-basis:100%;font-size:10.5px;color:#9a9eac;padding:0 4px 1px}.tb-src:empty{display:none}
 @media(max-width:760px){.tbar{left:8px!important;right:8px;justify-content:center}}
-.stamp{z-index:3}#stamp{z-index:4}.im-hl{position:absolute;z-index:5;pointer-events:none;border-radius:2px;transform-origin:center center;background:rgba(102,88,232,.08);box-shadow:0 0 0 2px rgba(102,88,232,.6)}.im-hl.flash{animation:txflash 1.5s ease forwards}.page.im-on,.page.im-on .txt-layer,.page.im-on .tline{cursor:grab!important}
-.im-rot{display:none;position:absolute;left:50%;top:-27px;width:15px;height:15px;margin-left:-8px;border:2px solid #fff;border-radius:50%;background:var(--accent);box-shadow:0 1px 5px rgba(30,32,50,.35);cursor:grab;touch-action:none}.im-rot::before{content:'';position:absolute;inset:-9px}.im-rot::after{content:'';position:absolute;left:5px;top:13px;height:13px;border-left:1px solid var(--accent)}.stamp.im-sel .im-rot{display:block}.im-bar{flex-wrap:nowrap}@media(prefers-reduced-motion:reduce){.im-hl.flash{animation:none}}@media(max-width:400px){.im-bar{font-size:11px}.im-bar button{padding:0 5px}}
+.im-hl{position:absolute;z-index:9000;pointer-events:none;border-radius:2px;transform-origin:center center;background:rgba(102,88,232,.08);box-shadow:0 0 0 2px rgba(102,88,232,.6)}.im-hl.flash{animation:txflash 1.5s ease forwards}.page.im-on,.page.im-on .txt-layer,.page.im-on .tline{cursor:grab!important}
+.page{touch-action:pan-x pan-y pinch-zoom;margin:0 auto;user-select:none;-webkit-user-select:none}.tedit.on{user-select:text;-webkit-user-select:text}.viewer{justify-content:flex-start}.stamp{border:0;outline:0}.stamp::after{display:none}.stamp.msel{outline:0;box-shadow:none}
+#imSel{position:absolute;inset:0;z-index:9001;pointer-events:none}#imSel>*{position:absolute;transform-origin:center center}.im-fr{box-shadow:0 0 0 1px rgba(102,88,232,.75)}.im-main{box-shadow:0 0 0 1.5px var(--accent)}.im-main.many{box-shadow:none;outline:1.5px dashed var(--accent);outline-offset:4px}
+.im-h{position:absolute;width:12px;height:12px;margin:-6px;border:2px solid var(--accent);border-radius:3px;background:#fff;pointer-events:auto;touch-action:none}.im-main.many .im-h{border-radius:50%}.im-h::before{content:'';position:absolute;inset:-8px}
+.im-rot{position:absolute;left:50%;top:-30px;width:15px;height:15px;margin-left:-8px;border:2px solid #fff;border-radius:50%;background:var(--accent);box-shadow:0 1px 5px rgba(30,32,50,.35);cursor:grab;pointer-events:auto;touch-action:none}.im-rot::before{content:'';position:absolute;inset:-9px}.im-rot::after{content:'';position:absolute;left:5px;top:13px;height:16px;border-left:1px solid var(--accent)}
+.im-guide{background:#f0467f}.im-guide.x{top:0;bottom:0;width:1px}.im-guide.y{left:0;right:0;height:1px}.im-note{padding:3px 8px;border-radius:7px;background:rgba(36,38,45,.88);color:#fff;font:500 12px Inter,-apple-system,"Segoe UI",sans-serif;white-space:nowrap}.im-lasso{position:absolute;z-index:9002;border:1px solid var(--accent);background:rgba(102,88,232,.1);pointer-events:none}
+.im-crop{pointer-events:auto;touch-action:none}.im-shade{position:absolute;background:rgba(255,255,255,.72)}.im-cut{position:absolute;box-shadow:0 0 0 1.5px var(--accent);cursor:move}.im-ch{position:absolute;width:14px;height:14px;margin:-7px;border:2px solid var(--accent);border-radius:3px;background:#fff;cursor:pointer}.im-ch.g{width:24px;height:8px;margin:-4px -12px;border-radius:5px;cursor:ns-resize}.im-ch.v{width:8px;height:24px;margin:-12px -4px;border-radius:5px;cursor:ew-resize}.im-ch::before{content:'';position:absolute;inset:-7px}
+.im-n{min-width:24px;height:24px;margin:0 4px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:#ecebfd;color:#4b3fd0;font-size:12px}.im-menu{position:fixed;z-index:10000;min-width:250px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:auto;padding:6px;background:#fff;border:1px solid #e3e4ea;border-radius:13px;box-shadow:0 14px 40px rgba(30,32,50,.2);font:13px Inter,-apple-system,"Segoe UI",sans-serif;color:#353943}.im-menu[hidden]{display:none}.im-menu button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:22px;min-height:34px;padding:0 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.im-menu button:hover:not(:disabled),.im-menu button:focus-visible{background:#f2f1fd}.im-menu button:disabled{opacity:.4;cursor:default}.im-menu kbd{font:11px Inter,-apple-system,"Segoe UI",sans-serif;color:#8b8f9b}.im-menu hr{height:1px;margin:5px 8px;border:0;background:#ecedf1}
+.zoom-val{min-width:48px;height:32px;border:0;border-radius:8px;background:none;color:#737886;font-size:12px;font-variant-numeric:tabular-nums}.zoom-val:hover{background:#f2f2f7}.im-q{font-size:15px;font-weight:600}.im-help{width:min(560px,calc(100vw - 24px));padding:24px;border:0;border-radius:18px;box-shadow:0 24px 70px rgba(30,32,50,.3);color:#24262d}.im-help::backdrop{background:rgba(30,32,50,.35)}.im-help h2{margin:0 0 16px;font-size:18px}.im-help dl{display:grid;grid-template-columns:minmax(130px,2fr) 3fr;gap:11px 18px;margin:0 0 20px;font-size:13px;line-height:1.45}.im-help dt{font-weight:600}.im-help dd{margin:0;color:#555b69}
+.im-bar{flex-wrap:nowrap}@media(prefers-reduced-motion:reduce){.im-hl.flash{animation:none}}@media(max-width:400px){.im-bar{font-size:11px}.im-bar button{padding:0 5px}}
 </style>
 <header class="top"><div class="brand"><span class="brand-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>PDF редактор</div><div class="header-actions"><button class="btn minor new-document" id="clearAll" type="button" disabled hidden title="Убрать текущий PDF и изображения, начать новый документ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 11v7M8.5 14.5h7"/></svg>Новый документ</button><label class="check scan-option" title="Эффект сканера при скачивании"><input type="checkbox" id="scanMode">Как скан</label><button class="btn minor" id="downloadPlain" disabled hidden title="Скачать без изображений">Без изображений</button><button class="btn" id="download" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Скачать PDF</button></div></header>
 <div class="layout"><aside><section class="panel tools-panel"><div class="section-heading"><h3>Инструменты PDF</h3></div><nav class="tools-nav" aria-label="Инструменты PDF"><button class="tool-link" data-tool="merge" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h6v6H4z M14 15h6v6h-6z M7 9v8h7 M10 14l4 3-4 3"/></svg>Объединить PDF</button><button class="tool-link" data-tool="split" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v6H5z M5 15h5v6H5z M14 15h5v6h-5z M12 9v3 M7 15v-3h10v3"/></svg>Разделить PDF</button><button class="tool-link" data-tool="remove" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5z M9 9l6 6 M15 9l-6 6"/></svg>Удалить страницы</button><button class="tool-link" data-tool="extract" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h10v14H4z M10 7h10v14H10 M7 10h10 M14 7l3 3-3 3"/></svg>Извлечь страницы</button><button class="tool-link" data-tool="organize" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4z M14 14h6v6h-6z M15 4h5v5 M20 4l-7 7 M4 15v5h5 M4 20l7-7"/></svg>Порядок страниц</button><button class="tool-link" data-tool="images" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4z M7 15l4-4 6 6 M16 8h.01"/></svg>Скан в PDF</button></nav></section>
@@ -41,10 +49,11 @@
 <div id="selectionTool" hidden><label class="field" for="pageSelection" id="selectionLabel">Страницы</label><input class="text-input" id="pageSelection" placeholder="1-3, 5, 8" autocomplete="off"><div class="tool-note" id="selectionHint"></div><button class="btn tool-action" id="selectionApply" disabled></button></div>
 <div id="organizeTool" hidden><label class="field" for="pageOrder">Новый порядок страниц</label><div class="order-row"><input class="text-input" id="pageOrder" placeholder="3, 1, 2" autocomplete="off"><button class="btn minor" id="reverseOrder" disabled>Обратить</button></div><div class="tool-note">Или перетаскивайте миниатюры ниже.</div><button class="btn tool-action" id="orderApply" disabled>Применить порядок</button></div>
 <div id="imagesTool" hidden><div class="image-import-actions"><label class="btn minor file">Добавить фото<input id="scanFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple></label><label class="btn minor file">Камера<input id="cameraFile" type="file" accept="image/*" capture="environment"></label></div><div class="tool-note">Каждое фото — отдельная страница. Можно добавить несколько сразу.</div></div>
-<div id="toolFeedback" class="tool-feedback" role="status" aria-live="polite"></div></section><div class="toolbar" id="documentTools" hidden><div class="tool-group"><button class="icon-btn" id="prev" title="Предыдущая страница" aria-label="Предыдущая страница" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><span class="page-no" id="pageNo">— / —</span><button class="icon-btn" id="next" title="Следующая страница" aria-label="Следующая страница" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><span class="separator"></span><button class="icon-btn" id="moveLeft" title="Переместить страницу назад" aria-label="Переместить страницу назад" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button class="icon-btn" id="moveRight" title="Переместить страницу вперёд" aria-label="Переместить страницу вперёд" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><button class="icon-btn" id="deletePage" title="Удалить страницу" aria-label="Удалить страницу" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div><div class="tool-group"><button class="btn minor text-mode-btn" id="textMode" type="button" aria-pressed="false" title="Изменить текст в PDF: нажмите на строку или на пустое место"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6V4h12v2M10 4v14M7 18h6M15 20l5-5 2 2-5 5h-2z"/></svg>Текст</button></div><div class="tool-group"><button class="btn minor" id="undoBtn" title="Отменить последнее действие (Ctrl+Z)" disabled>Отменить</button><button class="btn minor" id="redoBtn" title="Вернуть отменённое (Ctrl+Shift+Z)" disabled>Вернуть</button></div><div class="tool-group"><button class="icon-btn" id="rotateLeft" title="Повернуть влево на 90°" aria-label="Повернуть влево на 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button><button class="icon-btn" id="rotateRight" title="Повернуть вправо на 90°" aria-label="Повернуть вправо на 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10a9 9 0 1 0-2 8M21 4v6h-6"/></svg></button><label class="check rotate-scope"><input type="checkbox" id="rotateAll">Все страницы</label><span class="separator"></span><button class="icon-btn" id="fit" title="Вписать страницу" aria-label="Вписать страницу" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button></div></div>
+<div id="toolFeedback" class="tool-feedback" role="status" aria-live="polite"></div></section><div class="toolbar" id="documentTools" hidden><div class="tool-group"><button class="icon-btn" id="prev" title="Предыдущая страница" aria-label="Предыдущая страница" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><span class="page-no" id="pageNo">— / —</span><button class="icon-btn" id="next" title="Следующая страница" aria-label="Следующая страница" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><span class="separator"></span><button class="icon-btn" id="moveLeft" title="Переместить страницу назад" aria-label="Переместить страницу назад" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button><button class="icon-btn" id="moveRight" title="Переместить страницу вперёд" aria-label="Переместить страницу вперёд" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button><button class="icon-btn" id="deletePage" title="Удалить страницу" aria-label="Удалить страницу" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button></div><div class="tool-group"><button class="btn minor text-mode-btn" id="textMode" type="button" aria-pressed="false" title="Изменить текст в PDF: нажмите на строку или на пустое место"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6V4h12v2M10 4v14M7 18h6M15 20l5-5 2 2-5 5h-2z"/></svg>Текст</button></div><div class="tool-group"><button class="btn minor" id="undoBtn" title="Отменить последнее действие (Ctrl+Z)" disabled>Отменить</button><button class="btn minor" id="redoBtn" title="Вернуть отменённое (Ctrl+Shift+Z)" disabled>Вернуть</button></div><div class="tool-group"><button class="icon-btn" id="rotateLeft" title="Повернуть влево на 90°" aria-label="Повернуть влево на 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button><button class="icon-btn" id="rotateRight" title="Повернуть вправо на 90°" aria-label="Повернуть вправо на 90°" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10a9 9 0 1 0-2 8M21 4v6h-6"/></svg></button><label class="check rotate-scope"><input type="checkbox" id="rotateAll">Все страницы</label><span class="separator"></span><button class="icon-btn" id="zoomOut" title="Мельче (Ctrl + колесо)" aria-label="Мельче"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button class="zoom-val" id="zoomVal" title="Вернуть 100%">100%</button><button class="icon-btn" id="zoomIn" title="Крупнее (Ctrl + колесо)" aria-label="Крупнее"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="icon-btn" id="fit" title="Вписать страницу" aria-label="Вписать страницу" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M3 16v5h5M21 16v5h-5"/></svg></button><button class="icon-btn im-q" id="imHelp" title="Подсказка: мышь и клавиши" aria-label="Подсказка">?</button></div></div>
 <div class="pages-list" id="pagesList" aria-label="Страницы документа"></div>
 <div class="viewer is-empty" id="viewer"><div class="empty-state" id="emptyState"><div class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></div><h2>Ваш документ здесь</h2><p>Объединяйте, поворачивайте и добавляйте подписи</p><label class="btn" for="pdfInput"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Выбрать файл</label><span class="drop-text">или перетащите файлы сюда</span></div><div class="page" id="page"><canvas id="canvas"></canvas><canvas id="scanPreview" hidden aria-label="Предпросмотр скана"></canvas><div class="stamp" id="stamp" tabindex="0" title="Перетащите для перемещения, потяните угол для изменения размера"><img id="stampImg" alt="Изображение"></div></div></div>
-<div class="status" id="status" role="status" aria-live="polite"></div><div class="footer-note"><span class="privacy-dot"></span>Файлы остаются на вашем устройстве</div></main></div><section class="seo-content" aria-labelledby="seoTitle"><div class="seo-heading"><span class="seo-eyebrow">FRUDOM · PDF</span><h1 id="seoTitle">PDF редактор онлайн</h1><p>Объединяйте документы, редактируйте страницы, добавляйте подпись и скачивайте PDF в виде скана. Бесплатно, без регистрации.</p></div><div class="seo-grid"><article id="pdf-merge"><h2>Объединить PDF</h2><p>Добавьте несколько PDF в один документ. Порядок страниц можно менять перетаскиванием или списком.</p></article><article id="pdf-split"><h2>Разделить PDF и извлечь страницы</h2><p>Разделите документ на отдельные страницы или диапазоны и скачайте ZIP с PDF. Выбранные страницы можно сохранить отдельным файлом.</p></article><article id="pdf-pages"><h2>Удалить, повернуть и переставить страницы</h2><p>Уберите ненужные листы, поверните выбранную страницу или весь документ на 90° и задайте новый порядок.</p></article><article id="pdf-signature"><h2>Добавить подпись и печать в PDF</h2><p>Загрузите изображение подписи или печати, выберите размер, положение, прозрачность и страницы для размещения.</p></article><article id="pdf-scan"><h2>Сделать PDF как скан</h2><p>Включите «Как скан»: настройте цвет, рамку, поворот, яркость, контраст, размытие, шум, оттенок бумаги и разрешение. Результат виден в предпросмотре.</p></article><article id="pdf-text"><h2>Изменить текст в PDF</h2><p>Нажмите «Текст», затем на нужную строку — и исправьте её. Шрифт, размер и цвет подбираются как в документе. Можно добавить новый текст в любое место листа.</p></article><article id="pdf-images"><h2>Изменить картинки в PDF</h2><p>Нажмите на картинку в документе: её можно двигать, поворачивать, увеличивать, копировать, вставить на другой лист или удалить.</p></article><article id="word-photo-pdf"><h2>Word, Excel и фотографии в PDF</h2><p>Загрузите DOCX для преобразования в PDF с эффектом сканирования или создайте страницы из фотографий. Таблицу XLSX можно преобразовать в страницы PDF, добавить штамп и скачать для печати. Диаграммы и сложная вёрстка Office могут отличаться — проверьте предпросмотр.</p></article></div><div class="seo-faq"><h2>Вопросы о редакторе</h2>
+<dialog class="im-help" id="imHelpBox"><h2>Как работать с картинками</h2><dl><dt>Выбрать несколько картинок</dt><dd>Обведите их рамкой, начав с пустого места, или нажимайте с Shift</dd><dt>Все картинки листа</dt><dd>Ctrl+A</dd><dt>Двигать ровно</dt><dd>С Shift — строго вбок или вверх-вниз; линии показывают, где картинка встала ровно; с Alt — без прилипания</dd><dt>Подвинуть чуть-чуть</dt><dd>Стрелки, с Shift — крупнее</dd><dt>Размер и поворот</dt><dd>Уголки и кружок сверху; работает и с группой</dd><dt>Выровнять, обрезать, заменить</dt><dd>Кнопки над картинкой или правая кнопка мыши</dd><dt>Копировать, вырезать, вставить</dt><dd>Ctrl+C, Ctrl+X, Ctrl+V; копия рядом — Ctrl+D</dd><dt>Удалить</dt><dd>Delete</dd><dt>Отменить, вернуть</dt><dd>Ctrl+Z, Ctrl+Y</dd><dt>Масштаб листа</dt><dd>Ctrl + колесо мыши или − и +</dd><dt>Снять выделение</dt><dd>Esc или нажать на пустое место</dd></dl><button class="btn" type="button">Понятно</button></dialog>
+<div class="status" id="status" role="status" aria-live="polite"></div><div class="footer-note"><span class="privacy-dot"></span>Файлы остаются на вашем устройстве</div></main></div><section class="seo-content" aria-labelledby="seoTitle"><div class="seo-heading"><span class="seo-eyebrow">FRUDOM · PDF</span><h1 id="seoTitle">PDF редактор онлайн</h1><p>Объединяйте документы, редактируйте страницы, добавляйте подпись и скачивайте PDF в виде скана. Бесплатно, без регистрации.</p></div><div class="seo-grid"><article id="pdf-merge"><h2>Объединить PDF</h2><p>Добавьте несколько PDF в один документ. Порядок страниц можно менять перетаскиванием или списком.</p></article><article id="pdf-split"><h2>Разделить PDF и извлечь страницы</h2><p>Разделите документ на отдельные страницы или диапазоны и скачайте ZIP с PDF. Выбранные страницы можно сохранить отдельным файлом.</p></article><article id="pdf-pages"><h2>Удалить, повернуть и переставить страницы</h2><p>Уберите ненужные листы, поверните выбранную страницу или весь документ на 90° и задайте новый порядок.</p></article><article id="pdf-signature"><h2>Добавить подпись и печать в PDF</h2><p>Загрузите изображение подписи или печати, выберите размер, положение, прозрачность и страницы для размещения.</p></article><article id="pdf-scan"><h2>Сделать PDF как скан</h2><p>Включите «Как скан»: настройте цвет, рамку, поворот, яркость, контраст, размытие, шум, оттенок бумаги и разрешение. Результат виден в предпросмотре.</p></article><article id="pdf-text"><h2>Изменить текст в PDF</h2><p>Нажмите «Текст», затем на нужную строку — и исправьте её. Шрифт, размер и цвет подбираются как в документе. Можно добавить новый текст в любое место листа.</p></article><article id="pdf-images"><h2>Изменить картинки в PDF</h2><p>Нажмите на картинку в документе: её можно двигать, поворачивать, увеличивать, обрезать, заменить, копировать на другой лист или удалить. Можно выбрать сразу несколько картинок и выровнять их.</p></article><article id="word-photo-pdf"><h2>Word, Excel и фотографии в PDF</h2><p>Загрузите DOCX для преобразования в PDF с эффектом сканирования или создайте страницы из фотографий. Таблицу XLSX можно преобразовать в страницы PDF, добавить штамп и скачать для печати. Диаграммы и сложная вёрстка Office могут отличаться — проверьте предпросмотр.</p></article></div><div class="seo-faq"><h2>Вопросы о редакторе</h2>
 <details><summary>Как сделать скан из PDF или Word?</summary><p>Загрузите PDF или DOCX, включите «Как скан», настройте эффект и нажмите «Скачать PDF». Для DOCX режим скана включается автоматически. Старый формат DOC предварительно сохраните как DOCX в Word.</p></details>
 <details><summary>Можно ли объединить PDF и убрать лишние страницы?</summary><p>Да. Загруженные PDF добавляются в общий документ. Выберите «Удалить страницы» и укажите номера, например 1–3, 5. Можно также извлечь выбранные страницы или разделить PDF на несколько файлов.</p></details>
 <details><summary>Как подписать PDF?</summary><p>В разделе «Подписи и печати» загрузите изображение подписи или печати, например PNG с прозрачным фоном. Это размещение изображения в документе; квалифицированную электронную подпись редактор не создаёт.</p></details>
@@ -461,7 +470,7 @@ function setImageAngle(value){const item=activeImage();if(!item)return;const ang
 el('imageAngle').addEventListener('input',()=>setImageAngle(Math.round(el('imageAngle').value)));
 el('imageRotateLeft').onclick=()=>setImageAngle((activeImage()?.angle||0)-90);
 el('imageRotateRight').onclick=()=>setImageAngle((activeImage()?.angle||0)+90);
-let imageClipboard=null,imageClipboardToken='';
+let imgSelected=()=>!!activeImage(),imgApi=null;let imageClipboard=null,imageClipboardToken='';
 function copySelectedImage(){
  if(state.rotating)return false;saveActiveImage();const item=activeImage();if(!item)return false;
  imageClipboard={...item,bytes:item.bytes.slice(),coord:{...item.coord},scope:null,url:null,id:null};imageClipboardToken='frudom-image:'+crypto.randomUUID();refreshImageList();status('Изображение скопировано. Откройте нужный лист и нажмите Ctrl+V.');return true;
@@ -470,13 +479,12 @@ function pasteSelectedImage(){
  if(state.rotating||!imageClipboard||!state.doc)return false;
  const item={...imageClipboard,id:crypto.randomUUID(),bytes:imageClipboard.bytes.slice(),coord:{...imageClipboard.coord},scope:defaultImageScope()};
  item.url=URL.createObjectURL(new Blob([item.bytes],{type:item.type}));
- const samePage=activeImage()&&imageHasPage(activeImage(),state.pageNum);if(samePage){item.coord.x+=5;item.coord.y+=5}clampImage(item);
+ const samePage=activeImage()&&imageHasPage(activeImage(),state.pageNum);if(samePage){item.coord.x+=5;item.coord.y+=5;item.position='custom'}clampImage(item);
  state.images.push(item);selectImage(item.id);status('Изображение вставлено на лист '+state.pageNum+'.');return true;
 }
 function textInputTarget(target){return !!target?.closest?.('input,textarea,[contenteditable=true]')}
 el('copyImage').onclick=copySelectedImage;el('pasteImage').onclick=pasteSelectedImage;
-document.addEventListener('keydown',e=>{if(e.key!=='Delete'||e.ctrlKey||e.metaKey||e.altKey||state.rotating||el('imgInput').disabled||textInputTarget(e.target)||!activeImage())return;e.preventDefault();el('removeImage').click()});
-document.addEventListener('copy',e=>{if(textInputTarget(e.target)||window.getSelection()?.toString()||!e.clipboardData)return;if(copySelectedImage()){e.preventDefault();e.clipboardData.setData('application/x-frudom-image',imageClipboardToken);e.clipboardData.setData('text/plain',imageClipboardToken)}});
+document.addEventListener('copy',e=>{if(textInputTarget(e.target)||window.getSelection()?.toString()||!e.clipboardData||!imgSelected())return;if(copySelectedImage()){e.preventDefault();e.clipboardData.setData('application/x-frudom-image',imageClipboardToken);e.clipboardData.setData('text/plain',imageClipboardToken)}});
 document.addEventListener('paste',async e=>{
  if(textInputTarget(e.target)||state.rotating)return;
  const clipboard=e.clipboardData;if(!clipboard)return;
@@ -503,7 +511,7 @@ function updateStamp(){
 }
 
 el('prev').onclick=async()=>{if(state.pageNum>1){state.pageNum--;await showPage()}};el('next').onclick=async()=>{if(state.pageNum<state.count){state.pageNum++;await showPage()}};el('fit').onclick=showPage;window.addEventListener('resize',()=>{if(state.doc)showPage()});
-let drag=null;el('stamp').addEventListener('pointerdown',e=>{e.preventDefault();el('stamp').focus({preventScroll:true});const rect=el('stamp').getBoundingClientRect(),angle=(activeImage()?.angle||0)*Math.PI/180,dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2),localX=Math.cos(angle)*dx+Math.sin(angle)*dy+state.coord.w*state.pxPerMm/2,localY=-Math.sin(angle)*dx+Math.cos(angle)*dy+state.coord.w/state.imgRatio*state.pxPerMm/2;drag={x:e.clientX,y:e.clientY,angle,coord:{...state.coord},resize:localX>state.coord.w*state.pxPerMm-22&&localY>state.coord.w/state.imgRatio*state.pxPerMm-22};try{el('stamp').setPointerCapture(e.pointerId)}catch{};});el('stamp').addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.x)/state.pxPerMm,dy=(e.clientY-drag.y)/state.pxPerMm;if(drag.resize){state.coord.w=Math.min(Math.max(150,drag.coord.w,(state.pageW||0)*1.2),Math.max(Math.min(5,drag.coord.w),drag.coord.w+Math.cos(drag.angle)*dx+Math.sin(drag.angle)*dy));el('width').value=Math.round(state.coord.w);el('widthVal').textContent=Math.round(state.coord.w)}else{state.coord.x=drag.coord.x+dx;state.coord.y=drag.coord.y+dy;const item=activeImage();if(item){item.coord={...state.coord};clampImage(item);state.coord={...item.coord}}}el('position').value='custom';updateStamp()});el('stamp').addEventListener('pointerup',()=>drag=null);el('stamp').addEventListener('pointercancel',()=>drag=null);
+let drag=null;
 function hasPage(n){const item=activeImage();return !!item&&imageHasPage(item,n)}
 function outputFilename(){return (state.originalName||'Документ.pdf').replace(/\.(pdf|docx|xlsx)$/i,'')+'_pdf.pdf'}
 function downloadBytes(bytes,filename){const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
@@ -774,12 +782,12 @@ for(const id of Object.keys(preferenceFields)){
  el(id).addEventListener('input',savePreferences);
  el(id).addEventListener('change',savePreferences);
 }
-for(const event of ['pointerup','pointercancel'])el('stamp').addEventListener(event,savePreferences);
 window.addEventListener('pagehide',savePreferences);
 // Отдельное положение изображения на каждом листе.
 {
   let view = null;
   let renderVersion = 0;
+  const nodes = new Map(); // картинка → её элемент на листе
   const clone = p => ({ ...p, coord: { ...p.coord } });
   const currentPageId = () => state.pageIds[state.pageNum - 1];
   const readControls = () => ({
@@ -820,7 +828,7 @@ window.addEventListener('pagehide',savePreferences);
     state.imgBytes = item.bytes;
     state.imgURL = item.url;
     state.imgType = item.type;
-    el('stampImg').src = item.url;
+    if (el('stampImg').src !== item.url) el('stampImg').src = item.url;
     el('width').value = p.coord.w;
     el('opacity').value = p.opacity;
     el('position').value = p.position;
@@ -871,9 +879,9 @@ window.addEventListener('pagehide',savePreferences);
       const page = await doc.getPage(number);
       if (version !== renderVersion || doc !== state.doc) return;
       const base = page.getViewport({ scale: 1 });
-      const scale = Math.min(1.5, Math.max(260, el('viewer').clientWidth - 52) / base.width);
+      const scale = Math.min(1.5, Math.max(260, el('viewer').clientWidth - 52) / base.width) * (state.zoom || 1);
       const viewport = page.getViewport({ scale });
-      const shown = el('canvas'), canvas = document.createElement('canvas'), dpr = window.devicePixelRatio || 1; // рисуем рядом и подменяем готовое — без мигания
+      const shown = el('canvas'), canvas = document.createElement('canvas'), dpr = Math.min(window.devicePixelRatio || 1, Math.sqrt(36e6 / (viewport.width * viewport.height))); // рисуем рядом и подменяем готовое — без мигания
       canvas.width = Math.round(viewport.width * dpr);
       canvas.height = Math.round(viewport.height * dpr);
       const ctx = canvas.getContext('2d');
@@ -903,36 +911,25 @@ window.addEventListener('pagehide',savePreferences);
 
   updateStamp = function () {
     syncUI(); saveActiveImage(); scheduleScanPreview();
-    document.querySelectorAll('.other-stamp').forEach(node => node.remove());
-    const selected = activeImage();
-    if (!selected || !state.doc || !imageHasPage(selected, state.pageNum))
-      el('stamp').style.display = 'none';
-    if (!state.doc) return;
-    for (const item of state.images) {
-      if (!imageHasPage(item, state.pageNum)) continue;
+    el('stamp').style.display = 'none';
+    const seen = new Set(), k = state.pxPerMm;
+    if (state.doc) state.images.forEach((item, z) => {
+      if (!imageHasPage(item, state.pageNum)) return;
+      seen.add(item.id); let node = nodes.get(item.id);
+      if (!node) {
+        node = document.createElement('div'); node.className = 'stamp other-stamp'; node.dataset.id = item.id;
+        const img = document.createElement('img'); img.alt = item.name; img.draggable = false; node.append(img);
+        nodes.set(item.id, node); el('page').append(node);
+      }
+      if (node.firstChild.src !== item.url) node.firstChild.src = item.url;
       const p = placement(item, currentPageId(), state.pageW, state.pageH);
-      const active = item.id === state.activeImage;
-      const node = active ? el('stamp') : document.createElement('div');
-      const k = state.pxPerMm;
       Object.assign(node.style, {
-        display: 'block', left: p.coord.x * k + 'px', top: p.coord.y * k + 'px',
+        display: 'block', zIndex: 3 + z, left: p.coord.x * k + 'px', top: p.coord.y * k + 'px',
         width: p.coord.w * k + 'px', height: p.coord.w / item.ratio * k + 'px',
         opacity: p.opacity / 100, transform: 'rotate(' + p.angle + 'deg)'
       });
-      if (!active) {
-        node.className = 'stamp other-stamp';
-        const img = document.createElement('img');
-        img.src = item.url; img.alt = item.name; node.append(img);
-        node.addEventListener('pointerdown', event => {
-          event.preventDefault(); selectImage(item.id);
-          el('stamp').dispatchEvent(new PointerEvent('pointerdown', {
-            bubbles: true, clientX: event.clientX, clientY: event.clientY,
-            pointerId: event.pointerId
-          }));
-        });
-        el('page').insertBefore(node, el('stamp'));
-      }
-    }
+    });
+    for (const [id, node] of nodes) if (!seen.has(id)) { node.remove(); nodes.delete(id); }
   };
 
   editedPdf = async function (includeImages = true) {
@@ -1046,40 +1043,13 @@ window.addEventListener('pagehide',savePreferences);
   const prevUpdate = updateStamp;
   updateStamp = function () {
     prevUpdate();
-    const others = state.images.filter(i => i.id !== state.activeImage && imageHasPage(i, state.pageNum));
-    document.querySelectorAll('#page .other-stamp').forEach((node, i) => { if (others[i]) node.dataset.id = others[i].id; });
-    el('stamp').dataset.id = state.activeImage || '';
     markSel();
   };
-  el('page').addEventListener('pointerdown', e => {
-    const node = e.target.closest?.('.stamp');
-    if (!(e.ctrlKey || e.metaKey)) {
-      if (!node || !msel.has(node.dataset.id)) { msel.clear(); markSel(); }
-      return;
-    }
-    if (!node || !node.dataset.id) return;
-    e.preventDefault(); e.stopPropagation();
-    const id = node.dataset.id;
-    if (state.activeImage && onPage(state.activeImage)) msel.add(state.activeImage);
-    if (msel.has(id) && msel.size > 1) {
-      msel.delete(id);
-      if (id === state.activeImage) selectImage([...msel].find(onPage) || id);
-    } else { msel.add(id); if (id !== state.activeImage) selectImage(id); }
-    markSel();
-    const n = [...msel].filter(onPage).length;
-    status(n > 1 ? 'Выбрано изображений: ' + n + '. Ctrl+C — скопировать, затем откройте другой лист и нажмите Ctrl+V.' : 'Выбрано одно изображение.');
-  }, true);
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && msel.size) { msel.clear(); markSel(); return; }
-    if (e.key !== 'Delete' || textInputTarget(e.target) || state.rotating) return;
-    const ids = [...msel].filter(onPage);
-    if (ids.length < 2) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    for (const id of ids) { const idx = state.images.findIndex(i => i.id === id); if (idx >= 0) { URL.revokeObjectURL(state.images[idx].url); state.images.splice(idx, 1); } }
-    msel.clear(); state.activeImage = null; view = null;
-    selectImage(state.images.find(i => imageHasPage(i, state.pageNum))?.id || state.images[0]?.id);
-    status('Удалено изображений: ' + ids.length + '.');
-  }, true);
+  imgApi = {
+    msel, mark: markSel, nodes,
+    placement: item => placement(item, currentPageId(), state.pageW, state.pageH),
+    set(item, p) { defaults(item); item.pagePlacements[currentPageId()] = clone(p); if (item.id === state.activeImage) loadControls(); else Object.assign(item, clone(p)); }
+  };
 
   const prevCopy = copySelectedImage;
   copySelectedImage = function () {
@@ -1779,7 +1749,7 @@ const placeImages = editedPdf; // только изображения, без п
     return new Uint8Array(await pdf.save());
   };
   window.__pdfOcr = { res: OCR.res, busy: OCR.busy };
-  window.__pdfText = { mode: txMode, edits: () => state.textEdits, lines: () => TX.lines, cur: () => TX.cur, commit: c => txCommit(c), render: txRender };
+  window.__pdfText = { mode: txMode, edits: () => state.textEdits, lines: () => TX.lines, down: txDown, cur: () => TX.cur, commit: c => txCommit(c), render: txRender };
 }
 
 // ===== Картинки внутри загруженного PDF =====
@@ -1959,7 +1929,7 @@ const placeImages = editedPdf; // только изображения, без п
   const blobOf = async (c, type) => { const b = await new Promise(r => c.toBlob(r, type, .95)); if (!b) throw new Error('картинка слишком большая'); return new Uint8Array(await b.arrayBuffer()); };
 
   // Удалить рисование картинки из файла. Вложенные блоки (Form) копируются, чтобы не задеть другие листы.
-  async function removeFrom(pdf, page, im) {
+  function removeOne(pdf, page, im) {
     const ctx = pdf.context; let put = '', ref = null, nm = '';
     for (let k = im.path.length - 1; k >= 0; k--) {
       const s = im.path[k], [a, b] = k === im.path.length - 1 ? im.at : s.at, name = k === im.path.length - 1 ? im.name : s.name;
@@ -1973,7 +1943,9 @@ const placeImages = editedPdf; // только изображения, без п
       st.dict.set(P('Resources'), res); ref = ctx.register(st);
       const px = ctx.lookup(im.path[k - 1].lv.res?.get(P('XObject'))); let n = 0; do nm = 'FdIm' + n++; while (px?.get(P(nm))); put = '/' + nm + ' Do';
     }
-    // новый документ — чтобы вынутая картинка не осталась внутри файла
+  }
+  // новый документ — чтобы вынутая картинка не осталась внутри файла
+  async function rebuild(pdf) {
     const out = await PDFDocument.create(); for (const p of await out.copyPages(pdf, pdf.getPageIndices())) out.addPage(p);
     return new Uint8Array(await out.save());
   }
@@ -1984,8 +1956,8 @@ const placeImages = editedPdf; // только изображения, без п
     try {
       const pdf = await pdfOf(bytes), pg = await doc.getPage(num); if (gen !== IM.gen) return;
       const vp = pg.getViewport({ scale: 1 }), list = collect(pdf, pdf.getPage(num - 1));
-      for (const im of list) im.pl = placeOf(im, vp);
-      IM.list = list;
+      list.forEach((im, n) => { im.idx = n; im.pl = placeOf(im, vp); });
+      IM.vp = vp; IM.list = list;
     } catch (err) { console.warn('Картинки в PDF не разобраны:', err); }
   }
   function hitAt(e) {
@@ -1998,7 +1970,7 @@ const placeImages = editedPdf; // только изображения, без п
   }
   // Текст важнее картинки под ним; строка, распознанная на самой картинке, — нет.
   function pick(e) {
-    if (!state.doc || state.rotating || IM.busy || e.target.closest?.('.stamp,.tedit,.tcover')) return null;
+    if (!state.doc || state.rotating || IM.busy || IM.crop || e.target.closest?.('.stamp,.tedit,.tcover,#imSel')) return null;
     const ln = e.target.closest?.('.tline'), im = hitAt(e); if (!im || im.full) return null;
     if (ln && !window.__pdfText.lines()[+ln.dataset.line]?.ocr) return null;
     return im;
@@ -2012,112 +1984,353 @@ const placeImages = editedPdf; // только изображения, без п
   el('page').addEventListener('pointermove', e => { if (e.pointerType !== 'touch') hover(e.buttons ? null : pick(e)); });
   el('page').addEventListener('pointerleave', () => hover(null));
 
-  async function lift(im, e) {
+  // Вынуть картинки из PDF. e — нажатие, если палец/кнопка ещё нажаты (тогда продолжаем двигать); keep — что уже выделено.
+  async function lift(ims, e, keep = []) {
     window.__pdfHist.mark(); // состояние «до» — для отмены
     IM.busy = state.lifting = true; hover(null); getSelection()?.removeAllRanges();
-    const bytes = state.pdfBytes, page = pid(), num = state.pageNum, last = { x: e.clientX, y: e.clientY, down: true, id: e.pointerId };
-    const mv = ev => { if (ev.pointerId === last.id) { last.x = ev.clientX; last.y = ev.clientY; } }, up = ev => { if (ev.pointerId === last.id) last.down = false; };
-    addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
-    let url = null, added = null;
+    const bytes = state.pdfBytes, page = pid(), num = state.pageNum, last = e && { clientX: e.clientX, clientY: e.clientY, down: true, pointerId: e.pointerId }, added = [];
+    if (last) track(e, ev => { last.clientX = ev.clientX; last.clientY = ev.clientY; }, () => { last.down = false; });
     try {
-      const pdf = await pdfOf(bytes), pl = im.pl, px = await pixels(im, pdf, pl.flip);
+      const pdf = await pdfOf(bytes), px = []; ims = ims.slice().sort((a, b) => a.idx - b.idx); for (const im of ims) px.push(await pixels(im, pdf, im.pl.flip));
       IM.docs.delete(bytes); // документ сейчас изменится — в кеше его держать нельзя
-      const next = await removeFrom(pdf, pdf.getPage(num - 1), im);
-      if (state.pdfBytes !== bytes || pid() !== page || state.rotating) return;
-      url = URL.createObjectURL(new Blob([px.bytes], { type: px.type })); await loadImage(url);
-      const w = pl.w * MM, h = pl.h * MM, angle = +(pl.angle <= -179.95 ? 180 : pl.angle).toFixed(1);
-      const item = added = { id: crypto.randomUUID(), name: 'Картинка из PDF', bytes: px.bytes, type: px.type, url, ratio: w / h, coord: { x: pl.cx * MM - w / 2, y: pl.cy * MM - h / 2, w }, opacity: Math.max(5, Math.round(im.g.ca * 100)), position: 'custom', margin: +el('margin').value, angle, scope: defaultImageScope(page), fromPdf: true };
+      for (const im of ims.slice().reverse()) removeOne(pdf, pdf.getPage(num - 1), collect(pdf, pdf.getPage(num - 1))[im.idx]); // с конца — номера остальных не сдвигаются
+      const next = await rebuild(pdf); if (state.pdfBytes !== bytes || pid() !== page || state.rotating) return;
+      for (const [n, im] of ims.entries()) {
+        const pl = im.pl, url = URL.createObjectURL(new Blob([px[n].bytes], { type: px[n].type })); await loadImage(url); const w = pl.w * MM, h = pl.h * MM;
+        added.push({ id: crypto.randomUUID(), name: 'Картинка из PDF', bytes: px[n].bytes, type: px[n].type, url, ratio: w / h, coord: { x: pl.cx * MM - w / 2, y: pl.cy * MM - h / 2, w }, opacity: Math.max(5, Math.round(im.g.ca * 100)), position: 'custom', margin: +el('margin').value, angle: norm(pl.angle), scope: defaultImageScope(page), fromPdf: true });
+      }
       const top = el('page').getBoundingClientRect().top;
-      state.images.push(item); IM.sel = true; IM.list = []; selectImage(item.id);
+      state.images.push(...added); IM.list = IM.list.filter(im => !ims.includes(im)); select(keep.concat(added.map(i => i.id)));
       scrollBy({ top: el('page').getBoundingClientRect().top - top, behavior: 'instant' }); // на телефоне настройки раскрываются над листом — лист остаётся под пальцем
       if (window.__pdfText.lines().some(l => l.ocr)) window.__pdfOcr.res.delete(page);
-      // палец/кнопка ещё нажаты — продолжаем тем же движением
-      if (last.down) {
-        el('stamp').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: e.clientX, clientY: e.clientY, pointerId: last.id }));
-        el('stamp').dispatchEvent(new PointerEvent('pointermove', { clientX: last.x, clientY: last.y, pointerId: last.id }));
-      } else el('stamp').focus({ preventScroll: true });
+      if (last?.down) startMove(e, added[0].id)(last);
       const set = setDocument(next, state.pageLabels.slice(), num, state.pageIds.slice()); let end = false; set.finally(() => { end = true; });
       while (!end && state.pdfBytes !== next) await new Promise(r => setTimeout(r, 20));
       if (end) await set;
-      status(im.over ? 'Картинка теперь лежит поверх текста, который был на ней. Не подходит — «Отменить».' : 'Картинку можно двигать, поворачивать, копировать и удалять. Уголок меняет размер.');
+      const n = ids().length; status(ims.some(im => im.over) ? 'Картинка теперь лежит поверх текста, который был на ней. Не подходит — «Отменить».' : n > 1 ? 'Выбрано картинок: ' + n + '. Их можно двигать, поворачивать, выравнивать и удалять вместе.' : 'Картинку можно двигать, поворачивать, обрезать, копировать и удалять. Выбрать ещё — с Shift или рамкой.');
     } catch (err) {
-      console.error(err); if (added && state.pdfBytes === bytes) { state.images = state.images.filter(i => i !== added); selectImage(state.images[0]?.id); }
+      console.error(err); if (added.length && state.pdfBytes === bytes) { state.images = state.images.filter(i => !added.includes(i)); selectImage(state.images[0]?.id); }
       status('Не удалось взять картинку из PDF: ' + (err.message || err));
-    } finally {
-      removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true);
-      IM.busy = state.lifting = false; bar();
-    }
+    } finally { IM.busy = state.lifting = false; paint(); }
   }
-  let lastOver = null;
+
+  // ---- Выделение: одна или несколько картинок ----
+  // Рамка мышью по пустому месту, Shift/Ctrl + нажатие, Ctrl+A; всё, что ниже, работает и с группой.
+  const sel = imgApi.msel, item = id => state.images.find(i => i.id === id), shown = id => { const it = item(id); return !!it && imageHasPage(it, state.pageNum); };
+  const ids = () => { const m = [...sel].filter(shown); return m.length > 1 ? m : IM.sel && IM.sel === state.activeImage && shown(IM.sel) ? [IM.sel] : []; };
+  imgSelected = () => ids().length > 0;
+  function select(list) {
+    list = list.filter(shown); sel.clear(); if (!list.length) { IM.sel = null; imgApi.mark(); paint(); return; }
+    if (list.length > 1) list.forEach(id => sel.add(id));
+    const last = list[list.length - 1]; IM.sel = last; if (last !== state.activeImage) selectImage(last); imgApi.mark(); paint();
+    if (document.activeElement?.matches?.('input,select,button')) document.activeElement.blur();
+  }
+  const toggle = id => { const c = ids(); select(c.includes(id) ? c.filter(i => i !== id) : c.concat(id)); };
+  const deselect = () => { IM.multi = false; select([]); };
+  // Положение картинки: центр, ширина, высота (мм) и угол.
+  const geom = id => { const it = item(id), p = imgApi.placement(it), w = p.coord.w, h = w / it.ratio; return { cx: p.coord.x + w / 2, cy: p.coord.y + h / 2, w, h, a: p.angle || 0 }; };
+  const norm = a => { a = ((a + 180) % 360 + 360) % 360 - 180; return a === -180 ? 180 : +a.toFixed(1); };
+  function put(id, g) { const it = item(id); if (it) imgApi.set(it, { ...imgApi.placement(it), position: 'custom', angle: norm(g.a), coord: { x: g.cx - g.w / 2, y: g.cy - g.w / it.ratio / 2, w: g.w } }); }
+  const turn = (x, y, a) => { const c = Math.cos(a / DEG), s = Math.sin(a / DEG); return [x * c - y * s, x * s + y * c]; };
+  const rectOf = g => { const c = Math.abs(Math.cos(g.a / DEG)), s = Math.abs(Math.sin(g.a / DEG)), w = (g.w * c + g.h * s) / 2, h = (g.w * s + g.h * c) / 2; return [g.cx - w, g.cy - h, g.cx + w, g.cy + h]; };
+  const union = rs => [Math.min(...rs.map(r => r[0])), Math.min(...rs.map(r => r[1])), Math.max(...rs.map(r => r[2])), Math.max(...rs.map(r => r[3]))];
+  const live = () => { for (const id of ids()) { const n = imgApi.nodes.get(id), g = geom(id), k = state.pxPerMm; if (n) Object.assign(n.style, { left: (g.cx - g.w / 2) * k + 'px', top: (g.cy - g.h / 2) * k + 'px', width: g.w * k + 'px', height: g.h * k + 'px', transform: 'rotate(' + g.a + 'deg)' }); } scheduleScanPreview(); paint(); };
+  const change = fn => { const list = ids(); if (!list.length || state.rotating) return; fn(list); updateStamp(); };
+
+  // ---- Рамки, уголки, поворот ----
+  const O = document.createElement('div'); O.id = 'imSel'; el('page').append(O);
+  const div = (cls, parent) => { const n = document.createElement('div'); n.className = cls; (parent || O).append(n); return n; };
+  const boxAt = (n, g) => { const k = state.pxPerMm; Object.assign(n.style, { left: (g.cx - g.w / 2) * k + 'px', top: (g.cy - g.h / 2) * k + 'px', width: g.w * k + 'px', height: g.h * k + 'px', transform: 'rotate(' + (g.a || 0) + 'deg)' }); };
+  const whole = list => { if (list.length === 1) return geom(list[0]); const r = union(list.map(id => rectOf(geom(id)))); return { cx: (r[0] + r[2]) / 2, cy: (r[1] + r[3]) / 2, w: r[2] - r[0], h: r[3] - r[1], a: 0 }; };
+  function paint() {
+    const list = ids(); O.replaceChildren(); el('page').classList.toggle('im-multi', !!IM.multi);
+    if (IM.crop) { cropPaint(); bar(); return; }
+    if (list.length && state.doc) {
+      if (list.length > 1) for (const id of list) boxAt(div('im-fr'), geom(id));
+      const g = IM.act?.box || whole(list), f = div('im-main' + (list.length > 1 ? ' many' : '')); boxAt(f, g);
+      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const h = div('im-h', f); h.dataset.h = x + ',' + y; h.style.left = (x + 1) * 50 + '%'; h.style.top = (y + 1) * 50 + '%'; h.style.cursor = (Math.round((g.a + (x * y > 0 ? 45 : 135)) / 45) % 4 + 4) % 4 === 1 ? 'nwse-resize' : (Math.round((g.a + (x * y > 0 ? 45 : 135)) / 45) % 4 + 4) % 4 === 3 ? 'nesw-resize' : 'move'; }
+      const r = div('im-rot', f); r.title = 'Повернуть (с Shift — по 15°)';
+    }
+    for (const [ax, v] of IM.guides || []) { const n = div('im-guide ' + ax); n.style[ax === 'x' ? 'left' : 'top'] = v * state.pxPerMm + 'px'; }
+    if (IM.note) { const n = div('im-note'); n.textContent = IM.note.t; n.style.left = IM.note.x + 'px'; n.style.top = IM.note.y + 'px'; }
+    bar();
+  }
+  const local = e => { const r = el('page').getBoundingClientRect(); return [(e.clientX - r.left) / state.pxPerMm, (e.clientY - r.top) / state.pxPerMm]; };
+  // Общее «потянули — отпустили».
+  function track(e, move, done) {
+    const id = e.pointerId, mv = ev => { if (ev.pointerId === id) move(ev); }, up = ev => { if (ev.pointerId !== id) return; off(); done?.(ev); };
+    const off = () => { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
+    addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+  }
+  const finish = () => { IM.act = IM.guides = IM.note = null; updateStamp(); savePreferences(); };
+  const noteAt = (e, t) => { const r = el('page').getBoundingClientRect(); IM.note = { t, x: e.clientX - r.left + 16, y: e.clientY - r.top + 18 }; };
+
+  // К чему прилипать: края и середина листа, другие картинки, левый край текста.
+  function snaps(skip) {
+    const X = [state.pageW / 2], Y = [state.pageH / 2], add = r => { X.push(r[0], (r[0] + r[2]) / 2, r[2]); Y.push(r[1], (r[1] + r[3]) / 2, r[3]); };
+    for (const it of state.images) if (shown(it.id) && !skip.includes(it.id)) add(rectOf(geom(it.id)));
+    for (const im of IM.list) if (!im.full) add(rectOf({ cx: im.pl.cx * MM, cy: im.pl.cy * MM, w: im.pl.w * MM, h: im.pl.h * MM, a: im.pl.angle }));
+    if (IM.vp) for (const l of window.__pdfText.lines()) if (l.rect && !(IM.vp.rotation % 360)) X.push(IM.vp.convertToViewportPoint(l.x0, l.y)[0] * MM);
+    return { X, Y };
+  }
+  const nearest = (vals, to, lim) => { let best = null; for (const v of vals) for (const t of to) { const d = t - v; if (Math.abs(d) < lim && (!best || Math.abs(d) < Math.abs(best[0]))) best = [d, t]; } return best; };
+  function startMove(e, id) {
+    const list = ids(), g0 = new Map(list.map(i => [i, geom(i)])), R = union([...g0.values()].map(rectOf)), S = snaps(list), x0 = e.clientX, y0 = e.clientY; let moved = false;
+    const step = ev => {
+      let dx = (ev.clientX - x0) / state.pxPerMm, dy = (ev.clientY - y0) / state.pxPerMm;
+      if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 3) return; moved = true; hover(null);
+      if (ev.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+      IM.guides = [];
+      if (!ev.altKey) {
+        const lim = 6 / state.pxPerMm, sx = nearest([R[0] + dx, (R[0] + R[2]) / 2 + dx, R[2] + dx], S.X, lim), sy = nearest([R[1] + dy, (R[1] + R[3]) / 2 + dy, R[3] + dy], S.Y, lim);
+        if (sx && !(ev.shiftKey && !dx)) { dx += sx[0]; IM.guides.push(['x', sx[1]]); } if (sy && !(ev.shiftKey && !dy)) { dy += sy[0]; IM.guides.push(['y', sy[1]]); }
+      }
+      // за край листа не уходим
+      dx = Math.max(Math.min(0, -R[0]), Math.min(Math.max(0, state.pageW - R[2]), dx)); dy = Math.max(Math.min(0, -R[1]), Math.min(Math.max(0, state.pageH - R[3]), dy));
+      IM.act = {}; for (const [i, g] of g0) put(i, { ...g, cx: g.cx + dx, cy: g.cy + dy }); live();
+    };
+    track(e, step, () => { if (moved) finish(); else { if (list.length > 1) select([id]); paint(); } });
+    return step;
+  }
+  function startSize(e, sx, sy) {
+    const list = ids(), G = whole(list), g0 = new Map(list.map(i => [i, geom(i)])), [px, py] = local(e);
+    const [ox, oy] = turn(sx * G.w / 2, sy * G.h / 2, G.a), A = [G.cx - ox, G.cy - oy], off = [G.cx + ox - px, G.cy + oy - py];
+    const minS = Math.max(...[...g0.values()].map(g => 3 / Math.max(g.w, g.h))), maxS = 2 * Math.max(state.pageW, state.pageH) / Math.max(G.w, G.h);
+    track(e, ev => {
+      const [x, y] = local(ev), [vx, vy] = turn(x + off[0] - A[0], y + off[1] - A[1], -G.a), s = Math.max(Math.min(1, minS), Math.min(Math.max(1, maxS), (vx * sx * G.w + vy * sy * G.h) / (G.w ** 2 + G.h ** 2)));
+      IM.act = {}; for (const [i, g] of g0) put(i, { ...g, w: g.w * s, h: g.h * s, cx: A[0] + (g.cx - A[0]) * s, cy: A[1] + (g.cy - A[1]) * s });
+      noteAt(ev, Math.round(G.w * s) + ' × ' + Math.round(G.h * s) + ' мм'); live();
+    }, finish);
+  }
+  function startTurn(e) {
+    const list = ids(), G = whole(list), g0 = new Map(list.map(i => [i, geom(i)])), at = ev => { const [x, y] = local(ev); return Math.atan2(x - G.cx, G.cy - y) * DEG; }, d0 = list.length > 1 ? 0 : G.a, a0 = at(e) - d0;
+    track(e, ev => {
+      let a = at(ev) - a0; const q = Math.round(a / 45) * 45; a = ev.shiftKey ? Math.round(a / 15) * 15 : Math.abs(a - q) < 3 ? q : Math.round(a);
+      const d = a - d0; IM.act = { box: { ...G, a: list.length > 1 ? d : a } };
+      for (const [i, g] of g0) { const [x, y] = turn(g.cx - G.cx, g.cy - G.cy, d); put(i, { ...g, a: g.a + d, cx: G.cx + x, cy: G.cy + y }); }
+      noteAt(ev, norm(a) + '°'); live();
+    }, finish);
+  }
+  O.addEventListener('pointerdown', e => {
+    if (e.button) return; const h = e.target.closest('.im-h'), r = e.target.closest('.im-rot'); if (!h && !r || IM.busy) return;
+    e.preventDefault(); e.stopPropagation(); if (r) startTurn(e); else startSize(e, ...h.dataset.h.split(',').map(Number));
+  });
+  // Рамка выделения по пустому месту.
+  function startFrame(e, wasEditing) {
+    const [x0, y0] = local(e), had = ids(), add = e.shiftKey || e.ctrlKey || e.metaKey, cx = e.clientX, cy = e.clientY; let R = null, n = null;
+    track(e, ev => {
+      if (!n && Math.hypot(ev.clientX - cx, ev.clientY - cy) < 5) return; if (!n) { n = document.createElement('div'); n.className = 'im-lasso'; el('page').append(n); hover(null); }
+      const [x, y] = local(ev), k = state.pxPerMm; R = [Math.min(x0, x), Math.min(y0, y), Math.max(x0, x), Math.max(y0, y)];
+      Object.assign(n.style, { left: R[0] * k + 'px', top: R[1] * k + 'px', width: (R[2] - R[0]) * k + 'px', height: (R[3] - R[1]) * k + 'px' });
+    }, ev => {
+      n?.remove(); if (!R) { if (ev.type === 'pointerup') blank(e, had.length > 0 || wasEditing || IM.multi); return; }
+      const hit = r => r[0] < R[2] && r[2] > R[0] && r[1] < R[3] && r[3] > R[1];
+      const mine = state.images.filter(i => shown(i.id) && hit(rectOf(geom(i.id)))).map(i => i.id), pdf = IM.list.filter(im => !im.full && !im.over && hit(rectOf({ cx: im.pl.cx * MM, cy: im.pl.cy * MM, w: im.pl.w * MM, h: im.pl.h * MM, a: im.pl.angle })));
+      grab(pdf, [...new Set((add ? had : []).concat(mine))]);
+    });
+  }
+  function grab(pdf, mine) {
+    if (pdf.length) return lift(pdf, null, mine); select(mine);
+    if (mine.length > 1) status('Выбрано картинок: ' + mine.length + '. Их можно двигать, поворачивать, выравнивать и удалять вместе.');
+  }
+  // Нажали на пустое место: снять выделение, а если выделять было нечего — новый текст.
+  function blank(e, only) { if (IM.multi) { IM.multi = false; paint(); return; } deselect(); if (!only && el('page').classList.contains('text-mode')) textAt(e); }
+  const textAt = (e, target) => window.__pdfText.down({ button: 0, target: target || el('txtLayer'), clientX: e.clientX, clientY: e.clientY, preventDefault() {}, stopPropagation() {} });
+
+  let lastOver = null, editing = false;
+  addEventListener('pointerdown', () => { editing = !!window.__pdfText.cur(); }, true);
+  function press(e, touch) {
+    const add = e.shiftKey || e.ctrlKey || e.metaKey || IM.multi, im = pick(e);
+    if (im) {
+      // поверх картинки написан текст — берём её только вторым нажатием, чтобы случайно его не закрыть
+      if (im.over && !(lastOver?.im === im && Date.now() - lastOver.t < 700)) { lastOver = { im, t: Date.now() }; status('На этой картинке лежит текст. Чтобы взять картинку, нажмите на неё дважды — она станет поверх текста.'); return true; }
+      lift([im], touch || add ? null : e, add ? ids() : []); return true;
+    }
+    if (!el('page').classList.contains('text-mode') && hitAt(e)?.full) status('Этот лист — одна большая картинка (скан), отдельных картинок в нём нет.');
+    return false;
+  }
   el('page').addEventListener('pointerdown', e => {
-    if (e.button || !e.isTrusted) return;
-    if (IM.busy && !e.target.closest('.stamp')) { e.preventDefault(); e.stopPropagation(); return; }
-    const im = pick(e);
-    if (!im) { if (!e.target.closest('.stamp') && !el('page').classList.contains('text-mode') && hitAt(e)?.full) status('Этот лист — одна большая картинка (скан), отдельных картинок в нём нет.'); return; }
-    e.preventDefault(); e.stopPropagation();
-    // поверх картинки написан текст — берём её только вторым нажатием, чтобы случайно его не закрыть
-    if (im.over && !(lastOver?.im === im && Date.now() - lastOver.t < 700)) { lastOver = { im, t: Date.now() }; status('На этой картинке лежит текст. Чтобы взять картинку, нажмите на неё дважды — она станет поверх текста.'); return; }
-    lift(im, e);
+    if (e.button || !state.doc || IM.crop || e.target.closest('#imSel')) return;
+    const stop = () => { e.preventDefault(); e.stopPropagation(); }, node = e.target.closest('.stamp');
+    if (IM.busy) { stop(); return; }
+    if (node) {
+      stop(); const id = node.dataset.id; if (e.shiftKey || e.ctrlKey || e.metaKey || IM.multi) { toggle(id); return; }
+      if (!ids().includes(id)) select([id]); startMove(e, id); return;
+    }
+    if (e.target.closest('.tedit.on')) return;
+    const text = e.target.closest('.tline,.tcover[data-ed],.tedit');
+    if (e.pointerType === 'touch') { // пальцем: провели — лист прокручивается, коснулись — выбрали
+      e.stopPropagation(); const x = e.clientX, y = e.clientY, was = editing, t = e.target;
+      track(e, () => {}, ev => { if (ev.type !== 'pointerup' || Math.hypot(ev.clientX - x, ev.clientY - y) > 10 || press(e, true)) return; if (text) { deselect(); textAt(e, t); } else blank(e, ids().length > 0 || was || IM.multi); });
+      return;
+    }
+    if (press(e)) { stop(); return; }
+    if (text) { deselect(); return; }
+    stop(); startFrame(e, editing);
   }, true);
 
-  // Панель над выбранным изображением и ручка поворота.
-  const stamp = el('stamp'), rot = document.createElement('i'); rot.className = 'im-rot'; rot.title = 'Повернуть'; stamp.append(rot);
-  const B = document.createElement('div'); B.id = 'imBar'; B.className = 'tbar im-bar'; B.hidden = true;
-  B.innerHTML = '<button data-im="l" title="Повернуть влево на 90°" aria-label="Повернуть влево на 90°"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>'
-    + '<button data-im="r" title="Повернуть вправо на 90°" aria-label="Повернуть вправо на 90°"><svg viewBox="0 0 24 24"><path d="M21 10a9 9 0 1 0-2 8M21 4v6h-6"/></svg></button>'
-    + '<button data-im="copy" title="Ctrl+C">Копировать</button><button data-im="paste" title="Ctrl+V">Вставить</button><button data-im="dup" title="Копия рядом">Дублировать</button>'
-    + '<button data-im="del" title="Удалить (Delete)" aria-label="Удалить"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15"/></svg></button>';
+  // ---- Действия ----
+  function removeSel() {
+    const list = ids(); if (!list.length) return; for (const id of list) { const i = state.images.findIndex(x => x.id === id); URL.revokeObjectURL(state.images[i].url); state.images.splice(i, 1); }
+    sel.clear(); IM.sel = null; state.activeImage = null; const next = state.images.filter(i => shown(i.id)).pop() || state.images[state.images.length - 1]; selectImage(next?.id); IM.sel = null; updateStamp();
+    status((list.length > 1 ? 'Удалено картинок: ' + list.length : 'Картинка удалена') + '. Вернуть — «Отменить» или Ctrl+Z.');
+  }
+  // Копия кнопкой попадает и в буфер компьютера — тогда работает и Ctrl+V.
+  const sysCopy = () => { getSelection()?.removeAllRanges(); const was = imageClipboardToken; try { document.execCommand('copy'); } catch {} if (imageClipboardToken === was) copySelectedImage(); paint(); };
+  const twin = () => { const keep = imageClipboard, tok = imageClipboardToken; if (copySelectedImage()) { pasteSelectedImage(); if (keep) { imageClipboard = keep; imageClipboardToken = tok; } status(ids().length > 1 ? 'Копии рядом: ' + ids().length + '.' : 'Копия рядом.'); } };
+  const spin = d => change(l => l.forEach(id => { const g = geom(id); put(id, { ...g, a: g.a + d }); }));
+  const layer = up => change(l => { const mine = state.images.filter(i => l.includes(i.id)), rest = state.images.filter(i => !l.includes(i.id)); state.images = up ? rest.concat(mine) : mine.concat(rest); });
+  const byRect = fn => change(l => { const a = l.map(id => ({ id, g: geom(id), r: rectOf(geom(id)) })); fn(a, union(a.map(x => x.r))); });
+  const shift = (x, dx, dy) => put(x.id, { ...x.g, cx: x.g.cx + dx, cy: x.g.cy + dy });
+  const align = (ax, side) => byRect((a, R) => { for (const x of a) { const p = ax, d = side < 0 ? R[p] - x.r[p] : side > 0 ? R[p + 2] - x.r[p + 2] : (R[p] + R[p + 2] - x.r[p] - x.r[p + 2]) / 2; shift(x, ax ? 0 : d, ax ? d : 0); } });
+  const spread = ax => byRect((a, R) => { a.sort((p, q) => p.r[ax] + p.r[ax + 2] - q.r[ax] - q.r[ax + 2]); const gap = (R[ax + 2] - R[ax] - a.reduce((s, x) => s + x.r[ax + 2] - x.r[ax], 0)) / (a.length - 1); let at = R[ax]; for (const x of a) { const d = at - x.r[ax]; shift(x, ax ? 0 : d, ax ? d : 0); at += x.r[ax + 2] - x.r[ax] + gap; } });
+  const same = key => change(l => { const m = geom(l[l.length - 1])[key]; for (const id of l) { const g = geom(id); put(id, { ...g, w: g.w * m / g[key] }); } });
+  const middle = ax => byRect((a, R) => { const d = (ax ? state.pageH : state.pageW) / 2 - (R[ax] + R[ax + 2]) / 2; a.forEach(x => shift(x, ax ? 0 : d, ax ? d : 0)); });
+  const all = () => grab(IM.list.filter(im => !im.full && !im.over), state.images.filter(i => shown(i.id)).map(i => i.id));
+  // Новое содержимое на месте прежнего (обрезка, отражение, замена): новая запись — чтобы работала отмена.
+  function swap(old, px, g) {
+    const n = { ...old, ...px, id: crypto.randomUUID(), url: URL.createObjectURL(new Blob([px.bytes], { type: px.type })), coord: { ...old.coord }, scope: JSON.parse(JSON.stringify(old.scope)), defaultPlacement: null, pagePlacements: {} };
+    for (const [k, p] of Object.entries(old.pagePlacements || {})) n.pagePlacements[k] = { ...p, coord: { ...p.coord } }; if (old.defaultPlacement) n.defaultPlacement = { ...old.defaultPlacement, coord: { ...old.defaultPlacement.coord } };
+    state.images.splice(state.images.indexOf(old), 1, n); put(n.id, g); select([n.id]); updateStamp();
+  }
+  async function redraw(it, box, flip) {
+    const img = await loadImage(it.url), W = img.naturalWidth, H = img.naturalHeight, x = Math.round(box[0] * W), y = Math.round(box[1] * H), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(box[2] * W) - x); c.height = Math.max(1, Math.round(box[3] * H) - y); const g = c.getContext('2d'); if (flip) g.setTransform(-1, 0, 0, 1, c.width, 0); g.drawImage(img, -x, -y);
+    return { bytes: await blobOf(c, it.type), type: it.type };
+  }
+  async function mirror() { const id = ids()[0], it = item(id); if (!it) return; try { const px = await redraw(it, [0, 0, 1, 1], true); if (item(id)) swap(it, px, geom(id)); } catch (err) { status('Не удалось отразить: ' + err.message); } }
+  const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/png,image/jpeg,image/webp'; file.hidden = true; file.id = 'imReplace'; (el('fdpdf-root') || document.body).append(file);
+  file.onchange = async () => {
+    const f = file.files[0], id = IM.rep; file.value = ''; const it = item(id); if (!f || !it) return; let url = null;
+    try {
+      url = URL.createObjectURL(f); const img = await loadImage(url), c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0);
+      const type = f.type === 'image/jpeg' ? f.type : 'image/png', g = geom(id), ratio = c.width / c.height, w = Math.min(g.w, g.h * ratio);
+      swap(it, { bytes: await blobOf(c, type), type, ratio, name: f.name }, { ...g, w, h: w / ratio }); status('Картинка заменена, место прежнее.');
+    } catch { status('Не удалось открыть этот файл как картинку.'); } finally { if (url) URL.revokeObjectURL(url); }
+  };
+  const replace = () => { IM.rep = ids()[0]; file.click(); };
+
+  // ---- Обрезка ----
+  function cropStart() { const l = ids(); if (l.length !== 1) return; IM.crop = { id: l[0], g: geom(l[0]), b: [0, 0, 1, 1] }; status('Потяните края рамки. Enter — обрезать, Esc — отмена.'); paint(); }
+  function cropPaint() {
+    const c = IM.crop, f = div('im-crop'); boxAt(f, c.g); const pc = v => v * 100 + '%', [l, t, r, b] = c.b;
+    for (const [x, y, w, h] of [[0, 0, 1, t], [0, b, 1, 1 - b], [0, t, l, b - t], [r, t, 1 - r, b - t]]) Object.assign(div('im-shade', f).style, { left: pc(x), top: pc(y), width: pc(w), height: pc(h) });
+    const q = div('im-cut', f); Object.assign(q.style, { left: pc(l), top: pc(t), width: pc(r - l), height: pc(b - t) });
+    for (const [x, y] of [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]]) { const h = div('im-ch' + (x ? y ? '' : ' v' : ' g'), q); h.dataset.c = x + ',' + y; h.style.left = (x + 1) * 50 + '%'; h.style.top = (y + 1) * 50 + '%'; }
+  }
+  O.addEventListener('pointerdown', e => {
+    const c = IM.crop; if (!c || e.button) return; const h = e.target.closest('.im-ch'), q = e.target.closest('.im-cut'); if (!h && !q) return; e.preventDefault(); e.stopPropagation();
+    const [hx, hy] = h ? h.dataset.c.split(',').map(Number) : [0, 0], b0 = c.b.slice(), [px, py] = local(e), mx = Math.min(.5, 3 / c.g.w), my = Math.min(.5, 3 / c.g.h);
+    track(e, ev => {
+      const [x, y] = local(ev), [vx, vy] = turn(x - px, y - py, -c.g.a); let dx = vx / c.g.w, dy = vy / c.g.h; const b = b0.slice();
+      if (!h) { dx = Math.max(-b[0], Math.min(1 - b[2], dx)); dy = Math.max(-b[1], Math.min(1 - b[3], dy)); b[0] += dx; b[2] += dx; b[1] += dy; b[3] += dy; }
+      if (hx < 0) b[0] = Math.max(0, Math.min(b[2] - mx, b[0] + dx)); if (hx > 0) b[2] = Math.min(1, Math.max(b[0] + mx, b[2] + dx)); if (hy < 0) b[1] = Math.max(0, Math.min(b[3] - my, b[1] + dy)); if (hy > 0) b[3] = Math.min(1, Math.max(b[1] + my, b[3] + dy));
+      c.b = b; paint();
+    });
+  });
+  async function cropEnd(ok) {
+    const c = IM.crop; if (!c) return; IM.crop = null; const it = item(c.id), b = c.b; if (!ok || !it || b[2] - b[0] > .999 && b[3] - b[1] > .999) { paint(); if (!ok) status('Обрезка отменена.'); return; }
+    try {
+      const px = await redraw(it, b), w = c.g.w * (b[2] - b[0]), h = c.g.h * (b[3] - b[1]), [x, y] = turn(((b[0] + b[2]) / 2 - .5) * c.g.w, ((b[1] + b[3]) / 2 - .5) * c.g.h, c.g.a);
+      if (item(c.id)) swap(it, { ...px, ratio: w / h }, { cx: c.g.cx + x, cy: c.g.cy + y, w, h, a: c.g.a }); status('Обрезано. Вернуть — «Отменить».');
+    } catch (err) { status('Не удалось обрезать: ' + err.message); paint(); }
+  }
+  addEventListener('pointerdown', e => { if (IM.crop && !e.target.closest?.('.im-crop,#imBar')) { e.preventDefault(); e.stopPropagation(); cropEnd(true); } }, true);
+
+  // ---- Панель и меню ----
+  const ic = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>', B = document.createElement('div'); B.id = 'imBar'; B.className = 'tbar im-bar'; B.hidden = true;
+  const btn = (k, t, h) => '<button type="button" data-im="' + k + '" title="' + t + '"' + (h[0] === '<' ? ' aria-label="' + t + '"' : '') + '>' + h + '</button>';
+  const ROT = btn('l', 'Повернуть влево на 90°', ic('M3 10a9 9 0 1 1 2 8M3 4v6h6')) + btn('r', 'Повернуть вправо на 90°', ic('M21 10a9 9 0 1 0-2 8M21 4v6h-6'));
+  const END = btn('dup', 'Копия рядом (Ctrl+D)', 'Дублировать'), MORE = btn('more', 'Все действия', 'Ещё ▾') + btn('del', 'Удалить (Delete)', ic('M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15'));
   (el('fdpdf-root') || document.body).append(B);
+  const N = document.createElement('div'); N.id = 'imMenu'; N.className = 'im-menu'; N.hidden = true; N.setAttribute('role', 'menu'); (el('fdpdf-root') || document.body).append(N);
+  let acts = [];
+  function menu(rows, x, y) {
+    acts = rows; N.innerHTML = rows.map((r, i) => r === '-' ? '<hr>' : '<button type="button" role="menuitem" data-i="' + i + '"' + (r[3] ? ' disabled' : '') + '><span>' + r[0] + '</span><kbd>' + (r[1] || '') + '</kbd></button>').join('');
+    N.hidden = false; N.style.left = Math.max(8, Math.min(innerWidth - N.offsetWidth - 8, x)) + 'px'; N.style.top = Math.max(8, Math.min(innerHeight - N.offsetHeight - 8, y)) + 'px';
+  }
+  const shut = () => { N.hidden = true; };
+  N.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; shut(); acts[+b.dataset.i][2](); });
+  addEventListener('pointerdown', e => { if (!N.hidden && !e.target.closest?.('#imMenu')) shut(); }, true);
+  const ALIGN = () => [['По левому краю', '', () => align(0, -1)], ['По центру (друг под другом)', '', () => align(0, 0)], ['По правому краю', '', () => align(0, 1)], '-', ['По верху', '', () => align(1, -1)], ['По середине (в один ряд)', '', () => align(1, 0)], ['По низу', '', () => align(1, 1)], '-',
+    ['Равные промежутки в ряду', '', () => spread(0), ids().length < 3], ['Равные промежутки в столбце', '', () => spread(1), ids().length < 3], '-', ['Одинаковая ширина', '', () => same('w')], ['Одинаковая высота', '', () => same('h')]];
+  const MENU = () => {
+    const n = ids().length, one = n === 1, paste = ['Вставить', 'Ctrl+V', pasteSelectedImage, !imageClipboard], every = ['Выбрать все картинки листа', 'Ctrl+A', all];
+    if (!n) return [paste, every];
+    return [['Копировать', 'Ctrl+C', sysCopy], ['Вырезать', 'Ctrl+X', () => { sysCopy(); removeSel(); }], paste, ['Дублировать', 'Ctrl+D', twin], '-',
+      ...(one ? [['Обрезать', '', cropStart], ['Заменить другой картинкой…', '', replace], ['Отразить слева направо', '', mirror], '-'] : []),
+      ['Поверх других картинок', '', () => layer(true)], ['Под другие картинки', '', () => layer(false)], ['По центру листа', '', () => middle(0)], '-',
+      ['Выбрать ещё (нажимайте на картинки)', 'Shift', () => { IM.multi = true; status('Нажимайте на картинки, чтобы добавить их. Нажмите на пустое место, чтобы закончить.'); paint(); }], every, '-', ['Удалить', 'Delete', removeSel]];
+  };
   function bar() {
-    const on = IM.sel && !!state.doc && !state.rotating && stamp.style.display === 'block' && !!activeImage();
-    stamp.classList.toggle('im-sel', on); if (!on || drag || IM.turn) { B.hidden = true; return; }
-    B.hidden = false; B.querySelector('[data-im=paste]').disabled = !imageClipboard;
-    const r = stamp.getBoundingClientRect(), v = el('viewer').getBoundingClientRect(); if (r.bottom < Math.max(0, v.top) || r.top > Math.min(innerHeight, v.bottom)) { B.hidden = true; return; }
+    const l = ids(), on = l.length && state.doc && !state.rotating && !IM.act; if (!on && !IM.crop) { B.hidden = true; return; }
+    const mode = IM.crop ? 'crop' : l.length > 1 ? 'many' + l.length : 'one';
+    if (B.dataset.mode !== mode) { B.dataset.mode = mode; B.innerHTML = IM.crop ? btn('cno', 'Esc', 'Отмена') + '<button type="button" class="tb-ok" data-im="cok" title="Enter">Обрезать</button>' : l.length > 1 ? '<b class="im-n">' + l.length + '</b>' + ROT + btn('align', 'Выровнять выбранные', 'Выровнять ▾') + END + MORE : ROT + END + btn('crop', 'Убрать лишнее по краям', 'Обрезать') + MORE; }
+    B.hidden = false; const f = O.querySelector('.im-main,.im-crop'); if (!f) { B.hidden = true; return; }
+    const r = f.getBoundingClientRect(), v = el('viewer').getBoundingClientRect(); if (r.bottom < Math.max(0, v.top) || r.top > Math.min(innerHeight, v.bottom)) { B.hidden = true; return; }
     if (matchMedia('(max-width:760px)').matches) { B.style.left = ''; B.style.top = innerHeight - B.offsetHeight - 8 + 'px'; return; }
-    let top = r.top - B.offsetHeight - 36; if (top < 8) top = r.bottom + 14; if (top + B.offsetHeight > innerHeight - 8) top = innerHeight - B.offsetHeight - 8;
+    let top = r.top - B.offsetHeight - 38; if (top < 8) top = r.bottom + 16; if (top + B.offsetHeight > innerHeight - 8) top = innerHeight - B.offsetHeight - 8;
     B.style.top = top + 'px'; B.style.left = Math.max(8, Math.min(innerWidth - B.offsetWidth - 8, r.left + r.width / 2 - B.offsetWidth / 2)) + 'px';
   }
   B.addEventListener('click', e => {
-    const t = e.target.closest('[data-im]')?.dataset.im; if (!t || state.rotating) return;
-    if (t === 'l') el('imageRotateLeft').click(); else if (t === 'r') el('imageRotateRight').click();
-    else if (t === 'copy') sysCopy(); else if (t === 'paste') pasteSelectedImage();
-    else if (t === 'dup') { if (copySelectedImage()) pasteSelectedImage(); }
-    else { IM.sel = false; el('removeImage').click(); }
-    bar();
+    const b = e.target.closest('[data-im]'), t = b?.dataset.im; if (!t || state.rotating) return; const r = b.getBoundingClientRect(); b.blur();
+    ({ l: () => spin(-90), r: () => spin(90), dup: twin, crop: cropStart, del: removeSel, cok: () => cropEnd(true), cno: () => cropEnd(false), more: () => menu(MENU(), r.left, r.bottom + 6), align: () => menu(ALIGN(), r.left, r.bottom + 6) })[t]();
   });
-  document.addEventListener('pointerdown', e => {
-    if (!e.isTrusted && !e.target.closest?.('.stamp')) return;
-    if (e.target.closest?.('#imBar,#imageSettings')) return;
-    IM.sel = !!e.target.closest?.('.stamp'); setTimeout(bar);
+  el('page').addEventListener('contextmenu', async e => {
+    if (!state.doc || e.target.closest('.tedit.on')) return; e.preventDefault(); if (IM.busy || IM.crop) return; const x = e.clientX, y = e.clientY, id = e.target.closest('.stamp')?.dataset.id;
+    if (id) { if (!ids().includes(id)) select([id]); } else { const im = pick(e); if (im && !im.over) await lift([im], null, []); else if (!e.target.closest('#imSel')) deselect(); }
+    menu(MENU(), x, y);
+  });
+  addEventListener('scroll', e => { if (e.target !== N) { shut(); bar(); } }, true); addEventListener('resize', () => { shut(); paint(); });
+
+  // ---- Клавиши ----
+  addEventListener('keydown', e => {
+    if (state.rotating || !state.doc) return; const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
+    if (e.key === 'Escape') { if (!N.hidden) { stop(); shut(); return; } if (IM.crop) { stop(); cropEnd(false); return; } }
+    if (IM.crop && e.key === 'Enter') { stop(); cropEnd(true); return; }
+    if (textInputTarget(e.target) && e.target.type !== 'range') return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      if (e.code === 'KeyA' && (IM.list.length || state.images.length)) { stop(); if (!IM.busy) all(); }
+      else if (e.code === 'KeyD' && ids().length) { stop(); twin(); }
+      return;
+    }
+    if (e.altKey || !ids().length || IM.crop) return;
+    if (e.key === 'Escape') { stop(); deselect(); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { stop(); removeSel(); return; }
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || e.target.type === 'range') return;
+    stop(); const s = e.shiftKey ? 5 : .5; change(l => l.forEach(id => { const g = geom(id); put(id, { ...g, cx: g.cx + d[0] * s, cy: g.cy + d[1] * s }); }));
   }, true);
-  for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => setTimeout(bar));
-  addEventListener('scroll', bar, true); addEventListener('resize', bar);
-  rot.addEventListener('pointerdown', e => {
-    e.preventDefault(); e.stopPropagation(); IM.sel = IM.turn = true; bar(); const r = stamp.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const mv = ev => { let a = Math.atan2(ev.clientX - cx, cy - ev.clientY) * DEG; const q = Math.round(a / 90) * 90; a = Math.abs(a - q) < 3 ? q : Math.round(a); el('position').value = 'custom'; setImageAngle(a); };
-    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); IM.turn = false; bar(); };
-    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  });
-  document.addEventListener('keydown', e => {
-    if (!IM.sel || !activeImage() || textInputTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey || state.rotating) return;
-    if (e.key === 'Escape') { IM.sel = false; bar(); return; }
-    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
-    e.preventDefault(); const s = e.shiftKey ? 5 : .5; state.coord.x += d[0] * s; state.coord.y += d[1] * s; el('position').value = 'custom'; updateStamp();
-  });
+  document.addEventListener('cut', e => { if (textInputTarget(e.target) || getSelection()?.toString() || !ids().length || !e.clipboardData) return; if (copySelectedImage()) { e.preventDefault(); e.clipboardData.setData('application/x-frudom-image', imageClipboardToken); e.clipboardData.setData('text/plain', imageClipboardToken); removeSel(); } });
+
+  // ---- Масштаб листа ----
+  let zt = null;
+  function zoom(z, at) {
+    z = Math.max(.5, Math.min(4, z)); if (!state.doc || Math.abs(z - (state.zoom || 1)) < .001) return; const v = el('viewer'), r = el('page').getBoundingClientRect(), vr = v.getBoundingClientRect(), p = at || [vr.left + vr.width / 2, Math.max(0, vr.top) + (Math.min(innerHeight, vr.bottom) - Math.max(0, vr.top)) / 2];
+    IM.keep ||= { fx: (p[0] - r.left) / r.width, fy: (p[1] - r.top) / r.height, p }; state.zoom = z; el('zoomVal').textContent = Math.round(z * 100) + '%'; clearTimeout(zt); zt = setTimeout(() => showPage(), 70);
+  }
+  el('zoomIn').onclick = () => zoom((state.zoom || 1) * 1.25); el('zoomOut').onclick = () => zoom((state.zoom || 1) / 1.25);
+  el('zoomVal').onclick = el('fit').onclick = () => { if ((state.zoom || 1) === 1) showPage(); else zoom(1); };
+  el('viewer').addEventListener('wheel', e => { if (!(e.ctrlKey || e.metaKey) || !state.doc) return; e.preventDefault(); zoom((state.zoom || 1) * Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * .002), [e.clientX, e.clientY]); }, { passive: false });
+  el('imHelp').onclick = () => { const d = el('imHelpBox'); d.showModal(); }; el('imHelpBox').addEventListener('click', e => { if (e.target === el('imHelpBox') || e.target.closest('button')) el('imHelpBox').close(); });
 
   // Встраивание в остальной редактор.
   const prevUpdate = updateStamp;
   updateStamp = function () {
     prevUpdate(); const w = state.coord.w, s = el('width');
     if (activeImage()) { s.max = Math.max(150, Math.ceil(w)); s.min = Math.min(10, Math.floor(w)); s.value = w; el('widthVal').textContent = Math.round(w); }
-    bar();
+    paint();
   };
-  // Копия кнопкой попадает и в буфер компьютера — тогда работает и Ctrl+V.
-  const sysCopy = () => { getSelection()?.removeAllRanges(); const was = imageClipboardToken; try { document.execCommand('copy'); } catch {} if (imageClipboardToken === was) copySelectedImage(); };
-  el('copyImage').onclick = sysCopy;
+  el('copyImage').onclick = () => { if (!ids().length && activeImage()) select([state.activeImage]); sysCopy(); };
   const prevPaste = pasteSelectedImage;
-  pasteSelectedImage = function () { const r = prevPaste(); if (r) { IM.sel = true; bar(); } return r; };
-  el('pasteImage').onclick = pasteSelectedImage;
+  pasteSelectedImage = function () { if (!imageClipboard?.multi) sel.clear(); const r = prevPaste(); if (r) { IM.sel = state.activeImage; paint(); } return r; };
+  el('pasteImage').onclick = () => pasteSelectedImage();
+  el('removeImage').onclick = () => { if (!ids().length && activeImage()) { const id = state.activeImage; if (shown(id)) select([id]); else { const i = state.images.findIndex(x => x.id === id), [r] = state.images.splice(i, 1); URL.revokeObjectURL(r.url); state.activeImage = null; selectImage(state.images[0]?.id); return; } } removeSel(); };
+  const prevPick = el('imageSelect').onchange; el('imageSelect').onchange = async e => { sel.clear(); IM.sel = e.target.value; await prevPick(e); IM.sel = state.activeImage; paint(); };
+  const prevAdd = addImageFiles;
+  addImageFiles = async function (files) { // добавили несколько — кладём лесенкой и выделяем все
+    const old = new Set(state.images.map(i => i.id)); await prevAdd(files); const fresh = state.images.filter(i => !old.has(i.id)).map(i => i.id); if (!fresh.length) return;
+    if (fresh.length > 1) fresh.forEach((id, n) => { const g = geom(id); put(id, { ...g, cx: g.cx + n * 6, cy: g.cy + n * 6 }); }); select(fresh); updateStamp();
+  };
   const prevSync = syncUI;
   syncUI = function () { prevSync(); el('downloadPlain').hidden = !state.images.some(i => !i.fromPdf); };
   const prevEdited = editedPdf;
@@ -2130,8 +2343,13 @@ const placeImages = editedPdf; // только изображения, без п
     finally { state.images = all; state.pdfBytes = bytes; }
   };
   const prevShow = showPage;
-  showPage = async function () { IM.list = []; hover(null); await prevShow(); bar(); scan(); };
-  el('fit').onclick = () => showPage();
+  let shownId = null;
+  showPage = async function () {
+    IM.list = []; hover(null); if (IM.crop) cropEnd(false); if (shownId !== pid()) { shownId = pid(); if (!IM.busy) deselect(); }
+    await prevShow(); const q = IM.keep; IM.keep = null;
+    if (q) { const v = el('viewer'), r = el('page').getBoundingClientRect(); v.scrollLeft += r.left + q.fx * r.width - q.p[0]; const r2 = el('page').getBoundingClientRect(); scrollBy({ top: r2.top + q.fy * r2.height - q.p[1], behavior: 'instant' }); }
+    paint(); scan();
+  };
   const prevSet = setDocument;
   setDocument = async function (...a) {
     const first = !state.doc, r = await prevSet(...a);
@@ -2143,7 +2361,7 @@ const placeImages = editedPdf; // только изображения, без п
     }, 60);
     return r;
   };
-  window.__pdfImages = { list: () => IM.list, busy: () => IM.busy, scan };
+  window.__pdfImages = { list: () => IM.list, busy: () => IM.busy, scan, ids, geom, select };
 }
 
 restorePreferences();
