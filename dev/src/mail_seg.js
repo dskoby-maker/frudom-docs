@@ -91,7 +91,10 @@ async function mlLoad(force, quiet){ if(!online()) return; if(ML.sync) return;
 function mlTake(j){ if(Array.isArray(j.tags)){ ML.tags={}; j.tags.forEach(t=>{ if(t.id) ML.tags[String(t.id).toLowerCase()]={kind:t.kind, customerId:t.customerId, by:t.by, at:t.at}; }); ML.tagSrv=true; } else if(Array.isArray(j.rows) && (D.srvVer||0) && D.srvVer<32) ML.tagSrv=false;
   if(Array.isArray(j.folders)){ ML.folders=j.folders; ML.fldSrv=true; } else if(Array.isArray(j.rows) && ML.fldSrv!==true){ ML.fldSrv=false; ML.folders=(getPrefs().mlFolders||[]); }
   if(Array.isArray(j.rows)){ ML.rows=j.rows; if(j.now) ML.chAt=j.now; } if(Array.isArray(j.acc)) ML.acc=j.acc; if(j.proxy!=null) ML.proxy=!!j.proxy; }
-function mlBadge(){ const n=ML.rows.filter(mlUnIn).length; document.querySelectorAll('#fd-app nav.tabs button[data-tab="mail"], #mbar [data-mt="mail"]').forEach(b=>{ if(n) b.dataset.n=n>99?"99+":n; else delete b.dataset.n; }); }
+/* число непрочитанных — у папки «Непрочитанные» (не у «Входящих»): ровно столько писем в ней и видно */
+const mlUnreadN = () => ML.rows.filter(r=>mlUnread(r) && (!ML.box||r.acc===ML.box)).length;
+function mlBadge(){ { const f=document.querySelector('#ml [data-mlf="unread"]'), u=mlUnreadN(); if(f) f.innerHTML="Непрочитанные"+(u?` <em>${u}</em>`:""); }
+  const n=ML.rows.filter(mlUnIn).length; document.querySelectorAll('#fd-app nav.tabs button[data-tab="mail"], #mbar [data-mt="mail"]').forEach(b=>{ if(n) b.dataset.n=n>99?"99+":n; else delete b.dataset.n; }); }
 async function renderMail(){ if(!$("#ml")) return; if(ML.cacheP) await ML.cacheP; else if(!ML.loaded && !ML.rest) await mlCacheLoad(); if(curTab!=="mail" && !(typeof MAILAPP!=="undefined" && MAILAPP)) return; mlDraw();
   if(ML.rest===1){ ML.rest=2; mlListFresh(); }
   if(!ML.loaded || Date.now()-ML.at>120000) mlLoad(false, ML.loaded); }
@@ -112,7 +115,7 @@ function mlDraw(){ const el=$("#ml"); if(!el) return; const adm=me().admin; el.c
   if(ML.set && adm){ el.innerHTML=mlSetHtml(); return; }
   if(ML.comp) mlCompRead();
   if(ML.loaded && !ML.acc.length){ el.innerHTML=`<div class="mlempty"><b>Ящики ещё не подключены</b><span>${adm?"Подключите frudom.ru@mail.ru и info@frudom.ru — письма начнут приходить сюда.":"Попросите Даниила подключить почтовые ящики."}</span>${adm?`<button class="btn pri" type="button" data-ml="set">Подключить ящики</button>`:""}</div>`; return; }
-  const spamN=ML.rows.filter(r=>mlSpam(r) && (!ML.box||r.acc===ML.box)).length, undone=ML.rows.filter(r=>r.dir!=="sent" && !mlSpam(r) && !mlMinor(r) && !!mlTodo(r) && (!ML.box||r.acc===ML.box)).length, L=mlList(), unread=ML.rows.filter(r=>mlUnIn(r) && (!ML.box||r.acc===ML.box)).length;
+  const spamN=ML.rows.filter(r=>mlSpam(r) && (!ML.box||r.acc===ML.box)).length, undone=ML.rows.filter(r=>r.dir!=="sent" && !mlSpam(r) && !mlMinor(r) && !!mlTodo(r) && (!ML.box||r.acc===ML.box)).length, L=mlList(), unread=mlUnreadN();
   if(ML.f.startsWith("u:") && !mlFldOf(ML.f.slice(2))) ML.f="in";
   if(mlMob()){ mlMobDraw(el, L); return; } mlOvOff();
   const ra=mlRO()?0:mlRaList().length;
@@ -124,7 +127,7 @@ function mlDraw(){ const el=$("#ml"); if(!el) return; const adm=me().admin; el.c
       <button class="btn ghost sm" type="button" data-ml="sync" ${ML.sync?"disabled":""}><span class="mlsyi">${ML_IC.ref}</span><span class="mlsyt">${ML.sync?"Проверяю…":"Проверить почту"}</span></button>${mlRO()?"":`<button class="btn sm pri" type="button" data-ml="new">${ML_IC.pen} Написать</button>`}${adm?`<button class="btn ghost sm" type="button" data-ml="set" title="Ящики и посредник">⚙ Ящики</button>`:""}</div>
     ${mlErrHtml()}
     ${accs}
-    <div class="mlbar"><div class="pfchips mlf">${chip("in","Входящие",unread)}${chip("all","Все письма",0)}${chip("ord","Заявки",0)}${chip("undone","Не обработаны",undone)}${chip("unread","Непрочитанные",0)}${chip("sent","Отправленные",0)}${chip("minor","Неважные",0)}${chip("spam","Спам",0)}${mlFlds().map(f=>chip("u:"+f.id, ML_IC_FLD+esc(f.name), ML.rows.filter(r=>mlFld(r)===f.id && mlUnread(r) && (!ML.box||r.acc===ML.box)).length)).join("")}${mlRO()?"":`<button type="button" class="mlfnew" data-ml="fldnew" title="Создать свою папку">+ Папка</button>`}${spamN&&ML.f!=="spam"?`<small class="muted mlspn">в спаме ${spamN}</small>`:""}</div>
+    <div class="mlbar"><div class="pfchips mlf">${chip("in","Входящие",0)}${chip("all","Все письма",0)}${chip("ord","Заявки",0)}${chip("undone","Не обработаны",undone)}${chip("unread","Непрочитанные",unread)}${chip("sent","Отправленные",0)}${chip("minor","Неважные",0)}${chip("spam","Спам",0)}${mlFlds().map(f=>chip("u:"+f.id, ML_IC_FLD+esc(f.name), ML.rows.filter(r=>mlFld(r)===f.id && mlUnread(r) && (!ML.box||r.acc===ML.box)).length)).join("")}${mlRO()?"":`<button type="button" class="mlfnew" data-ml="fldnew" title="Создать свою папку">+ Папка</button>`}${spamN&&ML.f!=="spam"?`<small class="muted mlspn">в спаме ${spamN}</small>`:""}</div>
       ${ra?`<button type="button" class="btn ghost sm mlra" data-ml="readall" title="Отметить прочитанными все письма в этой папке">${ML_IC_OK} Прочитать все <em>${ra}</em></button>`:""}<label class="mlq"><input type="search" id="ml-q" placeholder="Поиск: от кого, тема, текст…" value="${esc(ML.q)}" autocomplete="off"></label></div>
     <div class="mlprog" aria-hidden="true"><i></i></div>
     <div class="mlw${ML.sel||ML.comp?" vopen":""}"><div class="mll" id="ml-list" role="list">${mlFolderNote()}${list||`<div class="mlempty sm"><b>${ML.q?"Ничего не найдено":ML.f==="ord"?"Заявок нет":ML.f==="sent"?"Отправленных пока нет":ML.f==="spam"?"В спаме пусто":ML.f==="minor"?"Неважных писем нет":ML.f==="undone"?"Писем с пометкой «Не обработано» нет":"Писем нет"}</b><span>${ML.loaded?"":"Загружаю…"}</span></div>`}
@@ -808,7 +811,7 @@ function mlPgSwipe(o){ const v=o.querySelector("#ml-view"); let s=null;
 /* меню папок и ящиков */
 function mlDrHtml(){ const c=mlCnt(), ro=mlRO(), adm=me().admin;
   const F=[["in",MI.inbox],["all",MI.stack],["ord",MI.doc],["undone",ML_IC_TODO],["unread",MI.unread],["sent",MI.sent],["minor",ML_IC.minor],["spam",ML_IC.spam]];
-  const it=(k,ic)=>`<button type="button" class="mldi${ML.f===k?" on":""}" data-mm="f" data-f="${k}">${ic}<span>${ML_FN[k]}</span>${c[k]?`<em>${c[k]}</em>`:""}</button>`;
+  const it=(k,ic)=>`<button type="button" class="mldi${ML.f===k?" on":""}" data-mm="f" data-f="${k}">${ic}<span>${ML_FN[k]}</span>${c[k]&&k!=="in"?`<em>${c[k]}</em>`:""}</button>`;
   return `<div class="mldrh"><b>Почта</b><small>${esc(mlSyncTxt().replace(/<[^>]+>/g,""))||"&nbsp;"}</small></div>
     ${ro?"":`<button type="button" class="btn pri mldrnew" data-mm="dnew">${ML_IC.pen} Написать</button>`}
     <div class="mldrg">${F.map(x=>it(x[0],x[1])).join("")}</div>
