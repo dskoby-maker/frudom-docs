@@ -2539,8 +2539,10 @@ body.jkbar-on #fd-toasts,body.jkbar-on #fd-undo,body.jkbar-on #tkf-fab{bottom:92
 #fd-app .drlast{flex:1;min-width:0;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;display:flex;align-items:center;gap:6px}#fd-app .drlt{min-width:0;overflow:hidden;text-overflow:ellipsis}#fd-app .drla{flex:none}
 #fd-app .drcard.folded .drlast{padding-left:10px;margin-left:2px;border-left:1px solid var(--line)}
 #fd-app .drfold{width:16px;height:16px;flex:none;color:var(--muted);margin-left:auto;transform:rotate(180deg)}#fd-app .drcard.folded .drfold{transform:none}
-#fd-app .drbody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1)}#fd-app .drcard.folded .drbody{grid-template-rows:0fr}
-#fd-app .drbody>.drbi{overflow:hidden;min-height:0;padding:0 18px 14px;transition:opacity .25s}#fd-app .drcard.folded .drbody>.drbi{opacity:0;padding-bottom:0}
+#fd-app .drbody{display:grid;grid-template-rows:1fr}#fd-app .drcard.folded .drbody{grid-template-rows:0fr}
+#fd-app .drbody>.drbi{overflow:hidden;min-height:0;padding:0 18px 14px}#fd-app .drcard.folded .drbody>.drbi{opacity:0;padding-bottom:0}
+/* пока блок плавно раскрывается / сворачивается: содержимое стоит в полный рост, размер ведёт drFoldGo */
+#fd-app .drcard.dranim{will-change:width,height}#fd-app .drcard.dranim .drbody,#fd-app .drcard.dranim.folded .drbody{grid-template-rows:1fr;min-width:0}#fd-app .drcard.dranim .drbody>.drbi{padding-bottom:14px}
 #fd-app .drnote{background:#fff7e0;border:1px solid #f0d58a;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:10px}
 #fd-app .drf{margin:0 0 10px}
 #fd-app .drlist{display:grid;gap:8px}

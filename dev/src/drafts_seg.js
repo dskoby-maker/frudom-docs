@@ -129,14 +129,35 @@ function drDraw(){ document.querySelectorAll(".drcard").forEach(box=>{ const L=d
       <div class="drbody"><div class="drbi">${note}${drAll()&&others?`<div class="pfchips drf"><button type="button" data-drf="all" class="${DRS.f!=="mine"?"on":""}">Все · ${L.length}</button><button type="button" data-drf="mine" class="${DRS.f==="mine"?"on":""}">Мои · ${L.filter(drMine).length}</button></div>`:""}
         <div class="drlist">${F.map(drRow).join("")||`<p class="muted">Ваших черновиков нет.</p>`}</div></div></div>`;
     box.classList.toggle("folded", fold);
-    if(box.dataset.h!==html){ box.dataset.h=html; box.innerHTML=html; } }); }
+    if(box.dataset.h!==html){ box.dataset.h=html; if(!DRS.keep) box.innerHTML=html; } }); }
+/* плавно раскрыть / свернуть блок: плашка «вырастает» в карточку и обратно от того размера, что сейчас на экране (второе нажатие посреди движения — разворот) */
+const drStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+function drFoldGo(box){ const fold=lsGet("frudom-drfold")==="0", ic=box.querySelector(".drfold"), foc=document.activeElement===box.querySelector(".drhead");
+  const r0=box.getBoundingClientRect(), t0=ic?getComputedStyle(ic).transform:"none", b0=getComputedStyle(box).borderTopLeftRadius, o0=box.querySelector(".drbi")?+getComputedStyle(box.querySelector(".drbi")).opacity:1;
+  (box._an||[]).forEach(a=>a.cancel()); box._an=[]; box.classList.remove("dranim");
+  lsSet("frudom-drfold", fold?"1":"0"); drDraw();
+  const head=box.querySelector(".drhead"); if(foc && head) head.focus({preventScroll:true});
+  const body=box.querySelector(".drbody"); if(!body || !box.animate || drStill()) return;
+  const r1=box.getBoundingClientRect(), b1=getComputedStyle(box).borderTopLeftRadius, rad=(b,r)=>Math.min(parseFloat(b)||0, r.height/2, 24)+"px";
+  box.classList.add("dranim"); body.style.width=Math.max(r0.width, r1.width)+"px";   /* строки не переносятся, пока ширина едет */
+  const ms=fold?340:460, ez="cubic-bezier(.22,1,.36,1)", A=(el,k,o)=>{ if(!el) return; const a=el.animate(k, Object.assign({duration:ms, easing:ez}, o)); box._an.push(a); return a; };
+  const main=A(box, [{width:r0.width+"px", height:r0.height+"px", borderRadius:rad(b0,r0)}, {width:r1.width+"px", height:r1.height+"px", borderRadius:rad(b1,r1)}]);
+  A(box.querySelector(".drfold"), [{transform:t0==="none"?"rotate(0deg)":t0}, {transform:fold?"rotate(0deg)":"rotate(180deg)"}]);
+  A(box.querySelector(".drlast"), [{opacity:0, transform:"translateX(-6px)"}, {opacity:1, transform:"none"}], {duration:260, delay:fold?120:80, fill:"backwards"});
+  if(fold) A(body.querySelector(".drbi"), [{opacity:o0, transform:"none"}, {opacity:0, transform:"translateY(-8px)"}], {duration:200, easing:"ease-out"});
+  else body.querySelectorAll(".drnote,.drf,.drrow,.drlist>.muted").forEach((el,i)=>A(el, [{opacity:0, transform:"translateY(-10px)"}, {opacity:1, transform:"none"}], {duration:340, delay:50+Math.min(i,8)*40, fill:"backwards"}));
+  const done=()=>{ if(box._an[0]!==main) return; box._an=[]; box.classList.remove("dranim"); const b=box.querySelector(".drbody"); if(b) b.style.width=""; }; main.onfinish=done; }
+/* раскрыть / свернуть один черновик: без перерисовки списка, чтобы сработали плавные переходы */
+function drRowGo(id){ DRS.open=DRS.open===id?null:id;
+  document.querySelectorAll(".drcard .drrow").forEach(r=>{ const on=r.dataset.drid===DRS.open; r.classList.toggle("open", on); const h=r.querySelector("[data-drtog]"); if(h) h.setAttribute("aria-expanded", on); });
+  DRS.keep=true; try{ drDraw(); } finally { DRS.keep=false; } }
 document.addEventListener("click", e=>{ const box=e.target.closest(".drcard"); if(!box) return;
-  if(e.target.closest("[data-drfold]")){ const f=lsGet("frudom-drfold")!=="0"; lsSet("frudom-drfold", f?"0":"1"); drDraw(); return; }
+  if(e.target.closest("[data-drfold]")){ drFoldGo(box); return; }
   const fb=e.target.closest("[data-drf]"); if(fb){ DRS.f=fb.dataset.drf; drDraw(); return; }
   const row=e.target.closest(".drrow"); if(!row) return; const id=row.dataset.drid;
   if(e.target.closest("[data-drgo]")){ drOpen(id); return; }
   if(e.target.closest("[data-drdel]")){ if(DRS.del===id && Date.now()-DRS.delT<4000){ DRS.del=null; drDelete(id); } else { DRS.del=id; DRS.delT=Date.now(); drDraw(); setTimeout(()=>{ if(DRS.del===id){ DRS.del=null; drDraw(); } }, 4100); } return; }
-  if(e.target.closest("[data-drtog]")){ DRS.open=DRS.open===id?null:id; drDraw(); } });
+  if(e.target.closest("[data-drtog]"))drRowGo(id); });
 document.addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.closest && e.target.closest(".drcard [data-drtog], .drcard [data-drfold]")){ e.preventDefault(); e.target.click(); } });
 
 /* ---- когда сохранять ---- */
