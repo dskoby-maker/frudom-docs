@@ -856,7 +856,7 @@ function pvRecPick(id, el){ const x=pfArr("pother").find(y=>y.id===id); if(!x) r
    (выбранной категории — сверху), пишете — подходящие из всех прошлых; нажатие подставляет только текст. Список поверх формы — ничего не сдвигает. */
 const PVLN = 7;
 function pvLastList(q){ const seen=new Set(), qq=String(q||"").trim().toLowerCase().replace(/ё/g,"е");
-  const L=pfArr("pother").filter(x=>pvKind(x)===PVI.k && x.id!==PVI.id && (x.note||"").trim())
+  const L=pfArr("pother").filter(x=>pvKind(x)===PVI.k && x.id!==PVI.id && !bgIs(x) && (x.note||"").trim())
     .sort((a,b)=> a.date<b.date?1 : a.date>b.date?-1 : String(b.at||"").localeCompare(String(a.at||"")))
     .filter(x=>{ const k=x.note.trim().toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; });
   if(!qq){ return (PVI.cat ? [...L.filter(x=>x.cat===PVI.cat), ...L.filter(x=>x.cat!==PVI.cat)] : L).slice(0,PVLN); }
@@ -897,7 +897,7 @@ function pvItemClick(e){
   if(b.dataset.pvi==="rdel"){ const r=b.closest(".pvxr"); PVI.rows=PVI.rows.filter(x=>x.id!==r.dataset.r); r.classList.add("out"); setTimeout(()=>{ r.remove(); pvRowsTot(); }, 180); return; }
   if(b.dataset.pvi==="last"){ $("#pvi-sum").value=pvGrp(String(b.dataset.v)); pvItemNote(); $("#pvi-sum").focus(); }
   if(b.dataset.pvi==="copy"){ const it=pfArr("pother").find(y=>y.id===PVI.id); pvCloseCard(); if(it) setTimeout(()=>pvItemOpen(it, null, todayISO(), true), 220); }
-  if(b.dataset.pvi==="del"){ if(!armed(b,"Точно удалить?")) return; const x=pfArr("pother").find(y=>y.id===PVI.id); D.pother=pfArr("pother").filter(y=>y.id!==PVI.id); dirty("pother", PVI.id, true);
+  if(b.dataset.pvi==="del"){ if(!armed(b,"Точно удалить?")) return; const x=pfArr("pother").find(y=>y.id===PVI.id); D.pother=pfArr("pother").filter(y=>y.id!==PVI.id); dirty("pother", PVI.id, true); bgForget(PVI.id);
     if(x) logEv("Прибыль","Удалён "+({inc:"прочий доход",exp:"прочий расход",per:"личный расход"})[pvKind(x)]+": "+(x.note||"")+" — "+fm(+x.sum||0)+" ₽"); saveLocal(); pvCloseCard(); drawProfit(); toast("ok","Запись удалена","Вернуть — кнопка «Отменить» внизу."); }
 }
 function pvItemSave(){
@@ -916,6 +916,7 @@ function pvItemSave(){
   { const FR=pvFinR(); if(!FR.R.all && (date<FR.d1 || date>FR.d2)){ PV().cr=null; PV().m=date.slice(0,7); saveLocal(); } }
   const tot=r2(made.reduce((a,x)=>a+ +x.sum,0));
   drawProfit(); toast("ok", old?"Сохранено":made.length>1?"Добавлено записей: "+made.length:k==="inc"?"Доход добавлен":per?"Личный расход добавлен":"Расход добавлен", made.length>1?"Всего "+fm(tot)+" ₽":(!per&&PVI.cat?c.n+" · ":"")+fm(v)+" ₽");
+  if(!old) made.forEach(bgDupWarn);
   setTimeout(()=>{ made.forEach((x,i)=>{ const r=document.querySelector(`#pv-fin [data-pvx="${x.id}"]`); if(r){ r.classList.add("fresh"); if(!i) r.scrollIntoView({block:"nearest", behavior:"smooth"}); } }); }, 30);
 }
 function pvCloseCard(){ const d=$("#fd-dcard"); if(!d) return; d.classList.add("out"); setTimeout(()=>{ try{ d.close(); }catch(x){} d.remove(); }, 200); }
@@ -1364,7 +1365,7 @@ function pvRecSet(ids, k, cat, quiet){ const L=pfArr("pother").filter(x=>ids.inc
     {action:{label:"Отменить", fn:()=>{ UNDO.paused++; try{ prev.forEach(p=>{ Object.assign(p.x, {kind:p.kind, cat:p.cat, catName:p.catName, note:p.note}); dirty("pother", p.x.id); }); } finally{ UNDO.paused--; if(typeof unResync==="function") unResync(); }
       logEv("Прибыль","Отменён перенос "+what); pvRecAfter(); toast("info","Отменено","Как было."); }}}); }
 function pvRecDel(ids){ const L=pfArr("pother").filter(x=>ids.includes(x.id)); if(!L.length) return; const sum=r2(L.reduce((a,x)=>a+(+x.sum||0),0));
-  UNDO.paused++; try{ D.pother=pfArr("pother").filter(x=>!ids.includes(x.id)); L.forEach(x=>dirty("pother", x.id, true)); } finally{ UNDO.paused--; if(typeof unResync==="function") unResync(); }
+  UNDO.paused++; try{ D.pother=pfArr("pother").filter(x=>!ids.includes(x.id)); L.forEach(x=>dirty("pother", x.id, true)); } finally{ UNDO.paused--; if(typeof unResync==="function") unResync(); } bgForget(ids);
   logEv("Прибыль","Удалено: "+(L.length>1?L.length+" записей на "+fm(sum)+" ₽":(L[0].note||pvCatOf(L[0]).n)+" — "+fm(sum)+" ₽")); pvRecAfter();
   toast("ok", L.length>1?"Удалено записей: "+L.length:"Запись удалена", fm(sum)+" ₽", {action:{label:"Отменить", fn:()=>{ UNDO.paused++; try{ L.forEach(x=>{ pfArr("pother").push(x); dirty("pother", x.id); }); } finally{ UNDO.paused--; if(typeof unResync==="function") unResync(); }
     logEv("Прибыль","Возвращено удалённое: "+L.length+" "+plural(L.length,["запись","записи","записей"])); pvRecAfter(); toast("info","Вернул","Записи снова на месте."); }}}); }

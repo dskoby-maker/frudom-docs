@@ -19,7 +19,7 @@ function fxWords(note){
     .filter(s=>s.length>=2 && !FX_STOP.has(s) && !FX_MONW.test(s));
   return [...new Set(w)].sort().slice(0,4); }
 const fxKind = x => pvKind(x)==="per" ? "per" : "exp";
-const fxKey = x => fxKind(x)+"|"+(fxKind(x)==="per"?"":(x.cat||""))+"|"+fxWords(x.note).join(" ");
+const fxKey = x => fxKind(x)+"|"+(fxKind(x)==="per"?"":(x.cat||""))+"|"+fxWords(/^bg-/.test(String(x.id))?"Банковские гарантии":x.note).join(" ");
 const fxMon = iso => iso.slice(0,7);
 const fxMonAdd = (m, n) => { const [y,mo]=m.split("-").map(Number), d=new Date(y, mo-1+n, 1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); };
 const fxMed = a => { if(!a.length) return 0; const s=a.slice().sort((x,y)=>x-y), h=s.length>>1; return s.length%2?s[h]:(s[h-1]+s[h])/2; };

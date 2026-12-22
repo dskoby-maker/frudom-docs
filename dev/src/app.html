@@ -8870,7 +8870,7 @@ $("#po-add").onclick=poAdd;
 /*__PFV__*/
 ["#po-sum","#po-note"].forEach(s=>$(s).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); poAdd(); } }));
 $("#po-body").addEventListener("click",e=>{ const b=e.target.closest("[data-podel]"); if(!b) return; if(!armed(b,"Удалить?")) return; const id=b.dataset.podel, x=pfArr("pother").find(y=>y.id===id);
-  D.pother=pfArr("pother").filter(y=>y.id!==id); dirty("pother", id, true); if(x) logEv("Прибыль","Удалён "+(x.kind===PO_INC?"прочий доход":"прочий расход")+": "+(x.note||"")+" — "+fm(+x.sum||0)+" ₽"); saveLocal(); drawProfit(); });
+  D.pother=pfArr("pother").filter(y=>y.id!==id); dirty("pother", id, true); bgForget(id); if(x) logEv("Прибыль","Удалён "+(x.kind===PO_INC?"прочий доход":"прочий расход")+": "+(x.note||"")+" — "+fm(+x.sum||0)+" ₽"); saveLocal(); drawProfit(); });
 function dcUpsert(j){ let dc=docCost(j.id); if(!dc){ dc={id:j.id, number:String(j.number), date:j.date, customerName:jWho(j).main, expense:"", note:"", lines:"{}"}; pfArr("doccosts").push(dc); } return dc; }
 $("#pf-docs").addEventListener("change",e=>{ const el=e.target, j=D.journal.find(x=>x.id===el.dataset.doc); if(!j || el.classList.contains("pfbs") || el.classList.contains("pfbm")) return; const dc=dcUpsert(j), v=num(el.value);
   if(el.classList.contains("pfc")){ const L=dcLines(dc); if(v===""||isNaN(+v)) delete L[el.dataset.pid]; else { L[el.dataset.pid]=String(+v); zfDel(L, el.dataset.pid); } dc.lines=JSON.stringify(L); }
