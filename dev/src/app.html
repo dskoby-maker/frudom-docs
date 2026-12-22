@@ -6389,7 +6389,10 @@ new MutationObserver(M=>{ const seen=new Set(), ph=cpkPhone(), add=s=>{ if(s && 
 /* телефон: списки, что уже есть на странице, и после поворота экрана */
 const cpkScan = () => { if(cpkPhone()) document.querySelectorAll("#fd-app select, dialog select").forEach(s=>{ if(!CPK.has(s)) cpkAttach(s); }); };
 setTimeout(cpkScan, 0); addEventListener("resize", ()=>{ clearTimeout(cpkScan.t); cpkScan.t=setTimeout(cpkScan, 300); });
-function opts(list, sel){ return list.map(x=>{ const sh=String(x.short||"").trim(); return `<option value="${x.id}"${x.id===sel?" selected":""}${sh?` title="${esc(x.name||"")}" data-full="${esc(x.name||"")}"`:""}>${esc(sh||x.name||"(без названия)")}</option>`; }).join(""); }
+/* заказчики в любом списке выбора — по алфавиту, по тому названию, что видно (короткое, нет — полное); сам D.customers не переставляем: от его порядка зависят цвета (dtHue) */
+const cusAbcKey = c => (String(c.short||"").trim() || String(c.name||"")).replace(/^[\s«»"'(]+/,"");
+const cusAbc = list => list.slice().sort((a,b)=>cusAbcKey(a).localeCompare(cusAbcKey(b),"ru",{numeric:true, sensitivity:"base"}));
+function opts(list, sel){ if(list.length && D.customers.includes(list[0])) list=cusAbc(list); return list.map(x=>{ const sh=String(x.short||"").trim(); return `<option value="${x.id}"${x.id===sel?" selected":""}${sh?` title="${esc(x.name||"")}" data-full="${esc(x.name||"")}"`:""}>${esc(sh||x.name||"(без названия)")}</option>`; }).join(""); }
 function renderDoc(){
   if(typeof invDocCard==="function") invDocCard();
   drawMulti();
