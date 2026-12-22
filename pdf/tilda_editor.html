@@ -1305,8 +1305,11 @@ const placeImages = editedPdf; // только изображения, без п
     let [L, B, Rr, T] = rect; const g = .7, hh = (j1 - j0) / 3, ww = (i1 - i0) / 4;
     for (let j = 0; j <= j0 + hh; j++) if (row(j) > .8) T = Math.min(T, R[3] - (j + 1) / u - g);
     for (let j = h - 1; j >= j1 - hh; j--) if (row(j) > .8) B = Math.max(B, R[3] - j / u + g);
-    for (let i = 0; i <= i0 + ww; i++) if (colm(i) > .8) L = Math.max(L, R[0] + (i + 1) / u + g);
-    for (let i = w - 1; i >= i1 - ww; i--) if (colm(i) > .8) Rr = Math.min(Rr, R[0] + i / u - g);
+    // линия таблицы идёт выше и ниже строки, а палочка буквы (Т, Н, П) — нет
+    const part = (i, a, b) => { let n = 0; for (let j = a; j < b; j++) n += ink(i, j); return n >= (b - a) * .6; }, q = Math.max(1, j0 >> 1);
+    const line = i => colm(i) > .8 && (i < i0 || i > i1 || part(i, 0, q) && part(i, h - q, h));
+    for (let i = 0; i <= i0 + ww; i++) if (line(i)) L = Math.max(L, R[0] + (i + 1) / u + g);
+    for (let i = w - 1; i >= i1 - ww; i--) if (line(i)) Rr = Math.min(Rr, R[0] + i / u - g);
     if (T - B < (rect[3] - rect[1]) * .5 || Rr - L < (rect[2] - rect[0]) * .6) return rect;
     const f = v => +v.toFixed(2); return [f(L), f(B), f(Rr), f(T)];
   }
