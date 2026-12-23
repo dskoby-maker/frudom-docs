@@ -1133,7 +1133,7 @@ function dbtBody(){ const v=DBT.v||0;
   return head+dbCatRow(dbtItem()||{id:DBT_ID, name:"Таня"})+hist; }
 /* после загрузки — обновить плитки, счётчик и список на месте */
 function dbtPaint(){ pvDbBadge();
-  const box=$("#pv-debt"); if(!box || PV().dv==="board" || PV().dv==="credit" || PV().dv==="fix") return;
+  const box=$("#pv-debt"); if(!box || PV().dv==="board" || PV().dv==="credit" || PV().dv==="fix" || PV().dv==="find") return;
   const k=box.querySelector(".dbkpi"); if(k) k.outerHTML=dbKpiHtml().replace('class="pvkpi dbkpi"','class="pvkpi dbkpi calm"');
   const c=box.querySelector('.dbc[data-id="'+DBT_ID+'"]'), x=dbtItem();
   if(c && x){ c.classList.add("calm"); c.querySelector(".pdh").innerHTML=dbHead(x); c.classList.remove("in","out"); c.classList.add(x.side===DB_OUT?"out":"in"); if(c.classList.contains("open")) c.querySelector(".pdbi").innerHTML=dbtBody(); }
@@ -1303,7 +1303,7 @@ function dbKpiHtml(){
       <div class="${net<0?"neg":"pos"} go" data-dbf="${lateN?"late":"open"}" role="button" tabindex="0" title="${lateN?"Показать просроченные":"Показать все открытые"}"><small>Разница</small><b>${net<0?"−":""}${fm(Math.abs(net))} ₽</b><span>${Math.abs(net)<0.005?"всё ровно":net<0?"вы должны больше":"вам должны больше"}${lateN?" · просрочено "+lateN:""}</span></div></div>`;
 }
 function dbDraw(){
-  const box=$("#pv-debt"); if(!box) return; if(PV().dv==="board"){ PV().dv="book"; saveLocal(); } if(PV().dv==="credit") return crDraw(); if(PV().dv==="fix") return fxDraw();
+  const box=$("#pv-debt"); if(!box) return; if(PV().dv==="board"){ PV().dv="book"; saveLocal(); } if(PV().dv==="credit") return crDraw(); if(PV().dv==="fix") return fxDraw(); if(PV().dv==="find") return fnDraw();
   if(!DBUI.date) DBUI.date=todayISO(); if(!DBUI.payDate) DBUI.payDate=todayISO(); if(!DB_CATS[DBUI.ac]) DBUI.ac=DBUI.cat==="me"||DBUI.cat==="sup"?DBUI.cat:(getPrefs().dbCatLast==="me"?"me":"sup");
   const ae=document.activeElement, fid=ae && box.contains(ae) && ae.id ? ae.id : "", pos=fid?ae.selectionStart:null;
   const all=pfArr("debts"), inn=r2(all.filter(x=>x.side!==DB_OUT).reduce((a,x)=>a+dbLeft(x),0)), out=r2(all.filter(x=>x.side===DB_OUT).reduce((a,x)=>a+dbLeft(x),0)), net=r2(inn-out);

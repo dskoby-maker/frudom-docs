@@ -19,15 +19,16 @@ const MB_NB=["#FFF6C9","#E7F3E6","#FDE8E1","#E6EEF8","#F2E7F4"];
 const MBU={cur:"", arch:false, ed:null, flash:"", anim:true, help:null};
 const MB_OPEN=k=>k==="loan"||k==="lend", MB_PAY=k=>k==="repay"||k==="back";
 const mbSide=k=>k==="loan"||k==="repay"?DB_OUT:k==="lend"||k==="back"?DB_IN:"";
-const mbRows=()=>pfArr("mboard");
+/* строки «fin-…» на этом же листе — раздел «Где взять деньги» (fnd_seg.js), это не доски */
+const mbRows=()=>pfArr("mboard").filter(r=>!/^fin-/.test(r.id));
 const mbObj=r=>{ if(r._o) return r._o; let o; try{ o=JSON.parse(r.data||"{}"); }catch(e){ o={}; } o.steps=Array.isArray(o.steps)?o.steps:[]; o.notes=Array.isArray(o.notes)?o.notes:[]; Object.defineProperty(r,"_o",{value:o, writable:true, enumerable:false, configurable:true}); return o; };
 const mbFind=id=>mbRows().find(r=>r.id===id);
-function mbSave(r, msg){ const o=mbObj(r); r.data=JSON.stringify({steps:o.steps, notes:o.notes}); r.upd=new Date().toISOString(); r.by=curUser()||""; if(!mbRows().includes(r)) mbRows().push(r); dirty("mboard", r.id); if(msg) logEv("Прибыль", "Доска «"+r.title+"»: "+msg); saveLocal(); }
+function mbSave(r, msg){ const o=mbObj(r); r.data=JSON.stringify({steps:o.steps, notes:o.notes}); r.upd=new Date().toISOString(); r.by=curUser()||""; if(!pfArr("mboard").includes(r)) pfArr("mboard").push(r); dirty("mboard", r.id); if(msg) logEv("Прибыль", "Доска «"+r.title+"»: "+msg); saveLocal(); }
 function mbHelpSeen(){ if(MBU.help==null){ try{ MBU.help=localStorage.getItem("frudom-mbhelp")==="1"; }catch(e){ MBU.help=false; } } return MBU.help; }
 function mbHelpOff(){ MBU.help=true; try{ localStorage.setItem("frudom-mbhelp","1"); }catch(e){} }
 function mbMerge(list){
   if(!Array.isArray(list)){ D.mbSrv=false; return; }
-  const loc=mbRows(), keep=loc.filter(x=>pend.mboard.has(x.id) && !pend.mboard.get(x.id).del), gone=new Set([...pend.mboard.entries()].filter(([,v])=>v.del).map(([k])=>k));
+  const loc=pfArr("mboard"), keep=loc.filter(x=>pend.mboard.has(x.id) && !pend.mboard.get(x.id).del), gone=new Set([...pend.mboard.entries()].filter(([,v])=>v.del).map(([k])=>k));
   D.mboard=list.filter(x=>!gone.has(x.id)); keep.forEach(x=>{ const i=D.mboard.findIndex(y=>y.id===x.id); if(i>=0) D.mboard[i]=x; else D.mboard.push(x); });
   const was=D.mbSrv; D.mbSrv=true; if(!was && pend.mboard.size) changed();
 }
@@ -72,8 +73,8 @@ function mbHints(r, o, k){ const H=[], td=todayISO();
   if(!H.length){ const nx=o.steps.filter(s=>!s.done).sort((a,b)=>(a.date||"9").localeCompare(b.date||"9"))[0]; if(nx) H.push({ic:"→", ok:1, t:`Следующий шаг: ${MB_T[nx.k].s}${nx.who?" · "+nx.who:""} — ${fm(+nx.sum||0)} ₽${nx.date?", "+fd(nx.date):""}. Когда сделаете — нажмите на кружок слева.`}); }
   return H; }
 /* ---- отрисовка ---- */
-function mbSwitch(v){ const L=[["book","Книжка долгов"],["fix","Постоянные расходы"],["credit","Кредиты"]] /* «Доска денег» убрана с сайта 17.12.2026 (просьба Даниила); данные и код остались */, i=Math.max(0,L.findIndex(x=>x[0]===v)), n=typeof crSoon==="function"?crSoon().length:0;
-  return `<div class="fdseg mbsw mbsw3" id="mb-sw" style="--x:${i*100}%"><i></i>${L.map(([k,t])=>`<button type="button" data-dbv="${k}" class="${k===L[i][0]?"on":""}" aria-pressed="${k===L[i][0]}"><span class="mbswl">${t}</span>${k==="fix"?`<span class="mbsws">Постоянные</span>`:""}${k==="credit"&&n?`<em title="Платежи в ближайшие 3 дня или просроченные">${n}</em>`:""}</button>`).join("")}</div>`; }
+function mbSwitch(v){ const L=[["book","Книжка долгов"],["fix","Постоянные расходы"],["credit","Кредиты"],["find","Где взять деньги"]] /* «Доска денег» убрана с сайта 17.12.2026 (просьба Даниила); данные и код остались */, i=Math.max(0,L.findIndex(x=>x[0]===v)), n=typeof crSoon==="function"?crSoon().length:0;
+  return `<div class="fdseg mbsw mbsw4" id="mb-sw" style="--x:${i*100}%"><i></i>${L.map(([k,t])=>`<button type="button" data-dbv="${k}" class="${k===L[i][0]?"on":""}" aria-pressed="${k===L[i][0]}"><span class="mbswl">${t}</span>${k==="fix"||k==="find"||k==="book"?`<span class="mbsws">${k==="fix"?"Постоянные":k==="find"?"Где взять":"Книжка"}</span>`:""}${k==="credit"&&n?`<em title="Платежи в ближайшие 3 дня или просроченные">${n}</em>`:""}</button>`).join("")}</div>`; }
 function mbList(){ return mbRows().filter(r=>!+r.arch).sort((a,b)=>(+a.ord||0)-(+b.ord||0)||(a.id).localeCompare(b.id)); }
 function mbDraw(){
   const box=$("#pv-debt"); if(!box) return;
@@ -217,13 +218,14 @@ function mbArch(on){ const r=mbFind(MBU.cur); if(!r) return; r.arch=on?"1":""; m
   toast("ok", on?"Доска закрыта":"Доска снова открыта", on?"Найти её можно в «Закрытые».":"", on?{action:{label:"Отменить", fn:()=>{ MBU.cur=r.id; mbArch(false); }}}:{}); }
 function mbDel(){ const r=mbFind(MBU.cur); if(!r) return; const o=mbObj(r);
   o.steps.slice().forEach(s=>{ if(s.db) mbLink(r, null, s); });
-  D.mboard=mbRows().filter(x=>x.id!==r.id); dirty("mboard", r.id, true); logEv("Прибыль","Удалена доска «"+r.title+"»"); saveLocal(); MBU.cur=""; MBU.anim=true; mbDraw(); pvDbBadge();
+  D.mboard=pfArr("mboard").filter(x=>x.id!==r.id); dirty("mboard", r.id, true); logEv("Прибыль","Удалена доска «"+r.title+"»"); saveLocal(); MBU.cur=""; MBU.anim=true; mbDraw(); pvDbBadge();
   toast("ok","Доска удалена","«"+(r.title||"")+"»"+(o.steps.some(s=>s.db)?" · связанные долги без погашений убраны из книжки":"")); }
 /* ---- заметки ---- */
 let mbNT=0;
 function mbNoteSet(id, v){ const r=mbFind(MBU.cur); if(!r) return; const n=mbObj(r).notes.find(x=>x.id===id); if(!n) return; n.t=v; clearTimeout(mbNT); mbNT=setTimeout(()=>mbSave(r), 600); }
 /* ---- события ---- */
-function mbClick(e){ const box=e.target.closest(".mb"); const sw=e.target.closest("[data-dbv]"); if(sw){ const v=sw.dataset.dbv; if((PV().dv||"book")===v) return; PV().dv=v; saveLocal(); MBU.anim=true; CRU.anim=true; if(v==="board") mbDraw(); else if(v==="credit") crDraw(); else if(v==="fix"){ FXU.anim=true; fxDraw(); } else dbDraw(); return; }
+function mbClick(e){ const box=e.target.closest(".mb"); const sw=e.target.closest("[data-dbv]"); if(sw){ const v=sw.dataset.dbv; if((PV().dv||"book")===v) return; const px=(document.getElementById("mb-sw")||sw).style.getPropertyValue("--x"); if(typeof fnNoteFlush==="function") fnNoteFlush(); PV().dv=v; saveLocal(); MBU.anim=true; CRU.anim=true; if(v==="board") mbDraw(); else if(v==="credit") crDraw(); else if(v==="fix"){ FXU.anim=true; fxDraw(); } else if(v==="find"){ FNU.anim=true; fnDraw(); } else dbDraw();
+    /* подложка переключателя едет от прежней кнопки к новой */ const nw=document.getElementById("mb-sw"); if(nw && px){ const to=nw.style.getPropertyValue("--x"); nw.classList.add("still"); nw.style.setProperty("--x",px); void nw.offsetWidth; nw.classList.remove("still"); nw.style.setProperty("--x",to); } return; }
   if(!box) return;
   const bb=e.target.closest("[data-mbb]"); if(bb){ if(MBU.cur===bb.dataset.mbb) return; MBU.cur=bb.dataset.mbb; MBU.anim=true; for(let i=0;i<4;i++) delete MBU["k"+i]; mbDraw(); return; }
   const dn=e.target.closest("[data-mbdone]"); if(dn){ e.stopPropagation(); mbToggle(dn.dataset.mbdone); return; }
