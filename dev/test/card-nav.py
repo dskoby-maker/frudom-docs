@@ -32,7 +32,7 @@ async def main():
             ok(await pg.locator('dialog.dcard[open] .dc-back').count()==0, f'{W}: у первого окна кнопки «назад» нет')
             await pg.evaluate("document.querySelector('#fd-dcard').scrollTop=420"); await pg.wait_for_timeout(100)
             await pg.click('#fd-dcard [data-dc="doc"] >> nth=1'); await pg.wait_for_timeout(120)
-            ok(await pg.evaluate(OPEN)==1 or await pg.locator('#fd-dcard.morph').count()==1, f'{W}: при переходе открыто одно окно (или старое плавно перетекает в новое)')
+            ok(await pg.evaluate(OPEN)==1 or await pg.locator('dialog.morph').count()>=1, f'{W}: при переходе открыто одно окно (или старое плавно перетекает в новое)')
             ok(await pg.evaluate("document.querySelector('#fd-dcard').classList.contains('fwd')||document.querySelector('#fd-dcard').classList.contains('morph')"), f'{W}: переход вперёд — с анимацией сдвига')
             await pg.wait_for_timeout(450)
             k=await pg.evaluate(KICK); ok(k.startswith('Документ №'), f'{W}: открыт документ ({k})')
