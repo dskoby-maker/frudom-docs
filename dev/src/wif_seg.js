@@ -19,8 +19,8 @@ const wifSg = v => (v>0?"+":"")+rslM(v)+" ₽";
 function wifStrip(X){ const z=X.off; if(!z || !z.n) return ""; const ks=RSL_K.filter(([k])=>Math.abs(z[k])>.004), L=ks.map(([k,l])=>(ks.length>1?l.toLowerCase()+" ":"")+fm(z[k])+" ₽").join(" · ");
   return `<div class="wifsb"><span class="wifst"><b>Зачёркнуто: ${wifN(z.n)}${L?" — "+L:""}</b><small>${X.net!==X.was.net?`<span class="wfw">Доход − Расход было <u>${wifSg(X.was.net)}</u> · </span>`:""}${X.rest!==X.was.rest?`остаток был <u>${wifSg(X.was.rest)}</u> · `:""}только на экране, до обновления страницы</small></span><button type="button" class="btn sm" data-wif="all">Вернуть всё</button></div>`; }
 /* числа итогов плавно доезжают до нового значения */
-function wifTween(el, a, b, f){ if(!el) return; cancelAnimationFrame(el._wt||0); if(a==null || a===b || matchMedia("(prefers-reduced-motion:reduce)").matches){ el.innerHTML=f(b); return; }
-  const t0=performance.now(), T=420, step=t=>{ const p=Math.min(1,(t-t0)/T), e=1-Math.pow(1-p,3); el.innerHTML=f(p<1 ? r2(a+(b-a)*e) : b); if(p<1) el._wt=requestAnimationFrame(step); }; el._wt=requestAnimationFrame(step); }
+function wifTween(el, a, b, f, dur){ if(!el) return; cancelAnimationFrame(el._wt||0); if(a==null || a===b || matchMedia("(prefers-reduced-motion:reduce)").matches){ el.innerHTML=f(b); return; }
+  const t0=performance.now(), T=dur||420, step=t=>{ const p=Math.min(1,(t-t0)/T), e=1-Math.pow(1-p,3); el.innerHTML=f(p<1 ? r2(a+(b-a)*e) : b); if(p<1) el._wt=requestAnimationFrame(step); }; el._wt=requestAnimationFrame(step); }
 function wifRender(){ const box=document.querySelector("#pv-fin .rsl"); if(!box){ pvFinDraw(); return; } const old=WIF.X, FR=pvFinR(), X=rslData(FR.d1, FR.d2);
   box.querySelector(".rslw").innerHTML=rslCols(X, FR, false); const P=(o,k)=>o&&o.tot?o.tot[k]:null;
   RSL_K.forEach(([k])=>{ wifTween(box.querySelector(`[data-rslp="${k}"] .rslh strong`), P(old,k), X.tot[k], v=>rslM(v)+" ₽"); wifTween(box.querySelector(`[data-rslk="${k}"] b`), P(old,k), X.tot[k], rsl0); });
@@ -99,7 +99,7 @@ cxRegFirst(t=>{ const row=t.closest("#pv-fin .rslw .rslr"); if(!row || WIF.sel.s
   return {row, items:L.done(), label:"Действия с выделенными строками", head:cxHead("Выделено: "+wifN(R.n), "", v?v.textContent:"")}; });
 /* объединённая строка (×N) */
 cxReg(t=>{ const row=t.closest("#pv-fin .rslw .rslr[data-rslg]"); if(!row || !WIF.X) return null; const g=wifFind(WIF.X, row); if(!g) return null; const L=cxList(), op=RSL.open.has(g.id);
-  L.it("open", op?"Свернуть":"Показать, из чего сложилось","open",()=>rslToggle(document.querySelector(`#pv-fin .rslr[data-rslg="${CSS.escape(g.id)}"]`)||row),{kbd:"Enter"}).it("add","Добавить "+RSL_ADD[g.k]+" на этот день","plus",()=>pvItemOpen(null, g.k, g.date));
+  L.it("open", op?"Свернуть":"Показать, из чего сложилось","open",()=>rslToggle(document.querySelector(`#pv-fin .rslr[data-rslg="${CSS.escape(g.id)}"]`)||row),{kbd:"Enter"}).it("add","Добавить "+RSL_ADD[g.k]+(PV().mg?"":" на этот день"),"plus",()=>pvItemOpen(null, g.k, PV().mg?undefined:g.date));
   wifMenu(L, row); L.it("cp","Скопировать сумму","clip",()=>jcxCopy(String(g.v).replace(".",",")));
-  return {row, items:L.done(), label:"Действия со строкой «"+g.name+"»", head:cxHead(wifCut(g.name,80), fd(g.date)+" · "+g.L.length+" "+plural(g.L.length,["позиция","позиции","позиций"]), fm(g.v)+" ₽")}; });
+  return {row, items:L.done(), label:"Действия со строкой «"+g.name+"»", head:cxHead(wifCut(g.name,80), rslWhen(g)+" · "+g.L.length+" "+plural(g.L.length,["позиция","позиции","позиций"]), fm(g.v)+" ₽")}; });
 window.__wif = {st:WIF, sum:wifSum};

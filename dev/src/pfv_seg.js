@@ -802,6 +802,7 @@ const PV_PH = {exp:"например, бензин Гриша", inc:"напри�
 /* выбрали запись, которая уже была, — подставим категорию и подскажем прошлую сумму */
 function pvItemNote(){ const n=($("#pvi-note").value||"").trim().toLowerCase(), h=$("#pvi-hint"); if(!h) return;
   const last=n ? pfArr("pother").filter(x=>(x.note||"").trim().toLowerCase()===n && pvKind(x)===PVI.k && x.id!==PVI.id).sort((a,b)=>a.date<b.date?1:-1)[0] : null;
+  if(PVI.k==="exp" && !PVI.cat && bgManRx.test(n)){ const b=bgCat(); if(b){ PVI.cat=b.id; pvItemCats(); } }
   if(!last){ h.hidden=true; return; }
   if(PVI.k!=="per" && !PVI.cat && last.cat && pvCatOk()){ PVI.cat=last.cat; pvItemCats(); }
   const s=$("#pvi-sum"); h.hidden=false; h.innerHTML=`В прошлый раз ${fd(last.date)} — <b>${fm(+last.sum||0)} ₽</b>${!(+num(s.value)>0)?` <button type="button" class="pvlink" data-pvi="last" data-v="${esc(String(last.sum))}">подставить</button>`:""}`; }
