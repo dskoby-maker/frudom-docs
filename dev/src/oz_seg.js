@@ -1152,7 +1152,7 @@ function ozOwnData(){ const D0=OZ.d||{days:{}}, am=x=>x&&x.startsWith("sku:")&&(
   return M; }
 function ozOwnPage(){ const M=ozOwnData(), D0=OZ.d||{}, nm=x=>(D0.names||{})[x]||(x.startsWith("sku:")?"SKU "+x.slice(4):x), O=getPrefs().ozOwn||{}, tm=ozTm();
   const row=(g, o)=>{ const k=(g==="R"?"R:":"")+o.a, t=O[k]==="t", c=ozCost(o.a+"~t"), cm=ozCost(o.a);
-    return `<div class="ozor${t?" on":""}" data-n="${esc((nm(o.a)+" "+o.a).toLowerCase())}"><span class="ozorn"><b>${esc(nm(o.a))}</b><small>${esc(o.a.startsWith("sku:")?"":o.a)}${o.q?(o.a.startsWith("sku:")?"":" · ")+"продано "+ozPN(o.q)+" шт":""}${o.last?" · последняя продажа "+fd(o.last).slice(0,5):""}</small></span>
+    return `<div class="ozor${t?" on":""}" data-n="${esc((nm(o.a)+" "+o.a).toLowerCase())}"><span class="ozorn"><b>${esc(nm(o.a))}</b><small>${esc(o.a.startsWith("sku:")?"":o.a)}${o.q?(o.a.startsWith("sku:")?"":" · ")+"продано "+ozPN(o.q)+" шт":""}${o.last?" · последняя продажа "+fdS(o.last):""}</small></span>
       ${t?`<label class="ozorc"><span>${tm==="price"?"её цена":"себест. Тани"}</span><input type="text" inputmode="decimal" data-money data-ozc="${esc(o.a)}~t" value="${c==null?"":esc(String(c))}" placeholder="за 1 шт" aria-label="${tm==="price"?"Цена Тани за 1 шт":"Себестоимость Тани за 1 шт"}: ${esc(nm(o.a))}" class="${tm==="price"&&c==null?"miss":""}"></label>`
         :`<label class="ozorc"><span>себест.</span><input type="text" inputmode="decimal" data-money data-ozc="${esc(o.a)}" value="${cm==null?"":esc(String(cm))}" placeholder="за 1 шт" aria-label="Ваша себестоимость за 1 шт: ${esc(nm(o.a))}"></label>`}
       <div class="pfchips ozseg ozorw" data-ozownk="${esc(k)}">${ozChips([["m","Мой"],["t","Тани"]], t?"t":"m", "ozown")}</div></div>`; };

@@ -42,7 +42,7 @@ document.addEventListener("contextmenu", e=>{
 /* клавиша «Меню» / Shift+F10 на строке с фокусом — то же меню */
 document.addEventListener("keydown", e=>{ if(JCX.el || !(e.key==="ContextMenu" || (e.shiftKey && e.key==="F10"))) return; const a=document.activeElement; if(!a || !a.closest || a.closest("input,textarea,select,#jr-body,#ar-body,#cal-body,#ml-list")) return;
   for(const f of CX){ let T=null; try{ T=f(a); }catch(_){} if(T && T.items && T.items.length){ e.preventDefault(); const r=T.row.getBoundingClientRect(); jcxOpen(T, r.left+12, Math.min(r.bottom-4, innerHeight-24), true); return; } } });
-const cxDateTxt = iso => { const d=new Date(iso+"T12:00:00"); return isNaN(d) ? fd(iso) : d.getDate()+" "+MONG[d.getMonth()]+", "+["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"][d.getDay()]; };
+const cxDateTxt = iso => { const d=new Date(iso+"T12:00:00"); return isNaN(d) ? fd(iso) : d.getDate()+" "+MONG[d.getMonth()]+(iso.slice(0,4)!==todayISO().slice(0,4)?" "+iso.slice(0,4):"")+", "+["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"][d.getDay()]; };
 const cxIsoAdd = (iso, n) => { const d=new Date(iso+"T12:00:00"); d.setDate(d.getDate()+n); return jIso(d); };
 const cxTabOk = t => { const b=document.querySelector(`nav.tabs button[data-tab="${t}"]`); return !!b && !b.hidden && (b.classList.contains("insub") || getComputedStyle(b).display!=="none"); };
 

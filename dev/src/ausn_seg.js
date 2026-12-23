@@ -52,7 +52,8 @@ function auCalc(s, y){
   const got=(useBank?bank:pay+oth+stX)+man, fut=due+plan, all=got+fut;
   /* темп: только для текущего года */
   let pace=0, hit="";
-  if(+today.slice(0,4)===y && got>0){ const st=new Date(y,0,1), now=new Date(), end=new Date(y+1,0,1), k=Math.max(1,(now-st)/864e5);
+  const dGo=(new Date()-new Date(y,0,1))/864e5;   /* первые 30 дней года темп не считаем: оплаты декабрьских накладных дают ложный прогноз «лимит скоро кончится» */
+  if(+today.slice(0,4)===y && got>0 && dGo>=30){ const st=new Date(y,0,1), end=new Date(y+1,0,1), k=dGo;
     pace=got/k*((end-st)/864e5); if(pace>AU_LIM){ const dHit=new Date(st.getTime()+AU_LIM/(got/k)*864e5); hit=dHit.toLocaleDateString("ru-RU",{month:"long"}); } }
   return {key:!!key, histOk, stX, got, fut, all, left:AU_LIM-got, leftAll:AU_LIM-all, useBank, bank, bankFrom, pay, oth, man, plan, due, nDue, pace, hit};
 }
