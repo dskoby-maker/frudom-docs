@@ -37,15 +37,21 @@ function mnSave(r, msg){ const o=mnObj(r); r.data=JSON.stringify(o); r.upd=new D
 /* новый остаток: на сегодня в историю (за день — последний) */
 function mnSetBal(r, v){ const o=mnObj(r), d=todayISO(); r.bal=String(r2(v)); r.at=new Date().toISOString(); o.h=o.h.filter(x=>x&&x[0]!==d); o.h.push([d, r2(v)]); o.h=o.h.slice(-400); }
 
+/* ---------- «Скрыть личные» (23.12.2026, просьба Даниила: «увидеть, сколько должен или имеет бизнес») ----------
+   Включено (PV().mnb) — из плиток, окон, списка счетов и графика уходят личные счета, личные долги (вид «Личное» в книжке) и личные кредиты.
+   Только вид раздела: данные не меняются, прогноз «Деньги на 30 дней», ИИ и помощник считают всё, как раньше (mnTot() без biz).
+   Долг без вида считается бизнесом — о таких раздел предупреждает. */
+const mnBiz=()=>!!PV().mnb;
+const mnDbMe=(x,m)=>typeof dbCatOf==="function" && dbCatOf(x,m)==="me";
 /* ---------- итоги ---------- */
-function mnTot(){
-  const L=mnLive(), has=L.filter(mnHas), sum=f=>r2(has.filter(f).reduce((a,r)=>a+mnRub(r),0));
+function mnTot(only){
+  const L=mnLive().filter(r=>!only||!mnMe(r)), has=L.filter(mnHas), sum=f=>r2(has.filter(f).reduce((a,r)=>a+mnRub(r),0));
   const acc=sum(()=>1), biz=sum(r=>!mnMe(r)), me=sum(mnMe);
   const docs=D.journal.filter(j=>j.snap && !isArch(j)).map(j=>({j, p:payOf(j)})).filter(x=>x.p.left>0.004), inv=r2(docs.reduce((a,x)=>a+x.p.left,0));
-  const dbl=typeof dbAll==="function"?dbAll():pfArr("debts"), dIn=dbl.filter(x=>x.side===DB_IN), dOut=dbl.filter(x=>x.side===DB_OUT);
+  const dbm=typeof dbCatMap==="function"?dbCatMap():{}, dbl=(typeof dbAll==="function"?dbAll():pfArr("debts")).filter(x=>!only||!mnDbMe(x,dbm)), dIn=dbl.filter(x=>x.side===DB_IN), dOut=dbl.filter(x=>x.side===DB_OUT);
   const din=r2(dIn.reduce((a,x)=>a+dbLeft(x),0)), dout=r2(dOut.reduce((a,x)=>a+dbLeft(x),0));
   const tax=r2(dOut.filter(x=>typeof isTax==="function" && isTax(x)).reduce((a,x)=>a+dbLeft(x),0));
-  const crs=(typeof crOpen==="function"?crOpen():[]).map(r=>{ try{ const k=crCalc(r), o=crObj(r); return {r, debt:r2((+k.debt||0)*((typeof CR_RATE!=="undefined"&&CR_RATE[(o&&o.cur)||"RUB"])||1)), eur:!!(o&&o.cur&&o.cur!=="RUB"), me:o&&o.own==="me"}; }catch(e){ return null; } }).filter(x=>x&&x.debt>0.004);
+  const crs=(typeof crOpen==="function"?crOpen():[]).map(r=>{ try{ const k=crCalc(r), o=crObj(r); return {r, debt:r2((+k.debt||0)*((typeof CR_RATE!=="undefined"&&CR_RATE[(o&&o.cur)||"RUB"])||1)), eur:!!(o&&o.cur&&o.cur!=="RUB"), me:o&&o.own==="me"}; }catch(e){ return null; } }).filter(x=>x&&x.debt>0.004&&(!only||!x.me));
   const cr=r2(crs.reduce((a,x)=>a+x.debt,0)), owed=r2(inv+din), owe=r2(dout+cr);
   const stale=L.filter(r=>!mnApi(r) && (!mnHas(r) || (mnAge(r)||0)>MN_STALE));
   const eur=has.some(r=>mnCur(r)!=="RUB") || crs.some(x=>x.eur);
@@ -58,10 +64,28 @@ function mnAi(){ if(!mnRows().length) return null; const T=mnTot();
     свободные_деньги:T.net, счета:T.L.map(r=>({счёт:r.title, банк:r.bank, чей:r.own, ип:r.sup?supSurname(r.sup):"", валюта:mnCur(r), остаток:mnHas(r)?+r.bal:null, остаток_на:(r.at||"").slice(0,10), авто:mnApi(r)})),
     история_всего:mnHist(90).filter((x,i,a)=>i%7===0||i===a.length-1).map(x=>({дата:x.d, всего:x.v}))}; }
 /* всего на счетах по дням (последний известный остаток каждого счёта) */
-function mnHist(days){ const L=mnLive(), td=todayISO(), from=jIso(new Date(Date.now()-days*864e5)), H=L.map(r=>({r, h:mnObj(r).h.filter(x=>x&&x[0]).slice().sort((a,b)=>a[0]<b[0]?-1:1)})).filter(x=>x.h.length);
+function mnHist(days, only){ const L=mnLive().filter(r=>!only||!mnMe(r)), td=todayISO(), from=jIso(new Date(Date.now()-days*864e5)), H=L.map(r=>({r, h:mnObj(r).h.filter(x=>x&&x[0]).slice().sort((a,b)=>a[0]<b[0]?-1:1)})).filter(x=>x.h.length);
   if(!H.length) return []; const first=H.reduce((a,x)=>!a||x.h[0][0]<a?x.h[0][0]:a,""), start=first>from?first:from, out=[];
   for(let d=start; d<=td; d=jIso(new Date(Date.parse(d+"T12:00:00")+864e5))){ let v=0; H.forEach(x=>{ let last=null; for(const p of x.h){ if(p[0]<=d) last=p[1]; else break; } if(last!=null) v+=(+last)*MN_RATE[mnCur(x.r)]; }); out.push({d, v:r2(v)}); }
   return out; }
+
+/* что личного есть вообще: счета, долги, кредиты — для кнопки и строки «скрыто» */
+function mnPers(){ const L=mnLive().filter(mnMe), m=typeof dbCatMap==="function"?dbCatMap():{}, A=(typeof dbAll==="function"?dbAll():pfArr("debts")).filter(x=>dbLeft(x)>0.004), D1=A.filter(x=>mnDbMe(x,m)), sm=(l,f)=>r2(l.reduce((a,x)=>a+f(x),0));
+  const C=mnTot().crs.filter(x=>x.me), none=A.filter(x=>typeof dbCatOf==="function" && !dbCatOf(x,m)), i=D1.filter(x=>x.side===DB_IN), o=D1.filter(x=>x.side===DB_OUT);
+  return {n:L.length+D1.length+C.length, accN:L.length, acc:sm(L,mnRub), inN:i.length, inS:sm(i,dbLeft), outN:o.length, outS:sm(o,dbLeft), crN:C.length, crS:sm(C,x=>x.debt), none, noneS:sm(none,dbLeft)}; }
+const MN_EYE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="sl" d="M4 4l16 16"/></svg>';
+function mnBizBar(P){ if(!mnBiz()) return ""; const p=[P.accN&&`счета ${pvdK(P.acc)}`, P.crN&&`кредиты ${pvdK(P.crS)}`, P.outN&&`вы должны ${pvdK(P.outS)}`, P.inN&&`вам должны ${pvdK(P.inS)}`].filter(Boolean);
+  return `<div class="mnbz"><div class="mnbz-t"><b>Показан только бизнес</b><span>${p.length?"Скрыто личное: "+p.join(" · "):"Личного сейчас нет"}</span>${P.none.length?`<button type="button" class="mnbz-w" data-mnnone>${P.none.length} ${plural(P.none.length,["долг","долга","долгов"])} на ${fm(P.noneS)} ₽ без вида: ${P.none.slice(0,3).map(x=>esc(x.name||"—")).join(", ")}${P.none.length>3?" и ещё "+(P.none.length-3):""} — считаю бизнесом. Отметить ›</button>`:""}</div></div>`; }
+/* плавно: числа плиток набегают, личные счета сворачиваются / раскрываются */
+function mnBizSet(on){ const box=$("#pv-money"), rm=matchMedia("(prefers-reduced-motion: reduce)").matches||typeof Element.prototype.animate!=="function", K=["acc","in","out","net"], v=T=>({acc:T.acc,in:T.owed,out:T.owe,net:T.net}), a=v(mnTot(mnBiz()));
+  const old=on&&!rm&&box?box.querySelector('.mng[data-mng="me"]'):null, h=old?old.offsetHeight:0, gh=old?old.cloneNode(true):null;
+  PV().mnb=on?1:0; if(MNU.open && on && mnMe(mnRows().find(r=>r.id===MNU.open)||{})) MNU.open=""; saveLocal(); mnDraw(); if(rm||!box) return; const b=v(mnTot(on));
+  K.forEach(k=>{ const el=box.querySelector(`[data-mnt="${k}"] b`); if(el && a[k]!==b[k]) mnRoll(el, a[k], b[k]); });
+  const fold=(el,H,show)=>{ const g=14, S={height:H+"px",opacity:1,marginTop:"0px"}, Z={height:"0px",opacity:0,marginTop:-g+"px"}; el.style.overflow="hidden"; const an=el.animate(show?[Z,S]:[S,Z],{duration:380,easing:"cubic-bezier(.3,.7,.1,1)"}); const end=()=>{ if(show) el.style.overflow=""; else el.remove(); }; an.finished.then(end,end); };
+  if(gh){ gh.querySelectorAll("[id]").forEach(x=>x.removeAttribute("id")); gh.removeAttribute("data-mng"); gh.inert=true; gh.setAttribute("aria-hidden","true"); const L=box.querySelectorAll(".mng"), at=L.length?L[L.length-1]:box.querySelector(".dbempty"); if(at){ at.after(gh); fold(gh, h, false); } }
+  const nw=box.querySelector('.mng[data-mng="me"]'); if(!on && nw) fold(nw, nw.offsetHeight, true);
+  const br=box.querySelector(".mnbz"); if(on && br) fold(br, br.offsetHeight, true); }
+function mnRoll(el, a, b){ const t0=performance.now(), D1=520, f=t=>{ if(!el.isConnected) return; const p=Math.min(1,(t-t0)/D1), e=1-Math.pow(1-p,3); el.textContent=fm(p<1?r2(a+(b-a)*e):b)+" ₽"; if(p<1) requestAnimationFrame(f); }; el.textContent=fm(a)+" ₽"; requestAnimationFrame(f); }
 
 /* ---------- обновить из банка ---------- */
 async function mnSync(force){
@@ -104,29 +128,30 @@ function mnPresets(){ const S=D.suppliers||[], f=rx=>{ const x=S.find(s=>rx.test
     {k:"ozsk", title:"Озон Банк · ИП Скобёлкин", bank:"Озон Банк", own:"Бизнес", sup:sk},
     {k:"ozsh", title:"Озон Банк · ИП Суховерхова", bank:"Озон Банк", own:"Бизнес", sup:sh},
     {k:"ozme", title:"Озон Банк — личный (Суховерхова)", bank:"Озон Банк", own:"Личный", sup:""}].filter(p=>!mnRows().some(r=>norm(r.title)===norm(p.title))); }
-function mnChart(){ const S=mnHist(90); if(S.length<2) return "";
+function mnChart(){ const S=mnHist(90, mnBiz()); if(S.length<2) return "";
   const W=640, H=120, v=S.map(x=>x.v), lo=Math.min(0,...v), hi=Math.max(...v)||1, Y=x=>8+(hi-x)/((hi-lo)||1)*(H-16), X=i=>i*(W/(S.length-1));
   const d=S.map((x,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(x.v).toFixed(1)).join(" "), a=d+` L${W} ${H} L0 ${H} Z`;
   const k30=S.length>30?S[S.length-31]:S[0], ch=r2(S[S.length-1].v-k30.v), mn=S.reduce((a,x)=>x.v<a.v?x:a,S[0]);
-  return `<div class="mnch"><div class="mnchh"><b>Как менялись деньги на счетах</b><small>с ${fd(k30.d)}: <span class="${ch<0?"neg":"pos"}">${ch>=0?"+":"−"}${fm(Math.abs(ch))} ₽</span> · меньше всего было ${fm(mn.v)} ₽ (${fd(mn.d)})</small></div>
+  return `<div class="mnch"><div class="mnchh"><b>Как менялись деньги на счетах${mnBiz()?" бизнеса":""}</b><small>с ${fd(k30.d)}: <span class="${ch<0?"neg":"pos"}">${ch>=0?"+":"−"}${fm(Math.abs(ch))} ₽</span> · меньше всего было ${fm(mn.v)} ₽ (${fd(mn.d)})</small></div>
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${a}"/><path class="ln" d="${d}"/></svg><small class="mnchf">Только счета, у которых записан остаток. Каждый день — последний известный остаток каждого счёта.</small></div>`; }
 function mnDraw(){
-  const box=$("#pv-money"); if(!box) return; const T=mnTot(), G=mnGroups(T.L), pre=mnPresets(), td=todayISO();
+  const box=$("#pv-money"); if(!box) return; const bz=mnBiz(), T=mnTot(bz), G=mnGroups(T.L), P=mnPers(), pre=mnPresets().filter(p=>!bz||p.own!=="Личный");
   if(!MNU.busy && mnSrvOk() && Date.now()-MNU.at>20*60e3) setTimeout(()=>mnSync(false), 50);
   const tile=(k,cls,t,v,s)=>`<button type="button" class="mnt ${cls}" data-mnt="${k}"><small>${t}</small><b>${v}</b><span>${s}</span></button>`;
   box.innerHTML=`<div class="mn${MNU.anim?" anim":""}">
-    <div class="dbhead mnhead"><div><h2>Деньги</h2><small>Сколько денег на всех счетах, сколько вам должны и сколько должны вы — одной картиной.</small></div>
+    <div class="dbhead mnhead"><div><div class="mnh2"><h2>Деньги</h2>${P.n||bz?`<button type="button" class="mneye${bz?" on":""}" data-mnbiz aria-pressed="${bz}" title="${bz?"Вернуть личные счета, долги и кредиты":"Убрать личные счета, долги и кредиты — останется только бизнес"}">${MN_EYE}<span>${bz?"Показать личные":"Скрыть личные"}</span></button>`:""}</div><small>${bz?"Только бизнес: сколько у него денег, сколько ему должны и сколько должен он.":"Сколько денег на всех счетах, сколько вам должны и сколько должны вы — одной картиной."}</small></div>
       <div class="mnhb"><button type="button" class="btn sm" data-mnsync ${MNU.busy||!mnSrvOk()?"disabled":""}>${MNU.busy?`<span class="fxspin"></span>Обновляю…`:pvIco("bank")+"Обновить из банка"}</button><button type="button" class="btn sm pri" data-mnadd ${mnSrvOk()?"":"disabled"}>+ Счёт</button></div></div>
     ${!mnSrvOk()?`<p class="note mnerr">Скрипт таблицы старый — обновите Code.gs (нужна версия 87). До этого счета не сохранятся, поэтому добавлять их пока нельзя.</p>`:MNU.err?`<p class="note mnerr">${esc(MNU.err)}</p>`:""}
     <div class="mnkpi">
-      ${tile("acc","", "На счетах сейчас", fm(T.acc)+" ₽", T.L.length?"бизнес "+pvdK(T.biz)+" · личные "+pvdK(T.me)+(T.miss?` · <em class="warn">без остатка: ${T.miss}</em>`:""):"счета ещё не добавлены")}
-      ${tile("in","pos", "Вам должны", fm(T.owed)+" ₽", "накладные "+pvdK(T.inv)+(T.din?" · долги "+pvdK(T.din):""))}
-      ${tile("out","neg", "Вы должны", fm(T.owe)+" ₽", (T.cr?"кредиты "+pvdK(T.cr):"кредитов нет")+(T.tax?" · налоги "+pvdK(T.tax):"")+(T.dout-T.tax>0.004?" · долги "+pvdK(r2(T.dout-T.tax)):""))}
-      ${tile("net", T.net<0?"bad":"due", "Свободные деньги", fm(T.net)+" ₽", "если всё вернут и вы всё отдадите")}</div>
+      ${tile("acc","", bz?"На счетах бизнеса":"На счетах сейчас", fm(T.acc)+" ₽", T.L.length?(bz?T.L.length+" "+plural(T.L.length,["счёт","счёта","счетов"]):"бизнес "+pvdK(T.biz)+" · личные "+pvdK(T.me))+(T.miss?` · <em class="warn">без остатка: ${T.miss}</em>`:""):"счета ещё не добавлены")}
+      ${tile("in","pos", bz?"Бизнесу должны":"Вам должны", fm(T.owed)+" ₽", "накладные "+pvdK(T.inv)+(T.din?" · долги "+pvdK(T.din):""))}
+      ${tile("out","neg", bz?"Бизнес должен":"Вы должны", fm(T.owe)+" ₽", (T.cr?"кредиты "+pvdK(T.cr):"кредитов нет")+(T.tax?" · налоги "+pvdK(T.tax):"")+(T.dout-T.tax>0.004?" · долги "+pvdK(r2(T.dout-T.tax)):""))}
+      ${tile("net", T.net<0?"bad":"due", bz?"Свободно у бизнеса":"Свободные деньги", fm(T.net)+" ₽", bz?"если все рассчитаются":"если всё вернут и вы всё отдадите")}</div>
+    ${mnBizBar(P)}
     ${T.stale.length?`<p class="mnstale">${pvIco("alert")}<span>Давно не обновляли: ${T.stale.slice(0,4).map(r=>"«"+esc(r.title)+"»").join(", ")}${T.stale.length>4?" и ещё "+(T.stale.length-4):""} — цифры могут быть неточными.</span></p>`:""}
     ${pre.length&&mnSrvOk()?`<div class="mnpre"><div><b>Ваши счета без банка по API</b><small>Т-Бизнес подтягивается сам. Озон Банк и личные карты сайту остаток не отдают — добавьте их и впишите остаток.</small></div>
       <div class="mnprec">${pre.map(p=>`<button type="button" class="btn ghost sm" data-mnpre="${p.k}">+ ${esc(p.title)}</button>`).join("")}${pre.length>1?`<button type="button" class="btn sm pri" data-mnpre="*">Добавить все ${pre.length}</button>`:""}</div></div>`:""}
-    ${G.length?G.map(g=>`<section class="mng"><h3><span>${esc(g.t)}</span><b>${fm(g.s)} ₽</b></h3><div class="mnl">${g.L.map(mnRow).join("")}</div></section>`).join("")
+    ${G.length?G.map(g=>`<section class="mng" data-mng="${esc(g.k)}"><h3><span>${esc(g.t)}</span><b>${fm(g.s)} ₽</b></h3><div class="mnl">${g.L.map(mnRow).join("")}</div></section>`).join("")
       :`<div class="dbempty"><b>Счетов пока нет</b><span class="muted">Нажмите «Обновить из банка» — подтянутся счета Т-Бизнеса. Остальные — «+ Счёт».</span></div>`}
     ${mnChart()}
     ${T.eur?`<p class="mnfoot">Евро в итогах — по курсу 1 € = 100 ₽.</p>`:""}
@@ -134,19 +159,19 @@ function mnDraw(){
   MNU.anim=false; }
 
 /* ---------- подробности плиток ---------- */
-function mnBreak(k){ const T=mnTot(); CARD_RE=()=>mnBreak(k);
+function mnBreak(k){ const bz=mnBiz(), T=mnTot(bz); CARD_RE=()=>mnBreak(k);
   const row=(t,s,v,go,cls)=>`<button type="button" class="pvddr" data-mngo="${go}"><span>${esc(t)}<small>${esc(s)}</small></span><em class="${cls||""}">${fm(v)} ₽</em><i aria-hidden="true">›</i></button>`;
   let h="", tt="", sub="";
-  if(k==="in"){ tt="Вам должны"; sub=fm(T.owed)+" ₽";
+  if(k==="in"){ tt=bz?"Бизнесу должны":"Вам должны"; sub=fm(T.owed)+" ₽";
     h=row("Неоплаченные накладные", T.docs.length+" "+plural(T.docs.length,["накладная","накладные","накладных"])+(T.docs.length?" · самой старой "+daysSince(T.docs.reduce((a,x)=>x.j.date<a?x.j.date:a,"9999"))+" дн.":""), T.inv, "inv", "pos")
      +T.dIn.map(x=>row(x.name||"—", "книжка долгов"+(x.due?" · вернуть до "+fd(x.due):""), dbLeft(x), "db", "pos")).join(""); }
-  else if(k==="out"){ tt="Вы должны"; sub=fm(T.owe)+" ₽";
+  else if(k==="out"){ tt=bz?"Бизнес должен":"Вы должны"; sub=fm(T.owe)+" ₽";
     h=T.crs.map(x=>row(x.r.title, (x.me?"личный":"бизнес")+" · остаток долга"+(x.eur?" (из евро, 1 € = 100 ₽)":""), x.debt, "cr:"+x.r.id, "neg")).join("")
      +T.dOut.map(x=>row(x.name||"—", (typeof isTax==="function"&&isTax(x)?"налог · "+(taxEstOf(x)?"примерно":"сумма от налоговой"):"книжка долгов")+(x.due?" · вернуть до "+fd(x.due):""), dbLeft(x), "db", "neg")).join(""); }
-  else { tt="Свободные деньги"; sub="на счетах + вам должны − вы должны";
-    h=row("На счетах сейчас", T.L.length+" "+plural(T.L.length,["счёт","счёта","счетов"]), T.acc, "acc")+row("Вам должны", "накладные и книжка долгов", T.owed, "in", "pos")+row("Вы должны", "кредиты и книжка долгов", -T.owe, "out", "neg")
+  else { tt=bz?"Свободные деньги бизнеса":"Свободные деньги"; sub=bz?"на счетах бизнеса + ему должны − он должен":"на счетах + вам должны − вы должны";
+    h=row(bz?"На счетах бизнеса":"На счетах сейчас", T.L.length+" "+plural(T.L.length,["счёт","счёта","счетов"]), T.acc, "acc")+row(bz?"Бизнесу должны":"Вам должны", "накладные и книжка долгов", T.owed, "in", "pos")+row(bz?"Бизнес должен":"Вы должны", "кредиты и книжка долгов", -T.owe, "out", "neg")
      +`<div class="pvddr st"><span><b>Итого</b><small>столько останется, если всё вернут и вы всё отдадите</small></span><em class="${T.net<0?"neg":""}"><b>${fm(T.net)} ₽</b></em></div>`; }
-  openCard(`<div class="dc-head"><div><div class="dc-kicker">Деньги</div><h3>${tt}</h3><div class="dc-sub">${sub}</div></div><button class="dc-x" data-dc="close" aria-label="Закрыть">×</button></div>
+  openCard(`<div class="dc-head"><div><div class="dc-kicker">Деньги${bz?" · только бизнес, личное скрыто":""}</div><h3>${tt}</h3><div class="dc-sub">${sub}</div></div><button class="dc-x" data-dc="close" aria-label="Закрыть">×</button></div>
     <div class="pvddl">${h||`<p class="muted">Ничего нет.</p>`}</div>`, false, ()=>{});
   const d=$("#fd-dcard"); d.classList.add("pvd-d");
   d.addEventListener("click", e=>{ const b=e.target.closest("[data-mngo]"); if(!b) return; const g=b.dataset.mngo;
@@ -181,6 +206,8 @@ function mnEdit(r){ const isNew=!r, x=r||{title:"", bank:"Озон Банк", ow
 /* ---------- нажатия ---------- */
 function mnClick(e){ const t=e.target;
   const tl=t.closest("[data-mnt]"); if(tl){ const k=tl.dataset.mnt; if(k==="acc") mnScroll(); else mnBreak(k); return; }
+  if(t.closest("[data-mnbiz]")){ mnBizSet(!mnBiz()); return; }
+  if(t.closest("[data-mnnone]")){ PV().v="debt"; PV().dv=""; DBUI.cat="none"; DBUI.flt="open"; saveLocal(); pvDraw(); window.scrollTo({top:0, behavior:"smooth"}); return; }
   if(t.closest("[data-mnsync]")){ mnSync(true); return; }
   if(t.closest("[data-mnadd]")){ if(mnSrvOk()) mnEdit(null); return; }
   const pr=t.closest("[data-mnpre]"); if(pr){ if(!mnSrvOk()) return; const P=mnPresets(), L=pr.dataset.mnpre==="*"?P:P.filter(p=>p.k===pr.dataset.mnpre);
@@ -199,4 +226,4 @@ function mnBalSave(id){ const r=mnRows().find(x=>x.id===id), i=$("#mn-bal"); if(
   toast("ok","Остаток сохранён", (was!=null?mnMoney(was,mnCur(r))+" → ":"")+mnMoney(+num(v),mnCur(r))); }
 function mnKey(e){ if(e.key==="Enter" && e.target.id==="mn-bal"){ e.preventDefault(); mnBalSave(MNU.open); }
   if(e.key==="Escape" && e.target.id==="mn-bal"){ e.preventDefault(); MNU.open=""; mnDraw(); } }
-window.__mn={ai:()=>mnAi(), tot:()=>mnTot(), oldSrv:()=>{ mnMerge(undefined); PV().v="money"; pvDraw(); }};   /* для тестов */
+window.__mn={ai:()=>mnAi(), tot:b=>mnTot(b), pers:()=>mnPers(), oldSrv:()=>{ mnMerge(undefined); PV().v="money"; pvDraw(); }};   /* для тестов */
