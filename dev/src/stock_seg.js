@@ -155,12 +155,13 @@ function skModal(render, wide){
   d.addEventListener("cancel",e=>{ e.preventDefault(); if(document.getElementById("fd-help")){ closeHelp(); return; } if(NAV.st.length) navBack(); else skClose(); });   /* Esc сначала закрывает подсказку, потом — назад */
   d.addEventListener("close",()=>{ if(d._bye) return; d._bye=1; if(NAV.st.length&&navBack()) return; if(SKM&&SKM.d===d) SKM=null; navReset(); d.remove(); });   /* закрыли снаружи (кнопка «Назад» в приложении) */
   d.addEventListener("click",e=>{ if(e.target===d){ const r=d.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) skClose(); } });
-  navOpen(d, re, prev);
-  d.showModal(); requestAnimationFrame(()=>d.classList.add("in")); navAfter(d); return d; }
+  const mode=navOpen(d, re, prev), old=morphOld(true);
+  if(old&&old.parentNode) old.parentNode.insertBefore(d, old);
+  if(old) morphShow(old, d, mode); else{ d.showModal(); requestAnimationFrame(()=>d.classList.add("in")); } navAfter(d); return d; }
 function skModalRefresh(){ if(!SKM) return; const d=SKM.d, st=d.scrollTop, act=document.activeElement, keep=act&&d.contains(act)&&act.dataset&&act.dataset.keep;
   if(keep) return;   /* пользователь печатает в поле — не перерисовываем под рукой */
   d.innerHTML=SKM.render(); if(d.dataset.nav) navDecorate(d); d.scrollTop=st; }
-function skClose(now){ if(!SKM) return; const d=SKM.d; SKM=null; if(now) navStash(d); else navReset(); d._bye=1; if(now){ try{ d.close(); }catch(x){} d.remove(); return; } d.classList.add("out"); setTimeout(()=>{ try{ d.close(); }catch(x){} d.remove(); },180); }
+function skClose(now){ if(!SKM) return; const d=SKM.d; SKM=null; if(now) navStash(d); else navReset(); d._bye=1; if(now){ if(d.open&&morphOk()){ if(MORPH.hold&&MORPH.hold!==d) morphDrop(MORPH.hold); MORPH.hold=d; queueMicrotask(()=>{ if(MORPH.hold===d){ MORPH.hold=null; morphDrop(d); } }); return; } try{ d.close(); }catch(x){} d.remove(); return; } if(MORPH.d===d) MORPH.fin(); d.classList.add("out"); setTimeout(()=>{ try{ d.close(); }catch(x){} d.remove(); },180); }
 const skHQ = k => HELP[k] ? `<button type="button" class="hq" data-hq="${esc(k)}" aria-label="Подсказка: ${esc(k)}">?</button>` : "";
 const skHead = (kick, title, sub, help) => `<div class="dc-head"><div><div class="dc-kicker">${kick}</div><h3>${title}${help?skHQ(help):""}</h3>${sub?`<p class="muted sk-sub">${sub}</p>`:""}</div><button class="dc-x" data-sk="close" aria-label="Закрыть">×</button></div>`;
 const skIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-5 9 5v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M7 20v-7h10v7M7 16h10"/></svg>`;

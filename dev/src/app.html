@@ -57,7 +57,11 @@
 #fd-app .dcard .dc-back{display:flex;width:fit-content;max-width:100%;align-items:center;gap:2px;border:0;background:transparent;color:var(--accent);font:600 13px/1.2 var(--ui);padding:5px 10px 5px 4px;margin:-4px 0 8px -6px;border-radius:99px;cursor:pointer;transition:background-color .15s,transform .15s}#fd-app .dcard .dc-back svg{width:18px;height:18px;flex:none;transition:transform .18s cubic-bezier(.2,.8,.2,1)}#fd-app .dcard .dc-back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fd-app .dcard .dc-back:hover{background:var(--accent-soft)}#fd-app .dcard .dc-back:hover svg{transform:translateX(-3px)}#fd-app .dcard .dc-back:active{transform:scale(.97)}#fd-app .dcard .dc-back:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #fd-app dialog.dcard.nav{opacity:1;transform:none;transition:none}#fd-app dialog.dcard.nav::backdrop{animation:none}#fd-app dialog.dcard.nav.out{opacity:0;transform:translateY(10px) scale(.98);transition:opacity .2s ease,transform .2s ease}
 #fd-app dialog.dcard.nav.fwd>*{animation:dcnavf .3s cubic-bezier(.2,.8,.2,1) backwards}#fd-app dialog.dcard.nav.back>*{animation:dcnavb .3s cubic-bezier(.2,.8,.2,1) backwards}
-#fd-app dialog.dcard.morph::backdrop{opacity:0}#fd-app dialog.dcard.morph{box-shadow:none}
+/* переход между окнами (24.12.2026): стекло, тень и затемнение держит одна подложка .dcshell, у самих окон на это время их нет — поэтому ничего не мигает */
+#fd-app dialog.dcard.morph{background:none!important;box-shadow:none!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;will-change:transform,opacity}
+#fd-app dialog.dcard.morph::backdrop{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;animation:none}
+#fd-app .dcshell,#fd-app .dcshell[popover]{position:fixed;inset:auto;margin:0;padding:0;box-sizing:border-box;max-width:none;max-height:none;min-width:0;min-height:0;overflow:visible;pointer-events:none;will-change:left,top,width,height}
+#fd-app .dcshell::backdrop{background:rgba(28,34,32,.38);backdrop-filter:blur(2px)}
 @keyframes dcnavf{from{opacity:0;transform:translateX(32px)}}@keyframes dcnavb{from{opacity:0;transform:translateX(-32px)}}
 @media (prefers-reduced-motion:reduce){#fd-app dialog.dcard.nav.fwd>*,#fd-app dialog.dcard.nav.back>*{animation:none}}
 #fd-app .dcard .dc-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
@@ -4377,7 +4381,7 @@ html,body,#fd-app,#fd-app *,dialog,dialog *,.cpk-pop,.cpk-pop *{-webkit-tap-high
 #fd-app .status,#fd-app .userchip{background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-color:rgba(255,255,255,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px -4px rgba(28,34,32,.2);transition:box-shadow .2s,background .2s}
 #fd-app .status:hover,#fd-app .userchip:hover{background:rgba(255,255,255,.88)}
 /* всплывающие окна и уведомления */
-#fd-app dialog.dcard{background:rgba(255,255,255,.84);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff,0 30px 70px -20px rgba(28,20,30,.4)}
+#fd-app dialog.dcard,#fd-app .dcshell{background:rgba(255,255,255,.84);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 #fff,0 30px 70px -20px rgba(28,20,30,.4)}
 #fd-app .dcard .dc-tw,#fd-app .dcard .dc-hist{background:rgba(255,255,255,.55);border-color:rgba(28,34,32,.08)}
 #fd-app .dcard .dc-t th{background:rgba(242,243,239,.7)}
 #fd-toasts .fd-toast{background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 #fff,0 18px 40px -16px rgba(28,20,30,.35)}
@@ -4390,8 +4394,8 @@ html,body,#fd-app,#fd-app *,dialog,dialog *,.cpk-pop,.cpk-pop *{-webkit-tap-high
   /* на телефоне карточкам без размытия — быстрее прокрутка */
   #fd-app .card{background:rgba(255,255,255,.8)}
 }
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#fd-app dialog.dcard,#fd-toasts .fd-toast{background:rgba(255,255,255,.96)}#fd-app header.top::before{background:#F2F3EF}}
-@media (prefers-reduced-transparency:reduce){#fd-app .card,#fd-app dialog.dcard,#fd-toasts .fd-toast{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}#fd-app header.top::before{background:#F2F3EF;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#fd-app dialog.dcard,#fd-app .dcshell,#fd-toasts .fd-toast{background:rgba(255,255,255,.96)}#fd-app header.top::before{background:#F2F3EF}}
+@media (prefers-reduced-transparency:reduce){#fd-app .card,#fd-app dialog.dcard,#fd-app .dcshell,#fd-toasts .fd-toast{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}#fd-app header.top::before{background:#F2F3EF;-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* мягкая цветная подсветка позади уведомлений — по смыслу: зелёная (готово), жёлтая (внимание), красная (ошибка), сливовая (сведения, загрузка) */
 #fd-toasts .fd-toast,#fd-fresh{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 13%,rgba(255,255,255,.9)) 0%,rgba(255,255,255,.9) 62%);border-color:color-mix(in srgb,var(--c) 24%,rgba(255,255,255,.7));box-shadow:inset 0 1px 0 #fff,0 0 0 1px color-mix(in srgb,var(--c) 10%,transparent),0 16px 38px -14px color-mix(in srgb,var(--c) 60%,transparent),0 0 34px -6px color-mix(in srgb,var(--c) 34%,transparent)}
 #fd-fresh{border:1px solid color-mix(in srgb,var(--c) 24%,#fff);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6)}
@@ -4486,7 +4490,7 @@ html.fd-dark dialog,html.fd-dark :popover-open{--glass-sh:0 0 0 1px rgba(56,40,2
 html.fd-dark #fd-app::before{background:radial-gradient(900px 520px at 8% -6%,rgba(56,40,27,.05),transparent 62%),linear-gradient(180deg,#FFFDF2,#FFFDEF)}
 html.fd-dark #fd-app header.top{border-bottom-color:#E3DDD8;box-shadow:none}
 html.fd-dark #fd-app header.top::before{background:rgba(255,253,239,.82)}
-html.fd-dark :is(#fd-app .card,#fd-app dialog.dcard,#fd-toasts .fd-toast,#tkf-pan,#tkf-fab){background:#F6F2F0;border-color:#ECE7E3;box-shadow:0 0 0 1px rgba(56,40,27,.05)!important}
+html.fd-dark :is(#fd-app .card,#fd-app dialog.dcard,#fd-app .dcshell,#fd-toasts .fd-toast,#tkf-pan,#tkf-fab){background:#F6F2F0;border-color:#ECE7E3;box-shadow:0 0 0 1px rgba(56,40,27,.05)!important}
 html.fd-dark #fd-app .card:hover{box-shadow:0 0 0 1px rgba(56,40,27,.09)!important}
 html.fd-dark #fd-app nav.tabs button:hover{background:#EFEAE7}
 html.fd-dark #fd-app nav.tabs button[aria-selected="true"]{background:#38281B;color:#F9F4F0;box-shadow:none}
@@ -6080,7 +6084,7 @@ const TICON={ok:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" str
    Окна открываются через showModal и встают в «верхний слой» браузера; уведомления тоже кладём туда (popover) и поднимаем над последним окном. */
 function toastTop(){ const box=document.getElementById("fd-toasts"); if(!box || !box.children.length) return;
   /* внутрь верхнего открытого окна — иначе браузер делает уведомление некликабельным (всё вне окна «заморожено») */
-  const dl=[...document.querySelectorAll("dialog[open]")].filter(d=>!d.classList.contains("out")).pop(), host=dl||document.body;
+  const dl=[...document.querySelectorAll("dialog[open]")].filter(d=>!d.classList.contains("out")&&!(d._bye&&d.classList.contains("morph"))).pop(), host=dl||document.body;
   const pop=typeof box.showPopover==="function";
   if(pop && !box.hasAttribute("popover")) box.setAttribute("popover","manual");
   if(box.parentElement!==host) host.appendChild(box);
@@ -10218,14 +10222,14 @@ function navOpen(d, re, prev){
   else NAV.st=[];
   if(mode){ d.classList.add("nav",mode); setTimeout(()=>d.classList.remove("fwd","back"),450); }
   navDecorate(d); return mode; }
-function navAfter(d){ if(d._sc){ d.scrollTop=d._sc; d._sc=0; } dcFit(d); }
+function navAfter(d){ if(d._sc){ const w=d._sc; d.scrollTop=w; d._sc=0; const got=d.scrollTop; if(got<w-1) queueMicrotask(()=>{ if(d.isConnected && Math.abs(d.scrollTop-got)<2) d.scrollTop=w; }); } dcFit(d); }   /* часть окон заполняется сразу после открытия — прокрутку ставим ещё раз */
 const IC_BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
 function navDecorate(d){ const h=d.querySelector(".dc-head>div"); if(!h) return; const o=h.querySelector(".dc-back"); if(o) o.remove();
   const t=NAV.st[NAV.st.length-1]; if(!t) return;
   h.insertAdjacentHTML("afterbegin",`<button type="button" class="dc-back" data-navback title="Вернуться: ${esc(t.full)} (Esc)" aria-label="Назад: ${esc(t.full)}">${IC_BACK}<span>${esc(t.label)}</span></button>`); }
 function navBack(){ const t=NAV.st.pop(); if(!t) return false;
   if(document.querySelector("#dc-cm.dirty")) cmSave();
-  NAV.back={scroll:t.scroll}; const keep=document.getElementById("fd-dcard"); MORPH.from=keep&&keep.open&&morphOk()?keep:null;
+  NAV.back={scroll:t.scroll}; const keep=navDlg(); MORPH.from=keep&&keep.open&&morphOk()?keep:null;
   document.querySelectorAll("#fd-app dialog.dcard[data-nav]").forEach(x=>{ x._bye=1; if(x===MORPH.from) return; try{ x.close(); }catch(e){} x.remove(); });
   if(typeof SKM!=="undefined") SKM=null;
   try{ t.re(); }catch(e){ console.error(e); }
@@ -10261,38 +10265,60 @@ function lastDocsCard(cid, keep){ const c=cus(cid); if(!c) return; const all=ldD
       if(a==="ldmore"){ const sc=(document.getElementById("fd-dcard")||{}).scrollTop||0; LD.more+=30; lastDocsCard(cid, true); const d=document.getElementById("fd-dcard"); if(d) d.scrollTop=sc; return; } });
 }
 document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest("#d-lastdocs"); if(!b) return; e.preventDefault(); const cid=D.draft&&D.draft.customerId; if(cid) lastDocsCard(cid); });
-/* ---------- окно плавно меняет размер (13.11.2026): переход между окнами разного размера (документ → закупка и назад) —
-   одно окно «перетекает» из старого размера в новый: старое и новое обрезаются одним и тем же прямоугольником, который едет
-   от старого места к новому; содержимое старого гаснет, нового — проявляется. Старое окно живёт до конца анимации, без id ---------- */
-const MORPH={from:null, ms:420, ease:"cubic-bezier(.22,.9,.24,1)", until:0};
+/* ---------- плавный переход между окнами (13.11.2026, переделан 24.12.2026 — раньше на миг пропадали содержимое, тень и стекло) ----------
+   На время перехода стекло, тень и затемнение рисует одна подложка .dcshell: она едет от места старого окна к месту нового и ни на кадр
+   не исчезает. Поверх неё старое содержимое гаснет, а новое одновременно проявляется; шапки обоих привязаны к верхнему краю подложки.
+   Старт — в микрозадаче: многие окна заполняются сразу после openCard, до этого их настоящий размер неизвестен.
+   from — окно, из которого вернулись «Назад»; hold — окно склада, закрытое ради следующего; fin — сразу закончить текущий переход. */
+const MORPH={from:null, hold:null, ms:480, ease:"cubic-bezier(.32,.2,.1,1)", until:0, fin:null, d:null, shell:null};
 const morphWait=()=>{ const w=MORPH.until-Date.now(); return w>0 ? new Promise(r=>setTimeout(r, w)) : Promise.resolve(); };   /* тяжёлую отрисовку — после анимации, иначе она «съедает» кадры */
-const morphOk=()=>typeof Element.prototype.animate==="function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-function morphRun(old, d, mode){
-  const A=old.getBoundingClientRect(), B=d.getBoundingClientRect();
-  if(!A.width||!B.width||(Math.abs(A.width-B.width)<24&&Math.abs(A.height-B.height)<48)) return false;
-  const rad=el=>parseFloat(getComputedStyle(el).borderTopLeftRadius)||0, rA=rad(old), rB=rad(d);
-  const ins=(R,box,r)=>`inset(${R.top-box.top}px ${box.right-R.right}px ${box.bottom-R.bottom}px ${R.left-box.left}px round ${r}px)`;
-  const T={duration:MORPH.ms, easing:MORPH.ease}; MORPH.until=Date.now()+MORPH.ms+40;
-  old._morph=1; old.removeAttribute("id"); d.classList.remove("fwd","back"); d.classList.add("morph");
-  const dx=mode==="back"?-14:14;
-  old.animate([{clipPath:ins(A,A,rA),opacity:1},{opacity:1,offset:.22},{opacity:0,offset:.55},{clipPath:ins(B,A,rB),opacity:0}], Object.assign({fill:"forwards"},T));   /* у окна полупрозрачный фон — старое гасим целиком, чтобы не просвечивало */
-  [...old.children].forEach(c=>c.animate([{opacity:1,transform:"none"},{opacity:0,transform:`translateX(${-dx}px) scale(.985)`}], {duration:170, easing:"ease-in", fill:"forwards"}));
-  const an=d.animate([{clipPath:ins(A,B,rA),opacity:0},{opacity:1,offset:.2},{clipPath:ins(B,B,rB),opacity:1}], T);
-  [...d.children].forEach(c=>c.animate([{opacity:0,transform:`translateX(${dx}px)`},{opacity:1,transform:"none"}], {duration:300, delay:Math.round(MORPH.ms*.62), easing:"cubic-bezier(.2,.8,.2,1)", fill:"backwards"}));
-  let done=0; const fin=()=>{ if(done) return; done=1; try{ old.close(); }catch(e){} old.remove(); if(!d.isConnected) return; d.classList.remove("morph");
-    d.animate([{boxShadow:"0 0 0 rgba(28,34,32,0)"},{boxShadow:getComputedStyle(d).boxShadow}], {duration:220, easing:"ease-out"}); };
-  an.finished.then(fin, fin); setTimeout(fin, MORPH.ms+900);   /* запасной выход, если анимацию отменили */
-  return true; }
+const morphOk=()=>typeof Element.prototype.animate==="function" && typeof HTMLElement.prototype.showPopover==="function" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* старое окно закрываем и тут же открываем снова, чтобы оно встало НАД подложкой, — для остального кода оно не закрывалось */
+document.addEventListener("close", e=>{ const t=e.target; if(t&&t._reshow){ t._reshow--; e.stopImmediatePropagation(); } }, true);
+const morphDrop=o=>{ if(!o) return; o._bye=1; try{ o.close(); }catch(e){} o.remove(); };
+/* какое окно сменяет новое: sk — новое окно складское (карточку под ним трогаем, только если она сама уходит) */
+function morphOld(sk){ const c=document.getElementById("fd-dcard"), f=MORPH.from, h=MORPH.hold; MORPH.from=MORPH.hold=null; const live=x=>x&&x.open&&x.isConnected;
+  const o=live(f)?f:live(h)?h:live(c)&&!c._bye&&(!sk||c._going)?c:null;
+  if(h&&h!==o) morphDrop(h); if(!sk&&c&&c!==o){ c._bye=1; c.remove(); }
+  if(!o) return null; if(!morphOk()){ morphDrop(o); return null; }
+  o._bye=1; o._morph=1; return o; }   /* id у старого остаётся: на нём держится оформление (#fd-dcard …), без него окно на миг «раздевалось»; новое стоит в разметке раньше — поиск по id находит его */
+const morphCalm=el=>{ try{ el.getAnimations({subtree:true}).forEach(a=>{ const t=a.effect&&a.effect.getComputedTiming(); if(t&&isFinite(t.endTime)) a.finish(); }); }catch(e){} };   /* появление строк внутри окна — сразу готово, крутилки не трогаем */
+/* вызывается вместо d.showModal(): old — старое окно, mode — fwd / back / "" (то же окно обновилось) */
+function morphShow(old, d, mode){
+  const run=MORPH.d===old&&MORPH.shell, R0=(run?MORPH.shell:old).getBoundingClientRect(), op0=+getComputedStyle(old).opacity||0, rad=el=>getComputedStyle(el).borderRadius; const A={left:R0.left,top:R0.top,width:R0.width,height:R0.height,r:rad(run?MORPH.shell:old)};
+  if(MORPH.fin) MORPH.fin(); const app=document.getElementById("fd-app"), same=!mode&&navKey(old)===navKey(d);
+  const box=R=>({left:R.left+"px",top:R.top+"px",width:R.width+"px",height:R.height+"px",borderRadius:R.r});
+  const sh=document.createElement("div"); sh.className="dcshell"; sh.setAttribute("popover","manual"); sh.setAttribute("aria-hidden","true"); Object.assign(sh.style, box(A)); app.appendChild(sh); sh.showPopover();
+  const st=old.scrollTop; old.classList.remove("out","fwd","back"); old.classList.add("nav","in","morph"); old._reshow=(old._reshow||0)+1; old.close(); old.showModal(); old.scrollTop=st;
+  d.classList.remove("fwd","back"); d.classList.add("nav","in","morph"); d.showModal();
+  let done=0, anim=[]; const ms=same?300:MORPH.ms;
+  const fin=()=>{ if(done) return; done=1; if(MORPH.fin===fin){ MORPH.fin=MORPH.d=MORPH.shell=null; } morphDrop(old); d.classList.remove("morph"); anim.forEach(a=>{ try{ a.cancel(); }catch(e){} }); sh.remove(); };
+  MORPH.fin=fin; MORPH.d=d; MORPH.shell=sh; MORPH.until=Date.now()+ms+40; d.addEventListener("close", fin); setTimeout(fin, ms+900);   /* запасной выход */
+  queueMicrotask(()=>{ if(done) return; if(!d.isConnected||!d.open){ fin(); return; }
+    morphCalm(old); morphCalm(d); const R1=d.getBoundingClientRect(), B={left:R1.left,top:R1.top,width:R1.width,height:R1.height,r:rad(d)};
+    if(!A.width||!B.width || same&&Math.abs(A.width-B.width)<2&&Math.abs(A.height-B.height)<2){ fin(); return; }   /* то же окно того же размера — просто подменяем */
+    const T={duration:ms, easing:MORPH.ease, fill:"both"}, go=(el,k,o)=>{ const a=el.animate(k, Object.assign({},T,o||{})); anim.push(a); return a; };
+    const clip=(X,Y)=>`inset(0px ${X.width-Y.width}px ${X.height-Y.height}px 0px round ${Y.r})`, mv=(x,y)=>`translate(${x}px,${y}px)`, dx=A.left-B.left, dy=A.top-B.top;
+    const main=go(sh, [box(A), box(B)]);
+    go(old, [{clipPath:clip(A,A),transform:mv(0,0)},{clipPath:clip(A,B),transform:mv(-dx,-dy)}]);
+    go(d,   [{clipPath:clip(B,A),transform:mv(dx,dy)},{clipPath:clip(B,B),transform:mv(0,0)}]);
+    const bye=go(old, [{opacity:op0},{opacity:0}], {duration:Math.round(ms*.4), delay:Math.round(ms*.04), easing:"ease-in-out"});
+    go(d,   [{opacity:0},{opacity:1}], {duration:Math.round(ms*.52), delay:Math.round(ms*.12), easing:"ease-in-out"});
+    const sx=mode==="back"?-18:mode==="fwd"?18:0;
+    if(sx){ const kids=el=>[...el.children].filter(c=>!c.matches(".dc-head,.dc-sb,[popover]")).slice(0,40);
+      kids(old).forEach(c=>go(c, [{transform:"none"},{transform:mv(-sx,0)}])); kids(d).forEach(c=>go(c, [{transform:mv(sx,0)},{transform:"none"}])); }
+    bye.finished.then(()=>morphDrop(old), ()=>{});   /* погасло — убираем сразу, не ждём конца */
+    main.finished.then(fin, ()=>{}); });
+}
 function openCard(html, wide, onAct){
   if(typeof zkpCollapse==="function" && ZKP.open) zkpCollapse();   /* редактор закупки на вкладке «Закупка» — у него те же id, что в окне */
   const re=CARD_RE; CARD_RE=null; const prev=navPrev();
-  const old=document.getElementById("fd-dcard"), keep=old&&old.open&&old.isConnected&&morphOk()&&(!old._bye||old===MORPH.from); if(old){ old._bye=1; if(!keep) old.remove(); else old.removeAttribute("id"); }
-  if(old===MORPH.from) MORPH.from=null;
+  const keep=morphOld();
   const d=document.createElement("dialog"); d.id="fd-dcard"; d.className="dcard"+(wide==="zk"?" wide xwide zkpage":wide?" wide":""); d.innerHTML=html;
-  const app=document.getElementById("fd-app"); if(keep) app.insertBefore(d, old); else app.appendChild(d);   /* новое — раньше старого: поиск по id находит новое */
+  const app=document.getElementById("fd-app"); if(keep&&keep.parentNode===app) app.insertBefore(d, keep); else app.appendChild(d);   /* новое — раньше старого: поиск по id находит новое */
   /* go — переход в другое окно: старое гасим чуть позже, чтобы новое успело встать на его место без мигания */
-  const close=go=>{ if(d.classList.contains("out")) return; const cmb=d.querySelector("#dc-cm.dirty"); if(cmb) cmSave(); if(!go) d._bye=1; const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setTimeout(()=>{ if(!d.isConnected||d._morph) return; d.classList.add("out"); setTimeout(()=>{ d._bye=1; try{ d.close(); }catch(x){} d.remove(); }, rm?0:200); }, go?90:0); };
+  const close=go=>{ if(d.classList.contains("out")) return; const cmb=d.querySelector("#dc-cm.dirty"); if(cmb) cmSave(); if(!go) d._bye=1; else{ d._going=1; setTimeout(()=>{ d._going=0; }, 400); } const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(()=>{ if(!d.isConnected||d._morph) return; if(MORPH.d===d) MORPH.fin(); d.classList.add("out"); setTimeout(()=>{ d._bye=1; try{ d.close(); }catch(x){} d.remove(); }, rm?0:200); }, go?90:0); };
   const closeAll=()=>{ navReset(); close(); };
   d.addEventListener("cancel", e=>{ e.preventDefault(); if(document.getElementById("fd-help")){ closeHelp(); return; } if(NAV.st.length) navBack(); else closeAll(); });
   d.addEventListener("close", ()=>{ if(d._bye) return; d._bye=1; if(NAV.st.length&&navBack()) return; if(d.querySelector("#dc-cm.dirty")) cmSave(); navReset(); d.remove(); });   /* закрыли снаружи (кнопка «Назад» в приложении) */
@@ -10300,8 +10326,8 @@ function openCard(html, wide, onAct){
     if(e.target===d){ const r=d.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) closeAll(); return; }
     const b=e.target.closest("[data-dc]"); if(!b) return; const a=b.dataset.dc; if(a==="close"){ closeAll(); return; } close(true); setTimeout(()=>onAct(a, b), 0); });
   const mode=navOpen(d, re, prev);
-  d.showModal(); requestAnimationFrame(()=>d.classList.add("in")); navAfter(d);
-  if(keep && !(mode && morphRun(old, d, mode))){ old._morph=0; try{ old.close(); }catch(e){} old.remove(); } const ct=d.querySelector("#dc-cmt"); if(ct) cmGrow(ct);
+  if(keep) morphShow(keep, d, mode); else{ d.showModal(); requestAnimationFrame(()=>d.classList.add("in")); } navAfter(d);
+  const ct=d.querySelector("#dc-cmt"); if(ct) cmGrow(ct);
 }
 function docCard(j, arch){
   logEvSoft("Просмотр","Открыта накладная: "+jDesc(j),"doc:"+j.id,900000);
