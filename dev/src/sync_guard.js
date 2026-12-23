@@ -97,7 +97,7 @@ function cfHtml(x, n){ const t=x.table, cur=x.current, mine=localRow(t,x.id), an
     : R.length ? `<div class="cf-tbl"><div class="cf-h"><span></span><span>В таблице сейчас</span><span>У вас</span></div>${R.map(r=>`<div class="cf-r"><b>${esc(r.l)}</b><span class="cf-a">${esc(r.a)}</span><span class="cf-b">${esc(r.b)}</span></div>`).join('')}</div>`
     : `<div class="cf-note">Всё, что видно в документе, совпадает — отличается только время сохранения. Смело нажимайте «Оставить как в таблице».</div>`;
   return `<div class="cf-top"><span class="cf-ic" aria-hidden="true">!</span><div><h2>Эту запись уже изменили</h2><p>Пока у вас были несохранённые правки, ту же запись поменяли с другого устройства или другой человек. Ваши правки целы — выберите, что оставить.</p></div></div>
-    <div class="cf-what"><small>${esc(CF_TBL[t]||'Запись')}</small><b>${esc(cfName(t, any, x.id)||'')}</b></div>
+    <div class="cf-what"><small>${esc(t==='mboard'&&/^fin-/.test(x.id||'')?'Где взять деньги':CF_TBL[t]||'Запись')}</small><b>${esc(cfName(t, any, x.id)||'')}</b></div>
     ${body}
     <div class="cf-btns"><button type="button" data-choice="server" class="cf-btn">Оставить как в таблице</button><button type="button" data-choice="mine" class="cf-btn pri">Сохранить мой вариант</button><button type="button" data-choice="later" class="cf-btn ghost">Решить позже</button></div>
     <p class="cf-hint">«Оставить как в таблице» — ваши правки этой записи отменятся. «Сохранить мой вариант» — в таблицу запишется ваше.${n>1?` Ещё таких записей: ${n-1} — спрошу по очереди.`:''}</p>

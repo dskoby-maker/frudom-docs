@@ -135,7 +135,7 @@ function unItemLabel(it){ const b=unPj(it.b), a=unPj(it.a);
     if(!ar(b) && ar(a)) return "в архив: документ "+nm; if(ar(b) && !ar(a)) return "возврат из архива: документ "+nm; }
   if(t==="daytasks" && a && b && String(a.done||"")!==String(b.done||"")) return (a.done?"отметка «сделано»":"снятие отметки «сделано»")+(nm?" "+nm:"");
   if(t==="prices" && a && b) return "цена "+nm;
-  return (!b?"добавление ":!a?"удаление ":"изменение ")+UN_GEN[t]+(nm?" "+nm:""); }
+  return (!b?"добавление ":!a?"удаление ":"изменение ")+(t==="mboard"&&/^fin-/.test((a||b||{}).id||"")?((a||b).id==="fin-cfg"?"настройки «Где взять деньги»":"источника денег"):UN_GEN[t])+(nm&&(a||b||{}).id!=="fin-cfg"?" "+nm:""); }
 function unLabel(g){ const eff=unEff(g); if(!eff.length) return ""; const kk=it=>it.loc?"L:"+it.loc:it.t, pr=it=>{ const i=UN_ORDER.indexOf(kk(it)); return i<0?99:i; };
   eff.sort((x,y)=>pr(x)-pr(y)); const f=eff[0], same=eff.filter(it=>kk(it)===kk(f)).length-1;
   let s=""; try{ s=unItemLabel(f); }catch(e){ s="последнее действие"; } return s+(same>0 && !f.loc?" и ещё "+same:""); }
