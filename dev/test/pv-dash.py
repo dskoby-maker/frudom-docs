@@ -34,7 +34,7 @@ async def run(b, vw, tag):
         {id:'po3', date:todayISO(), kind:PO_PER, sum:'150', note:'Кафе', by:'Даниил'}, {id:'po4', date:pm, kind:PO_EXP, sum:'1000', note:'Бензин', cat:'c-fuel', by:'Даниил'});
       ['po1','po2','po3','po4'].forEach(i=>dirty('pother', i));
       pfArr('debts').push({id:'db1', date:todayISO(), side:DB_OUT, name:'Таня', sum:'700', paid:'0', due:pvdAdd(todayISO(),5), note:'', closed:'', pays:'[]', by:'Даниил'}); dirty('debts','db1');
-      saveLocal(); const p=PV(); p.cr=null; p.m=todayISO().slice(0,7); p.fv='list'; p.fday=''; p.fk=''; p.fcat=''; p.lt='feed'; })()""")
+      saveLocal(); const p=PV(); p.cr=null; p.m=todayISO().slice(0,7); p.fv='cal'; p.fday=''; p.fk=''; p.fcat=''; p.lt='feed'; })()""")
     await pg.click('#pv-seg [data-pv="fin"]'); await pg.wait_for_timeout(700)
     # --- три прибыли: сверка с docProfit напрямую ---
     exp=await ev("""(()=>{ const ids=['pda','pdb','pdc','pdd'], D=__fd.D(); let fact=0, expect=0, miss=0;
@@ -72,7 +72,7 @@ async def run(b, vw, tag):
     await pan.locator('[data-pvdadd="exp"]').click(); await pg.wait_for_timeout(500)
     dv=await pg.input_value('#pvi-date'); ok(dv==d1, f'{tag}: «− Расход» в панели — на выбранный день ({dv})')
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
-    await pg.click('#pv-fin [data-pvv="list"]'); await pg.wait_for_timeout(400)
+    await pg.evaluate("(()=>{const c=document.querySelector('#pv-fin [data-pvall]'); if(c) c.click();})()"); await pg.wait_for_timeout(400)
     # --- таблица и быстрая правка ---
     await pg.evaluate("document.querySelectorAll('#pv-fin .pvfold:not(.open) [data-pvfold]').forEach(b=>b.click())"); await pg.wait_for_timeout(300)
     await pg.click('#pv-fin [data-pvdlt="tbl"]'); await pg.wait_for_timeout(400)
