@@ -23,7 +23,7 @@ function rslData(d1, d2){
   T.L.forEach(x=>{ const k=pvKind(x), nm=(x.note||"").trim() || pvCatOf(x).n, key=(k==="inc" && cn.get(x.date+"|"+norm(nm))) || rslKey(x), g=put(k, x.date, key, nm, {x});
     g.s+=+x.sum||0; if(key==="бг") g.name=BG_NAME; else if(nm.length<g.name.length && !key.startsWith("з:")) g.name=nm; });
   const P=pvdProfit(T), out={T, P, tot:{exp:T.E, inc:r2(P.okP+T.I), per:T.P}, net:P.expect, rest:P.rest, due:P.okDue, paid:r2(P.okPaid+T.I)};
-  out.ids=new Set(T.L.map(x=>x.id)); RSL_K.forEach(([k])=>{ out[k]=[...G[k].values()].map(g=>{ g.s=r2(g.s); return g; }); }); return out; }
+  out.ids=new Set(T.L.map(x=>x.id)); RSL_K.forEach(([k])=>{ out[k]=[...G[k].values()].map(g=>{ g.s=r2(g.s); return g; }); }); out.missN=P.missN; return wifApply(out); }   /* зачёркнутые строки не считаются — wif_seg.js */
 const RSL_ADD = {exp:"расход", inc:"доход", per:"личную трату"};
 /* порядок строк: ключ, подпись по возрастанию / по убыванию, пояснения, направление по умолчанию */
 const RSL_S = [["d","По дате ↑","По дате ↓","сначала старые","сначала новые",1],["s","По сумме ↑","По сумме ↓","от меньшей к большей","от большей к меньшей",-1],["n","А–Я","Я–А","по алфавиту","по алфавиту наоборот",1]];
@@ -32,19 +32,19 @@ const RSL_CMP = {
 function rslSort(L){ const [k,dir]=(PV().rs||"d:1").split(":"), f=RSL_CMP[k]||RSL_CMP.d, m=+dir||1; return L.slice().sort((a,b)=>m*f(a,b) || RSL_CMP.d(a,b) || b.s-a.s); }
 const rsl0 = v => (v<0?"−":"")+fm(Math.abs(v)).split(",")[0];   /* без копеек — для подписей */
 const rslM = v => { const [a,b]=fm(Math.abs(v)).split(","); return `${v<0?"−":""}${a}<i>,${b}</i>`; };
-function rslSub(g){ return g.L.map(it=>{
-    if(it.d){ const d=it.d, j=d.j, pt=kLbl(j); return `<button type="button" class="rslr sub" data-pvdoc="${esc(j.id)}"><span class="rsld"><b class="rslo ${d.miss?"miss":d.st==="paid"?"ok":"due"}"></b></span><span class="rsln">№ ${esc(j.number)}${pt?" · "+esc(pt):""}</span><span class="rsls${d.miss?" miss":d.p<0?" neg":""}">${d.miss?"нет закупки":rslM(d.p)}</span></button>`; }
-    const x=it.x, nm=(x.note||"").trim(), t=g.name===BG_NAME ? nm.replace(/^Банковские гарантии\s*/,"")||nm : nm; return `<button type="button" class="rslr sub" data-pvx="${esc(x.id)}"><span class="rsld"></span><span class="rsln">${esc(t||pvCatOf(x).n)}</span><span class="rsls">${rslM(+x.sum||0)}</span></button>`; }).join(""); }
-function rslRow(g, o){ const one=g.L.length===1, it=g.L[0], op=!one && RSL.open.has(g.id), all=g.miss===g.L.length, doc=g.L.some(i=>i.d), t=todayISO();
+function rslSub(g){ const wo=it=>{ const k=wifKey(it); return WIF.off.has(k)?" wo"+(WIF.neu&&WIF.neu.has(k)?" wn":""):""; }; return g.L.map(it=>{
+    if(it.d){ const d=it.d, j=d.j, pt=kLbl(j); return `<button type="button" class="rslr sub${wo(it)}" data-pvdoc="${esc(j.id)}"><span class="rsld"><b class="rslo ${d.miss?"miss":d.st==="paid"?"ok":"due"}"></b></span><span class="rsln">№ ${esc(j.number)}${pt?" · "+esc(pt):""}</span><span class="rsls${d.miss?" miss":d.p<0?" neg":""}">${d.miss?"нет закупки":rslM(d.p)}</span></button>`; }
+    const x=it.x, nm=(x.note||"").trim(), t=g.name===BG_NAME ? nm.replace(/^Банковские гарантии\s*/,"")||nm : nm; return `<button type="button" class="rslr sub${wo(it)}" data-pvx="${esc(x.id)}"><span class="rsld"></span><span class="rsln">${esc(t||pvCatOf(x).n)}</span><span class="rsls">${rslM(+x.sum||0)}</span></button>`; }).join(""); }
+function rslRow(g, o){ const one=g.L.length===1, it=g.L[0], op=!one && RSL.open.has(g.id), all=g.miss===g.L.length, doc=g.L.some(i=>i.d), t=todayISO(), wo=g.offN===g.L.length, wn=wo && WIF.neu && g.L.some(i=>WIF.neu.has(wifKey(i)));
   const attr = one ? (it.d ? `data-pvdoc="${esc(it.d.j.id)}"` : `data-pvx="${esc(it.x.id)}"`) : `data-rslg="${esc(g.id)}" aria-expanded="${op}"`;
   const dot = g.k==="inc" ? `<b class="rslo ${all?"miss":g.due?"due":"ok"}" title="${all?"нет закупочной цены":g.due?"ждём оплату":"деньги пришли"}"></b>` : "";
   const nw = one ? "" : doc ? g.L.length+" "+plural(g.L.length,["накладная","накладные","накладных"]) : g.L.length+" "+plural(g.L.length,["запись","записи","записей"]);
-  return `<div class="rslg${o.nd?" nd":""}${op?" open":""}${o.i<34&&o.an?" in":""}${g.nw&&!o.an?" nw":""}" data-g="${esc(g.id)}"${o.i<34&&o.an?` style="--d:${o.i*11}ms"`:""}>${o.dt!==""?`<button type="button" class="rsldb${g.date===t?" td":""}" data-rsladd="${g.k}|${g.date}" title="Добавить ${RSL_ADD[g.k]} на ${esc(pvDay(g.date))}" aria-label="Добавить ${RSL_ADD[g.k]} на ${esc(fd(g.date))}"><span>${o.dt}</span></button>`:""}<button type="button" class="rslr" ${attr} title="${esc(fd(g.date)+" · "+g.name+(nw?" · "+nw:""))}"><span class="rsld"></span><span class="rsln">${dot}<span>${esc(g.name)}</span>${one?"":`<em>×${g.L.length}</em>`}</span><span class="rsls${all?" miss":g.s<0?" neg":""}">${all?"нет закупки":rslM(g.s)}${g.miss&&!all?`<u title="Не у всех накладных есть закупка">!</u>`:""}</span></button>${one?"":`<div class="rslx"${op?"":" inert"}><div>${op?rslSub(g):""}</div></div>`}</div>`; }
+  return `<div class="rslg${o.nd?" nd":""}${op?" open":""}${o.i<34&&o.an?" in":""}${g.nw&&!o.an?" nw":""}${wo?" wo":g.offN?" wp":""}${wn?" wn":""}" data-g="${esc(g.id)}"${o.i<34&&o.an?` style="--d:${o.i*11}ms"`:""}>${o.dt!==""?`<button type="button" class="rsldb${g.date===t?" td":""}" data-rsladd="${g.k}|${g.date}" title="Добавить ${RSL_ADD[g.k]} на ${esc(pvDay(g.date))}" aria-label="Добавить ${RSL_ADD[g.k]} на ${esc(fd(g.date))}"><span>${o.dt}</span></button>`:""}<button type="button" class="rslr" ${attr} title="${esc(fd(g.date)+" · "+g.name+(nw?" · "+nw:""))}"><span class="rsld"></span><span class="rsln">${dot}<span>${esc(g.name)}</span>${one?"":`<em>×${g.L.length}</em>`}${g.offN&&!wo?`<em class="wfn" title="Зачёркнуто внутри: ${g.offN}">−${g.offN}</em>`:""}</span><span class="rsls${all?" miss":(wo?g.s:g.v)<0?" neg":""}">${all?"нет закупки":rslM(wo?g.s:g.v)}${g.miss&&!all?`<u title="Не у всех накладных есть закупка">!</u>`:""}</span></button>${one?"":`<div class="rslx"${op?"":" inert"}><div>${op?rslSub(g):""}</div></div>`}</div>`; }
 function rslPanel(k, lbl, X, FR, an){ const f=PV(), [sk,sd]=(f.rs||"d:1").split(":"), L=rslSort(X[k]), n=RSL.n[k], long=FR.d1.slice(0,7)!==FR.d2.slice(0,7), yy=FR.d1.slice(0,4)!==FR.d2.slice(0,4);
   const th=(s, t, c)=>`<button type="button" class="${c}${sk===s?" on":""}" data-rsls="${s}" title="Порядок: ${t.toLowerCase()}">${t}${sk===s&&f.rs&&f.rs!=="d:1"?`<i>${sd==="1"?"↑":"↓"}</i>`:""}</button>`;
   let last=""; const rows=L.slice(0,n).map((g,i)=>{ const nd=sk==="d" && g.date!==last, dt=sk!=="d"||nd ? (long ? fd(g.date).slice(0,5)+(yy?"."+g.date.slice(2,4):"") : +g.date.slice(8)) : ""; last=g.date; return rslRow(g, {nd:nd&&i>0, dt, i, an}); }).join("");
   return `<section class="rslp k-${k}${(f.rk||"exp")===k?" on":""}${long?" long":""}" data-rslp="${k}" aria-label="${lbl}"><header class="rslh"><b>${lbl}</b><strong>${rslM(X.tot[k])} ₽</strong></header>
-    ${k==="inc" && X.T.DL.length ? `<p class="rsli"><span><b class="rslo ok"></b>пришло ${rsl0(X.paid)}</span><span><b class="rslo due"></b>ждём ${rsl0(X.due)}</span>${X.P.missN?`<button type="button" data-pvmiss title="В сумму не входят, пока не вписана закупка"><b class="rslo miss"></b>без закупки: ${X.P.missN} ›</button>`:""}</p>`:""}
+    ${k==="inc" && X.T.DL.length ? `<p class="rsli"><span><b class="rslo ok"></b>пришло ${rsl0(X.paid)}</span><span><b class="rslo due"></b>ждём ${rsl0(X.due)}</span>${X.missN?`<button type="button" data-pvmiss title="В сумму не входят, пока не вписана закупка"><b class="rslo miss"></b>без закупки: ${X.missN} ›</button>`:""}</p>`:""}
     <div class="rslt">${th("d","Дата","rsld")}${th("n","Наименование","rsln")}${th("s","Руб","rsls")}</div>
     ${rows || `<p class="rsle">За этот период ничего нет</p>`}${L.length>n?`<button type="button" class="rslm" data-rsln="${k}">Показать ещё ${Math.min(300, L.length-n)} из ${L.length-n}</button>`:""}<button type="button" class="rslad" data-rsladd="${k}|"><i>+</i>Добавить ${RSL_ADD[k]}</button></section>`; }
 const rslCols = (X, FR, an) => RSL_K.map(([v,l])=>rslPanel(v, l, X, FR, an)).join("");
@@ -53,7 +53,7 @@ function rslSortHtml(){ const [k,d]=(PV().rs||"d:1").split(":"), i=RSL_S.findInd
 /* новый порядок: строки плавно переезжают на свои места (только те, что рядом с экраном) */
 function rslResort(rs){ const f=PV(), box=document.querySelector("#pv-fin .rsl"); f.rs=rs; saveLocal(); if(!box){ pvFinDraw(); return; }
   const w=box.querySelector(".rslw"), was=new Map(); w.querySelectorAll(".rslg").forEach(e=>was.set(e.dataset.g, e.getBoundingClientRect().top));
-  const FR=pvFinR(), X=rslData(FR.d1, FR.d2); RSL.sig=[FR.d1,FR.d2,f.rs].join("|"); w.innerHTML=rslCols(X, FR, false);
+  const FR=pvFinR(), X=rslData(FR.d1, FR.d2); RSL.sig=[FR.d1,FR.d2,f.rs].join("|"); w.innerHTML=rslCols(X, FR, false); wifDeco(X);
   const so=box.querySelector(".rslso"), tmp=document.createElement("div"); tmp.innerHTML=rslSortHtml(); so.firstElementChild.style.cssText=tmp.firstElementChild.style.cssText; [...so.querySelectorAll("button")].forEach((b,i)=>{ const n=tmp.querySelectorAll("button")[i]; b.className=n.className; b.textContent=n.textContent; b.title=n.title; b.setAttribute("aria-pressed", n.getAttribute("aria-pressed")); });
   if(matchMedia("(prefers-reduced-motion:reduce)").matches) return;
   const mv=[]; w.querySelectorAll(".rslg").forEach(e=>{ const r=e.getBoundingClientRect(); if(!r.height || r.bottom<-80 || r.top>innerHeight+80) return; const o=was.get(e.dataset.g), dy=o==null?24:Math.max(-180, Math.min(180, o-r.top)); if(dy) mv.push([e, dy, o==null || Math.abs(o-r.top)>180]); });
@@ -73,7 +73,7 @@ function rslSync(view){ const h=document.querySelector("#pv-fin .rslfh"); if(!h)
 function rslFrame(view, body){ const box=$("#pv-fin"), head=rslHead();
   if(RSL.head!==head || !box.querySelector(":scope>.rslfh")){ box.innerHTML=`<div class="rslfh">${head}</div><div id="pv-fsr"></div><div id="pv-fmain"></div>`; RSL.head=head; }
   const nm=document.createElement("div"); nm.id="pv-fmain"; if(view==="sheet"){ nm.className="rsl"; nm.dataset.k=PV().rk; } nm.innerHTML=body; box.querySelector("#pv-fmain").replaceWith(nm);
-  rslSync(view); pvFsDraw(); }
+  rslSync(view); pvFsDraw(); wifDeco(); }
 /* переключение вида: подложка едет сразу, потом рисуем новый вид, старый уходит в одну сторону, новый приезжает с другой, высота карточки меняется плавно */
 function rslGo(v){ const f=PV(), was=f.fv==="sheet"?"sheet":"cal", t=todayISO(), tk=++RSL.tk; f.fv=v==="sheet"?"sheet":"cal"; f.fday="";
   if(f.fv==="cal" && !f.cr && f.m===t.slice(0,7)){ f.fday=t; pvFoOpen("list", true); } saveLocal(); rslSync(f.fv);
@@ -89,11 +89,12 @@ function rslSwap(old, oh, dir){ const box=$("#pv-fin"), nm=$("#pv-fmain"); if(!b
   RSL.an=[out, inn]; if(Math.abs(a-b)>8){ nm.style.overflow="clip"; RSL.an.push(nm.animate([{height:a+"px"},{height:b+"px"}], {duration:470, easing:ez})); }
   inn.onfinish=()=>{ nm.style.overflow=""; box.classList.remove("rslsw"); }; }
 matchMedia("(max-width:900px)").addEventListener("change", ()=>{ const b=$("#pv-fin"); if(b && b.offsetParent && b.querySelector(".rslfh")) pvFinDraw(); });
-function rslHtml(){ const f=PV(), FR=pvFinR(), X=rslData(FR.d1, FR.d2), k=f.rk=RSL_K.some(x=>x[0]===f.rk)?f.rk:"exp", sig=[FR.d1,FR.d2,f.rs||"d:1"].join("|"), an=RSL.sig!==sig && !RSL.swap; if(RSL.idsSig!==FR.d1+FR.d2){ RSL_K.forEach(([k])=>X[k].forEach(g=>{ g.nw=false; })); RSL.idsSig=FR.d1+FR.d2; } RSL.ids=X.ids; RSL.sig=sig;
+function rslHtml(){ const f=PV(), FR=pvFinR(), X=rslData(FR.d1, FR.d2), k=f.rk=RSL_K.some(x=>x[0]===f.rk)?f.rk:"exp", sig=[FR.d1,FR.d2,f.rs||"d:1"].join("|"), an=RSL.sig!==sig && !RSL.swap; if(RSL.idsSig!==FR.d1+FR.d2){ RSL_K.forEach(([k])=>X[k].forEach(g=>{ g.nw=false; })); RSL.idsSig=FR.d1+FR.d2; } RSL.ids=X.ids; RSL.sig=sig; WIF.X=X;
   const big=(v, l, d)=>`<button type="button" data-pvdk="${d}" title="Из чего сложилось"><small>${l}</small><b class="${v<0?"neg":"pos"}">${v>0?"+":""}${rslM(v)} ₽</b></button>`;
   return `
       ${D.poSrv?"":`<p class="note">Пока скрипт таблицы старый, записи хранятся только на этом устройстве. <button type="button" class="btn sm" id="srvOldHow">Как обновить</button></p>`}
       <div class="rsltp"><div class="rslsum">${big(X.net,"Доход − Расход","expect")}${big(X.rest,"Остаток после личных","rest")}</div><div class="fdseg rslso" role="group" aria-label="Порядок">${rslSortHtml()}</div></div>
+      <div class="wifs${X.off.n?" open":""}"${X.off.n?"":" inert"}><div>${wifStrip(X)}</div></div>
       <div class="rslk" role="tablist" style="--i:${RSL_K.findIndex(x=>x[0]===k)}">${RSL_K.map(([v,l])=>`<button type="button" role="tab" class="k-${v}${v===k?" on":""}" data-rslk="${v}" aria-selected="${v===k}"><small>${l}</small><b>${rsl0(X.tot[v])}</b></button>`).join("")}<i aria-hidden="true"></i></div>
       <div class="rslw">${rslCols(X, FR, an)}</div>
       ${rslNar()?`<p class="rslft">${rslTools()}</p>`:""}`; }
@@ -108,8 +109,8 @@ function rslTab(k){ const f=PV(), box=document.querySelector("#pv-fin .rsl"), ix
   const p=box.querySelector(".rslp.on"); if(p && p.animate && !matchMedia("(prefers-reduced-motion:reduce)").matches) p.animate([{opacity:0, transform:`translateX(${dir*36}px)`},{opacity:1, transform:"none"}], {duration:260, easing:"cubic-bezier(.22,.8,.3,1)"}); }
 function rslToggle(b){ const id=b.dataset.rslg, w=b.parentElement, x=w.querySelector(".rslx"), on=!RSL.open.has(id), k=id.split("|")[0];
   if(on){ const FR=pvFinR(), g=rslData(FR.d1, FR.d2)[k].find(z=>z.id===id); if(!g) return; RSL.open.add(id); x.firstElementChild.innerHTML=rslSub(g); void x.offsetHeight; } else RSL.open.delete(id);
-  w.classList.toggle("open", on); b.setAttribute("aria-expanded", on); x.inert=!on; }
-function rslClick(e){ const t=e.target;
+  w.classList.toggle("open", on); b.setAttribute("aria-expanded", on); x.inert=!on; if(WIF.sel.size) wifDeco(); }
+function rslClick(e){ const t=e.target; if(wifClick(e)) return true;
   const k=t.closest("[data-rslk]"); if(k){ rslTab(k.dataset.rslk); return true; }
   const g=t.closest("[data-rslg]"); if(g){ rslToggle(g); return true; }
   const s=t.closest("[data-rsls]"); if(s){ const [c,d]=(PV().rs||"d:1").split(":"), v=s.dataset.rsls; rslResort(v+":"+(c===v ? -d : RSL_S.find(x=>x[0]===v)[5])); return true; }
