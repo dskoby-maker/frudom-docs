@@ -271,7 +271,7 @@ function pvdEdSave(i, cancel){ const E=PVD.ed; if(!E) return; PVD.ed=null; const
   setTimeout(()=>{ const r=document.querySelector(`#pv-fin [data-pvdrow="${x.id}"]`); if(r) r.classList.add("fresh"); }, 30); }
 
 /* ---------- ИИ-анализ ---------- */
-function pvdAiData(){ const FR=pvFinR(), d1=FR.d1==="0000"?pvdAdd(todayISO(),-365):FR.d1, d2=FR.d2==="9999"?todayISO():FR.d2, T=pvFinTot(d1,d2), P=pvdProfit(T), mon=FR.mon;
+function pvdAiData(FR0){ const FR=FR0||pvFinR(), d1=FR.d1==="0000"?pvdAdd(todayISO(),-365):FR.d1, d2=FR.d2==="9999"?todayISO():FR.d2, T=pvFinTot(d1,d2), P=pvdProfit(T), mon=FR.mon;
   const months=[]; const base=(mon&&mon!=="all"?mon:todayISO().slice(0,7)); for(let k=5;k>=0;k--){ const m=pvShift(base,-k), a=m+"-01", b=jIso(new Date(+m.slice(0,4), +m.slice(5,7), 0)), t=pvFinTot(a,b), docs=t.DL;
     const rev=r2(docs.reduce((s,x)=>s+x.pay.tot,0)); months.push({месяц:m, продажа:rev, прибыль_накладных:t.dp, доходы:t.I, расходы:t.E, личные:t.P, бизнес_заработал:t.B, накладных:t.docs, без_закупки:t.miss, маржа_проц:rev?Math.round(t.dp/rev*1000)/10:null, расходы_по_категориям:Object.fromEntries(Object.entries(pvdCatSpend(a,b)).map(([id,s])=>[pvCat(id).n, r2(s)]))}); }
   const docs=D.journal.filter(j=>j.snap && !isArch(j) && j.date>=d1 && j.date<=d2).map(docProfit);
