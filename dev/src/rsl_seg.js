@@ -3,10 +3,11 @@
    Одна строка = один день + одна статья (расходы, личные) или один заказчик (доходы — прибыль с его накладных этого дня).
    Своих данных нет: записи `pother` и накладные из pvFinTot. Накладные без закупки в сумму не входят (прибыль неизвестна) —
    поэтому «Доход − Расход» = «Ожидаемая», «Остаток» = «Остаётся вам» из «Сводки».
+   Виды: «Список» и «Календарь и сводка» (rslGo — плавный переход, шапка rslHead общая и не перерисовывается).
    PV(): fv="sheet", rk — вкладка на телефоне, rs — порядок. RSL — раскрытые строки и состояние анимации (до перезагрузки). */
-const RSL = {open:new Set(), sig:"", from:null, n:{exp:300, inc:300, per:300}, find:false, seg:null};
+const RSL = {open:new Set(), sig:"", from:null, n:{exp:300, inc:300, per:300}, find:false, head:"", tk:0, swap:false};
 const RSL_K = [["exp","Расходы"],["inc","Доходы"],["per","Личные"]];
-const RSL_V = [["sheet","Список"],["cal","Календарь"],["list","Сводка"]];
+const RSL_V = [["sheet","Список"],["cal","Календарь и сводка"]];
 const rslBg = s => /банковск\S*\s+гарант|(^|[^а-яa-z])бг([^а-яa-z]|$)/.test(s);
 /* статья записи: без номеров, знаков и окончаний — «Достависта мгу» = «Достависта МГУ 2», «Бенз» = «Бензин», все гарантии — одна */
 function rslKey(x){ const n=norm(x.note); if(bgIs(x) || rslBg(n)) return "бг";
@@ -16,13 +17,16 @@ function rslKey(x){ const n=norm(x.note); if(bgIs(x) || rslBg(n)) return "бг";
 const rslCus = j => { const c=(j.snap&&j.snap.c)||{}; return (c.priv?c.name:"") || cusNm(j.customerId) || c.name || "Заказчик"; };
 function rslData(d1, d2){
   const T=pvFinTot(d1, d2), G={exp:new Map(), inc:new Map(), per:new Map()}, cn=new Map();
-  const put=(k, date, key, name, it)=>{ const id=k+"|"+date+"|"+key; let g=G[k].get(id); if(!g){ g={id, k, date, name, L:[], s:0, miss:0, due:0}; G[k].set(id, g); } g.L.push(it); return g; };
+  const put=(k, date, key, name, it)=>{ const id=k+"|"+date+"|"+key; let g=G[k].get(id); if(!g){ g={id, k, date, name, L:[], s:0, miss:0, due:0}; G[k].set(id, g); } g.L.push(it); if(it.x && RSL.ids && !RSL.ids.has(it.x.id)) g.nw=true; return g; };
   T.DL.forEach(d=>{ const nm=rslCus(d.j), key="з:"+(d.j.customerId||"")+":"+norm(nm), g=put("inc", d.date, key, nm, {d}); cn.set(d.date+"|"+norm(nm), key);
     if(d.miss) g.miss++; else { g.s+=d.p; if(d.st!=="paid") g.due++; } });
   T.L.forEach(x=>{ const k=pvKind(x), nm=(x.note||"").trim() || pvCatOf(x).n, key=(k==="inc" && cn.get(x.date+"|"+norm(nm))) || rslKey(x), g=put(k, x.date, key, nm, {x});
     g.s+=+x.sum||0; if(key==="бг") g.name=BG_NAME; else if(nm.length<g.name.length && !key.startsWith("з:")) g.name=nm; });
   const P=pvdProfit(T), out={T, P, tot:{exp:T.E, inc:r2(P.okP+T.I), per:T.P}, net:P.expect, rest:P.rest, due:P.okDue, paid:r2(P.okPaid+T.I)};
-  RSL_K.forEach(([k])=>{ out[k]=[...G[k].values()].map(g=>{ g.s=r2(g.s); return g; }); }); return out; }
+  out.ids=new Set(T.L.map(x=>x.id)); RSL_K.forEach(([k])=>{ out[k]=[...G[k].values()].map(g=>{ g.s=r2(g.s); return g; }); }); return out; }
+const RSL_ADD = {exp:"расход", inc:"доход", per:"личную трату"};
+/* порядок строк: ключ, подпись по возрастанию / по убыванию, пояснения, направление по умолчанию */
+const RSL_S = [["d","По дате ↑","По дате ↓","сначала старые","сначала новые",1],["s","По сумме ↑","По сумме ↓","от меньшей к большей","от большей к меньшей",-1],["n","А–Я","Я–А","по алфавиту","по алфавиту наоборот",1]];
 const RSL_CMP = {
   d:(a,b)=>a.date<b.date?-1:a.date>b.date?1:0, s:(a,b)=>a.s-b.s, n:(a,b)=>a.name.localeCompare(b.name,"ru") };
 function rslSort(L){ const [k,dir]=(PV().rs||"d:1").split(":"), f=RSL_CMP[k]||RSL_CMP.d, m=+dir||1; return L.slice().sort((a,b)=>m*f(a,b) || RSL_CMP.d(a,b) || b.s-a.s); }
@@ -35,31 +39,64 @@ function rslRow(g, o){ const one=g.L.length===1, it=g.L[0], op=!one && RSL.open.
   const attr = one ? (it.d ? `data-pvdoc="${esc(it.d.j.id)}"` : `data-pvx="${esc(it.x.id)}"`) : `data-rslg="${esc(g.id)}" aria-expanded="${op}"`;
   const dot = g.k==="inc" ? `<b class="rslo ${all?"miss":g.due?"due":"ok"}" title="${all?"нет закупочной цены":g.due?"ждём оплату":"деньги пришли"}"></b>` : "";
   const nw = one ? "" : doc ? g.L.length+" "+plural(g.L.length,["накладная","накладные","накладных"]) : g.L.length+" "+plural(g.L.length,["запись","записи","записей"]);
-  return `<div class="rslg${o.nd?" nd":""}${op?" open":""}${o.i<34&&o.an?" in":""}"${o.i<34&&o.an?` style="--d:${o.i*11}ms"`:""}><button type="button" class="rslr" ${attr} title="${esc(fd(g.date)+" · "+g.name+(nw?" · "+nw:""))}"><span class="rsld${g.date===t?" td":""}">${o.dt}</span><span class="rsln">${dot}<span>${esc(g.name)}</span>${one?"":`<em>×${g.L.length}</em>`}</span><span class="rsls${all?" miss":g.s<0?" neg":""}">${all?"нет закупки":rslM(g.s)}${g.miss&&!all?`<u title="Не у всех накладных есть закупка">!</u>`:""}</span></button>${one?"":`<div class="rslx"${op?"":" inert"}><div>${op?rslSub(g):""}</div></div>`}</div>`; }
+  return `<div class="rslg${o.nd?" nd":""}${op?" open":""}${o.i<34&&o.an?" in":""}${g.nw&&!o.an?" nw":""}" data-g="${esc(g.id)}"${o.i<34&&o.an?` style="--d:${o.i*11}ms"`:""}>${o.dt!==""?`<button type="button" class="rsldb${g.date===t?" td":""}" data-rsladd="${g.k}|${g.date}" title="Добавить ${RSL_ADD[g.k]} на ${esc(pvDay(g.date))}" aria-label="Добавить ${RSL_ADD[g.k]} на ${esc(fd(g.date))}"><span>${o.dt}</span></button>`:""}<button type="button" class="rslr" ${attr} title="${esc(fd(g.date)+" · "+g.name+(nw?" · "+nw:""))}"><span class="rsld"></span><span class="rsln">${dot}<span>${esc(g.name)}</span>${one?"":`<em>×${g.L.length}</em>`}</span><span class="rsls${all?" miss":g.s<0?" neg":""}">${all?"нет закупки":rslM(g.s)}${g.miss&&!all?`<u title="Не у всех накладных есть закупка">!</u>`:""}</span></button>${one?"":`<div class="rslx"${op?"":" inert"}><div>${op?rslSub(g):""}</div></div>`}</div>`; }
 function rslPanel(k, lbl, X, FR, an){ const f=PV(), [sk,sd]=(f.rs||"d:1").split(":"), L=rslSort(X[k]), n=RSL.n[k], long=FR.d1.slice(0,7)!==FR.d2.slice(0,7), yy=FR.d1.slice(0,4)!==FR.d2.slice(0,4);
   const th=(s, t, c)=>`<button type="button" class="${c}${sk===s?" on":""}" data-rsls="${s}" title="Порядок: ${t.toLowerCase()}">${t}${sk===s&&f.rs&&f.rs!=="d:1"?`<i>${sd==="1"?"↑":"↓"}</i>`:""}</button>`;
   let last=""; const rows=L.slice(0,n).map((g,i)=>{ const nd=sk==="d" && g.date!==last, dt=sk!=="d"||nd ? (long ? fd(g.date).slice(0,5)+(yy?"."+g.date.slice(2,4):"") : +g.date.slice(8)) : ""; last=g.date; return rslRow(g, {nd:nd&&i>0, dt, i, an}); }).join("");
   return `<section class="rslp k-${k}${(f.rk||"exp")===k?" on":""}${long?" long":""}" data-rslp="${k}" aria-label="${lbl}"><header class="rslh"><b>${lbl}</b><strong>${rslM(X.tot[k])} ₽</strong></header>
     ${k==="inc" && X.T.DL.length ? `<p class="rsli"><span><b class="rslo ok"></b>пришло ${rsl0(X.paid)}</span><span><b class="rslo due"></b>ждём ${rsl0(X.due)}</span>${X.P.missN?`<button type="button" data-pvmiss title="В сумму не входят, пока не вписана закупка"><b class="rslo miss"></b>без закупки: ${X.P.missN} ›</button>`:""}</p>`:""}
     <div class="rslt">${th("d","Дата","rsld")}${th("n","Наименование","rsln")}${th("s","Руб","rsls")}</div>
-    ${rows || `<p class="rsle">За этот период ничего нет</p>`}${L.length>n?`<button type="button" class="rslm" data-rsln="${k}">Показать ещё ${Math.min(300, L.length-n)} из ${L.length-n}</button>`:""}</section>`; }
-/* переключатель вида — общий для всех трёх видов; белая подложка едет с прежнего места */
-function rslSeg(cur){ const i=Math.max(0, RSL_V.findIndex(v=>v[0]===cur)), was=RSL.seg==null?i:RSL.seg; RSL.seg=i;
-  if(was!==i) requestAnimationFrame(()=>requestAnimationFrame(()=>{ const e=document.querySelector("#pv-fin .pvfv>i"); if(e) e.style.setProperty("--x", RSL.seg*100+"%"); }));
-  return `<div class="fdseg pvfv" role="group" aria-label="Вид"><i style="--x:${was*100}%"></i>${RSL_V.map(([v,l])=>`<button type="button" data-pvv="${v}" class="${v===cur?"on":""}" aria-pressed="${v===cur}">${l}</button>`).join("")}</div>`; }
-function rslHtml(){ const f=PV(), FR=pvFinR(), X=rslData(FR.d1, FR.d2), k=f.rk=RSL_K.some(x=>x[0]===f.rk)?f.rk:"exp", sig=[FR.d1,FR.d2,f.rs||"d:1"].join("|"), an=RSL.sig!==sig; RSL.sig=sig;
-  const find=RSL.find||!!PVFS.q, big=(v, l, d)=>`<button type="button" data-pvdk="${d}" title="Из чего сложилось"><small>${l}</small><b class="${v<0?"neg":"pos"}">${v>0?"+":""}${rslM(v)} ₽</b></button>`;
-  return `<div class="pvhead rslhd"><h2>Расходы и доходы</h2>${rpgBar("pvfin")}</div>
-    <div><div class="rslb">${rslSeg("sheet")}<div class="rsla"><button type="button" class="pvadd exp" data-pva="exp"><span>−</span>Расход</button><button type="button" class="pvadd inc" data-pva="inc"><span>+</span>Доход</button><button type="button" class="pvadd per" data-pva="per"><span>${pvIco("user")}</span>Личное</button><button type="button" class="rslf${find?" on":""}" data-rslf aria-expanded="${find}" aria-label="Поиск" title="Поиск">${pvIco("search")}</button></div></div>
-    <div class="rslq${find?" open":""}"${find?"":" inert"}><div><label class="pvsearch pvfsq">${pvIco("search")}<input id="pv-fsq" type="search" placeholder="Найти: бензин, такси, аренда…" value="${esc(PVFS.q)}" autocomplete="off" aria-label="Поиск по расходам и доходам"><button type="button" class="pvfsx" data-pvfs="clear" aria-label="Очистить поиск"${PVFS.q?"":" hidden"}>×</button></label></div></div></div>
-    <div id="pv-fsr"></div>
-    <div id="pv-fmain" class="rsl" data-k="${k}">
+    ${rows || `<p class="rsle">За этот период ничего нет</p>`}${L.length>n?`<button type="button" class="rslm" data-rsln="${k}">Показать ещё ${Math.min(300, L.length-n)} из ${L.length-n}</button>`:""}<button type="button" class="rslad" data-rsladd="${k}|"><i>+</i>Добавить ${RSL_ADD[k]}</button></section>`; }
+const rslCols = (X, FR, an) => RSL_K.map(([v,l])=>rslPanel(v, l, X, FR, an)).join("");
+function rslSortHtml(){ const [k,d]=(PV().rs||"d:1").split(":"), i=RSL_S.findIndex(s=>s[0]===k);
+  return `<i style="--x:${Math.max(0,i)*100}%"></i>${RSL_S.map(s=>{ const on=s[0]===k, up=on?+d===1:s[5]===1; return `<button type="button" data-rsls="${s[0]}" class="${on?"on":""}" aria-pressed="${on}" title="${on?(up?s[3]:s[4])+" · нажмите ещё раз — наоборот":up?s[3]:s[4]}">${on?(up?s[1]:s[2]):s[1].replace(/ .$/,"")}</button>`; }).join("")}`; }
+/* новый порядок: строки плавно переезжают на свои места (только те, что рядом с экраном) */
+function rslResort(rs){ const f=PV(), box=document.querySelector("#pv-fin .rsl"); f.rs=rs; saveLocal(); if(!box){ pvFinDraw(); return; }
+  const w=box.querySelector(".rslw"), was=new Map(); w.querySelectorAll(".rslg").forEach(e=>was.set(e.dataset.g, e.getBoundingClientRect().top));
+  const FR=pvFinR(), X=rslData(FR.d1, FR.d2); RSL.sig=[FR.d1,FR.d2,f.rs].join("|"); w.innerHTML=rslCols(X, FR, false);
+  const so=box.querySelector(".rslso"), tmp=document.createElement("div"); tmp.innerHTML=rslSortHtml(); so.firstElementChild.style.cssText=tmp.firstElementChild.style.cssText; [...so.querySelectorAll("button")].forEach((b,i)=>{ const n=tmp.querySelectorAll("button")[i]; b.className=n.className; b.textContent=n.textContent; b.title=n.title; b.setAttribute("aria-pressed", n.getAttribute("aria-pressed")); });
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const mv=[]; w.querySelectorAll(".rslg").forEach(e=>{ const r=e.getBoundingClientRect(); if(!r.height || r.bottom<-80 || r.top>innerHeight+80) return; const o=was.get(e.dataset.g), dy=o==null?24:Math.max(-180, Math.min(180, o-r.top)); if(dy) mv.push([e, dy, o==null || Math.abs(o-r.top)>180]); });
+  mv.forEach(([e,dy,fade])=>e.animate([{transform:`translateY(${dy}px)`, opacity:fade?0:1},{transform:"none", opacity:1}], {duration:420, easing:"cubic-bezier(.22,.8,.3,1)"})); }
+/* ---------- общая шапка обоих видов: не перерисовывается при переключении, меняется только содержимое под ней ---------- */
+const rslNar = () => matchMedia("(max-width:900px)").matches;
+const rslAi = () => `<button type="button" class="pvadd ai" data-pvdai title="Claude разберёт реальные цифры периода: проблемы, аномалии и что сделать. Данные не меняет.">${pvIco("spark")}ИИ-анализ</button>`;
+const rslTools = () => `<button type="button" class="btn ghost sm" data-pva="hist" title="Когда и что добавляли — все записи по порядку">${pvIco("clock")}История</button><button type="button" class="btn ghost sm" data-pva="xls" title="Скачать записи в Excel">${pvIco("doc")}Excel</button><button type="button" class="btn ghost sm" data-pva="cats">${pvIco("gear")}Категории</button>`;
+function rslHead(){ const nar=rslNar();
+  return `<div class="pvhead rslhd"><h2>Расходы и доходы</h2>${nar?"":`<span class="rsltl">${rslTools()}</span>`}${rpgBar("pvfin")}</div>
+    <div><div class="rslb"><div class="fdseg pvfv" role="group" aria-label="Вид"><i></i>${RSL_V.map(([v,l])=>`<button type="button" data-pvv="${v}">${l}</button>`).join("")}</div><div class="rsla"><button type="button" class="pvadd exp" data-pva="exp"><span>−</span>Расход</button><button type="button" class="pvadd inc" data-pva="inc"><span>+</span>Доход</button><button type="button" class="pvadd per" data-pva="per"><span>${pvIco("user")}</span>Личное</button>${nar?"":rslAi()}<button type="button" class="rslf" data-rslf aria-label="Поиск" title="Поиск">${pvIco("search")}</button></div></div>
+    <div class="rslq"><div><label class="pvsearch pvfsq">${pvIco("search")}<input id="pv-fsq" type="search" placeholder="Найти: бензин, такси, аренда…" autocomplete="off" aria-label="Поиск по расходам и доходам"><button type="button" class="pvfsx" data-pvfs="clear" aria-label="Очистить поиск" hidden>×</button></label></div></div></div>`; }
+/* положение переключателя и поиска — поверх готовой шапки, поэтому подложка едет плавно */
+function rslSync(view){ const h=document.querySelector("#pv-fin .rslfh"); if(!h) return; const sg=h.querySelector(".pvfv"), find=RSL.find||!!PVFS.q, i=h.querySelector("#pv-fsq"), q=h.querySelector(".rslq"), b=h.querySelector("[data-rslf]");
+  sg.firstElementChild.style.setProperty("--x", RSL_V.findIndex(v=>v[0]===view)*100+"%"); sg.querySelectorAll("[data-pvv]").forEach(x=>{ const on=x.dataset.pvv===view; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on); });
+  if(i.value!==PVFS.q) i.value=PVFS.q; q.classList.toggle("open",find); q.inert=!find; b.classList.toggle("on",find); b.setAttribute("aria-expanded",find); }
+function rslFrame(view, body){ const box=$("#pv-fin"), head=rslHead();
+  if(RSL.head!==head || !box.querySelector(":scope>.rslfh")){ box.innerHTML=`<div class="rslfh">${head}</div><div id="pv-fsr"></div><div id="pv-fmain"></div>`; RSL.head=head; }
+  const nm=document.createElement("div"); nm.id="pv-fmain"; if(view==="sheet"){ nm.className="rsl"; nm.dataset.k=PV().rk; } nm.innerHTML=body; box.querySelector("#pv-fmain").replaceWith(nm);
+  rslSync(view); pvFsDraw(); }
+/* переключение вида: подложка едет сразу, потом рисуем новый вид, старый уходит в одну сторону, новый приезжает с другой, высота карточки меняется плавно */
+function rslGo(v){ const f=PV(), was=f.fv==="sheet"?"sheet":"cal", t=todayISO(), tk=++RSL.tk; f.fv=v==="sheet"?"sheet":"cal"; f.fday="";
+  if(f.fv==="cal" && !f.cr && f.m===t.slice(0,7)){ f.fday=t; pvFoOpen("list", true); } saveLocal(); rslSync(f.fv);
+  if(was===f.fv || matchMedia("(prefers-reduced-motion:reduce)").matches){ pvFinDraw(); return; }
+  requestAnimationFrame(()=>setTimeout(()=>{ if(tk!==RSL.tk) return; rslCalm(); const old=$("#pv-fmain"), oh=old?old.offsetHeight:0; RSL.swap=true; try{ pvFinDraw(); } finally{ RSL.swap=false; } if(old) rslSwap(old, oh, f.fv==="sheet"?-1:1); }, 0)); }
+function rslCalm(){ (RSL.an||[]).forEach(a=>{ try{ a.cancel(); }catch(e){} }); RSL.an=[]; const box=$("#pv-fin"); if(!box) return; box.querySelectorAll(".rslgh").forEach(x=>x.remove()); box.classList.remove("rslsw"); const m=$("#pv-fmain"); if(m) m.style.overflow=""; }
+function rslSwap(old, oh, dir){ const box=$("#pv-fin"), nm=$("#pv-fmain"); if(!box || !nm || nm.hidden || old===nm || !oh || !nm.animate) return;
+  const nh=nm.offsetHeight, vr=Math.max(240, innerHeight-nm.getBoundingClientRect().top+80), a=Math.min(oh,vr), b=Math.min(nh,vr), gh=document.createElement("div"), ez="cubic-bezier(.22,.8,.3,1)";
+  gh.className="rslgh"; gh.inert=true; gh.setAttribute("aria-hidden","true"); gh.style.cssText=`top:${nm.offsetTop}px;left:${nm.offsetLeft}px;width:${nm.offsetWidth}px;height:${a}px`;
+  [old, ...old.querySelectorAll("[id]")].forEach(x=>{ if(!x.closest("svg")) x.removeAttribute("id"); }); gh.appendChild(old); box.appendChild(gh); box.classList.add("rslsw");
+  const out=gh.animate([{opacity:1, transform:"none"},{opacity:0, transform:`translateX(${-dir*32}px)`}], {duration:200, easing:"ease-in", fill:"forwards"}); out.onfinish=()=>gh.remove();
+  const inn=nm.animate([{opacity:0, transform:`translateX(${dir*32}px)`},{opacity:1, transform:"none"}], {duration:380, delay:90, easing:ez, fill:"backwards"});
+  RSL.an=[out, inn]; if(Math.abs(a-b)>8){ nm.style.overflow="clip"; RSL.an.push(nm.animate([{height:a+"px"},{height:b+"px"}], {duration:470, easing:ez})); }
+  inn.onfinish=()=>{ nm.style.overflow=""; box.classList.remove("rslsw"); }; }
+matchMedia("(max-width:900px)").addEventListener("change", ()=>{ const b=$("#pv-fin"); if(b && b.offsetParent && b.querySelector(".rslfh")) pvFinDraw(); });
+function rslHtml(){ const f=PV(), FR=pvFinR(), X=rslData(FR.d1, FR.d2), k=f.rk=RSL_K.some(x=>x[0]===f.rk)?f.rk:"exp", sig=[FR.d1,FR.d2,f.rs||"d:1"].join("|"), an=RSL.sig!==sig && !RSL.swap; if(RSL.idsSig!==FR.d1+FR.d2){ RSL_K.forEach(([k])=>X[k].forEach(g=>{ g.nw=false; })); RSL.idsSig=FR.d1+FR.d2; } RSL.ids=X.ids; RSL.sig=sig;
+  const big=(v, l, d)=>`<button type="button" data-pvdk="${d}" title="Из чего сложилось"><small>${l}</small><b class="${v<0?"neg":"pos"}">${v>0?"+":""}${rslM(v)} ₽</b></button>`;
+  return `
       ${D.poSrv?"":`<p class="note">Пока скрипт таблицы старый, записи хранятся только на этом устройстве. <button type="button" class="btn sm" id="srvOldHow">Как обновить</button></p>`}
-      <div class="rslsum">${big(X.net,"Доход − Расход","expect")}${big(X.rest,"Остаток после личных","rest")}</div>
+      <div class="rsltp"><div class="rslsum">${big(X.net,"Доход − Расход","expect")}${big(X.rest,"Остаток после личных","rest")}</div><div class="fdseg rslso" role="group" aria-label="Порядок">${rslSortHtml()}</div></div>
       <div class="rslk" role="tablist" style="--i:${RSL_K.findIndex(x=>x[0]===k)}">${RSL_K.map(([v,l])=>`<button type="button" role="tab" class="k-${v}${v===k?" on":""}" data-rslk="${v}" aria-selected="${v===k}"><small>${l}</small><b>${rsl0(X.tot[v])}</b></button>`).join("")}<i aria-hidden="true"></i></div>
-      <div class="rslw">${RSL_K.map(([v,l])=>rslPanel(v, l, X, FR, an)).join("")}</div>
-      <p class="rslft"><button type="button" class="btn ghost sm" data-pva="hist">${pvIco("clock")}История</button><button type="button" class="btn ghost sm" data-pva="xls">${pvIco("doc")}Excel</button><button type="button" class="btn ghost sm" data-pva="cats">${pvIco("gear")}Категории</button></p>
-    </div>`; }
+      <div class="rslw">${rslCols(X, FR, an)}</div>
+      ${rslNar()?`<p class="rslft">${rslTools()}</p>`:""}`; }
 /* вкладка на телефоне: без перерисовки — подложка едет, список приезжает с нужной стороны */
 function rslTab(k){ const f=PV(), box=document.querySelector("#pv-fin .rsl"), ix=v=>RSL_K.findIndex(x=>x[0]===v); if(!box || !RSL_K.some(x=>x[0]===k) || f.rk===k) return; const dir=ix(k)>ix(f.rk||"exp")?1:-1; f.rk=k; saveLocal();
   box.dataset.k=k; const tb=box.querySelector(".rslk"); tb.style.setProperty("--i", ix(k));
@@ -75,10 +112,10 @@ function rslToggle(b){ const id=b.dataset.rslg, w=b.parentElement, x=w.querySele
 function rslClick(e){ const t=e.target;
   const k=t.closest("[data-rslk]"); if(k){ rslTab(k.dataset.rslk); return true; }
   const g=t.closest("[data-rslg]"); if(g){ rslToggle(g); return true; }
-  const s=t.closest("[data-rsls]"); if(s){ const f=PV(), [c,d]=(f.rs||"d:1").split(":"), v=s.dataset.rsls; f.rs = c===v ? v+":"+(-d) : v+":"+(v==="s"?-1:1); saveLocal(); pvFinDraw(); return true; }
+  const s=t.closest("[data-rsls]"); if(s){ const [c,d]=(PV().rs||"d:1").split(":"), v=s.dataset.rsls; rslResort(v+":"+(c===v ? -d : RSL_S.find(x=>x[0]===v)[5])); return true; }
+  const ad=t.closest("[data-rsladd]"); if(ad){ const [k,iso]=ad.dataset.rsladd.split("|"); pvItemOpen(null, k, iso||undefined); return true; }   /* дата в списке — новая запись этого вида на этот день */
   const n=t.closest("[data-rsln]"); if(n){ RSL.n[n.dataset.rsln]+=300; pvFinDraw(); return true; }
-  const q=t.closest("[data-rslf]"); if(q){ RSL.find=!(RSL.find||PVFS.q); const w=document.querySelector("#pv-fin .rslq"), i=$("#pv-fsq"); if(!RSL.find && PVFS.q){ PVFS={q:"", sc:"all", m:"", c:""}; i.value=""; pvFsDraw(); }
-    w.classList.toggle("open", RSL.find); w.inert=!RSL.find; q.classList.toggle("on", RSL.find); q.setAttribute("aria-expanded", RSL.find); if(RSL.find) i.focus({preventScroll:true}); return true; }
+  const q=t.closest("[data-rslf]"); if(q){ RSL.find=!(RSL.find||PVFS.q); if(!RSL.find && PVFS.q) PVFS={q:"", sc:"all", m:"", c:""}; rslSync(PV().fv); pvFsDraw(); if(RSL.find) $("#pv-fsq").focus({preventScroll:true}); return true; }
   return false; }
 (()=>{ let s=null; const nar=()=>matchMedia("(max-width:900px)").matches;
   document.addEventListener("touchstart", e=>{ const p=e.touches[0]; s = e.touches.length===1 && nar() && e.target.closest && e.target.closest("#pv-fin .rslw") && p.clientX>24 && p.clientX<innerWidth-24 ? {x:p.clientX, y:p.clientY, t:Date.now()} : null; }, {passive:true});

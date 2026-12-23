@@ -19,7 +19,7 @@ async def main():
               ['ts-4','{m0}','Расход','800','Такси','c-dlv'],['ts-5','{m0}','Доход','500','Возврат за бензин','c-ret']].forEach(([id,date,kind,sum,note,cat])=>D.pother.push({{id,date,kind,sum,note,cat,catName:'',supplierId:'',by:'Даниил'}})); }})()""")
             await pg.click('#pv-seg [data-pv="fin"]'); await pg.wait_for_timeout(500); await pg.evaluate("document.querySelectorAll('#pv-fin .pvfold:not(.open) [data-pvfold]').forEach(b=>b.click())"); await pg.wait_for_timeout(350)
             ok(await pg.locator('#pv-fsq').count()==1, f'{W}: строка поиска есть')
-            await pg.fill('#pv-fsq','бензин'); await pg.wait_for_timeout(400)
+            await pg.click('#pv-fin [data-rslf]'); await pg.wait_for_timeout(350); await pg.fill('#pv-fsq','бензин'); await pg.wait_for_timeout(400)
             ok(await pg.evaluate("document.querySelector('#pv-fmain').hidden"), f'{W}: при поиске обычная сводка спрятана')
             n=await pg.locator('#pv-fsr .pvit').count(); ok(n==4, f'{W}: найдено 4 записи (бензин, заправка по категории, «бензина», возврат): {n}')
             ok('Такси' not in await pg.text_content('#pv-fsr'), f'{W}: лишнего нет')
