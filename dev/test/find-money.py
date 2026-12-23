@@ -46,6 +46,10 @@ async def main():
         x=await P('Santander 10 000 € под 2% в месяц'); ok((x['title'],x['sum'],x.get('cur'),x['rate'])==('Santander','10000','EUR','24'), f'разбор: {x}')
         x=await P('Поговорить с Т-Банком'); ok(x['title']=='Поговорить с Т-Банком' and 'sum' not in x and x['k']=='bank', f'разбор: {x}')
         x=await P('Сбер 24/7 карта 200000 руб'); ok(x['sum']=='200000' and x['k']=='card', f'разбор: {x}')
+        x=await P('Яндекс банк 972 000 ₽ на сумму с ежемесячным платежом 56876 на 24 месяца'); ok((x['title'],x['sum'],x.get('pay'),x['term'],x['k'])==('Яндекс банк','972000','56876','24','bank'), f'разбор с платежом: {x}')
+        x=await P('Сбер 300 000 на год по 30 000 в месяц'); ok((x['title'],x['sum'],x.get('pay'),x['term'])==('Сбер','300000','30000','12'), f'разбор с платежом: {x}')
+        x=await P('ВТБ на сумму 1 200 000, платёж 45к'); ok((x['title'],x['sum'],x.get('pay'))==('ВТБ','1200000','45000'), f'разбор с платежом: {x}')
+        rt=await ev("__fn.rt({sum:'972000',pay:'56876',term:'24'})"); i=rt/1200; ok(abs(972000*i/(1-(1+i)**-24)-56876)<40, f'ставка по платежу: {rt}% годовых'); ok(await ev("__fn.rt({sum:'120000',pay:'10000',term:'12'})")==0 and await ev("__fn.rt({sum:'100000',pay:'1000',term:'12'})") is None, 'рассрочка — 0%, несходящиеся цифры — без ставки')
         # пустой сайт: без ошибок
         await opened(); ok(N(await pg.text_content('#pv-debt h2')).startswith('Где взять деньги'), 'раздел открыт'); ok(await noH(), 'пустой раздел: без прокрутки вбок')
         ok(await pg.evaluate("(()=>{const i=document.querySelector('#mb-sw>i').getBoundingClientRect(), b=document.querySelector('#mb-sw .on').getBoundingClientRect(); return Math.abs(i.left-b.left)<3 && Math.abs(i.width-b.width)<4;})()"), 'подложка переключателя стоит ровно под кнопкой')
@@ -105,6 +109,26 @@ async def main():
         c=pg.locator('.fnc',has_text='Альфа'); await c.locator('.fnh').click(); await pg.wait_for_timeout(500); await c.locator('[data-fnst="taken"]').click(); await pg.wait_for_timeout(700); ok(await pg.locator('.fnc',has_text='Альфа').count()==0, '«Взял» — уходит из списка'); await pg.click('[data-fnarch]'); await pg.wait_for_timeout(400)
         c=pg.locator('.fnc',has_text='Альфа'); await c.locator('.fnh').click(); await pg.wait_for_timeout(500); await c.locator('[data-fntake]').click(); await pg.wait_for_selector('#cr-dlg[open]'); await pg.wait_for_timeout(300)
         ok(await pg.input_value('#cre-title')=='Альфа' and await pg.evaluate("document.querySelector('#cre-bal0').value")=='500000' and await pg.input_value('#cre-rate')=='28' and await pg.input_value('#cre-end')!='', 'форма кредита уже заполнена')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(500)
+        # «Разобрать с ИИ»: ошибочная запись со скриншота → поля
+        AI=lambda items: json.dump({"items":items},open('/tmp/fn/ai.json','w'),ensure_ascii=False)
+        await ev("(()=>{ const r={id:'fin-s-ya', title:'Яндекс банк на сумму с ежемесячным платежом 56876', ord:'50', arch:'', upd:'', by:'', data:JSON.stringify({k:'bank',st:'idea',sum:'972000',term:'24',note:'Моя заметка'})}; pfArr('mboard').push(r); dirty('mboard',r.id); FNU.arch=false; FNU.open=''; PV().dv='find'; FNU.force=true; fnDraw(); })()"); await pg.wait_for_timeout(500)
+        ya=pg.locator('.fnc[data-fnid="fin-s-ya"]'); await ya.locator('.fnh').click(); await pg.wait_for_timeout(500)
+        AI([{"src":"fin-s-ya","title":"Яндекс Банк","kind":"bank","sum":972000,"cur":"RUB","rate":None,"pay":56876,"term":24,"st":None,"note":None,"ask":["Есть ли страховка в платеже?"]}])
+        n0=len(REQ); await ya.locator('[data-fnpx]').click(); await pg.wait_for_timeout(2500); t=N(await ya.text_content()); o=await ev("Object.assign({t:fnFind('fin-s-ya').title},fnObj(fnFind('fin-s-ya')))")
+        ok((o['t'],o['sum'],o['pay'],o['term'],o['note'],o['st'])==('Яндекс Банк','972000','56876','24','Моя заметка','idea'), f'ИИ разложил запись, заметка и статус целы: {o}')
+        ok(f'{rt:g}'.replace('.',',')+'% годовых' in t and '56 876 ₽ в месяц' in t and 'Есть ли страховка' in t, f'в карточке ставка, платёж и что уточнить: {t[:160]}'); ok(len(REQ)==n0+1 and 'ежемесячным платежом 56876' in REQ[-1] and 'Моя заметка' in REQ[-1], 'ИИ получил запись и то, что вписано руками')
+        await pg.screenshot(path=f'{SHOT}/px{W}.png'); await pg.locator('button:visible',has_text='Отменить').last.click(); await pg.wait_for_timeout(600); o=await ev("Object.assign({t:fnFind('fin-s-ya').title},fnObj(fnFind('fin-s-ya')))"); ok(o['t'].endswith('56876') and 'pay' not in o, f'«Отменить» вернул как было: {o}')
+        # новая строка: два варианта сразу, выдуманная цифра — с предупреждением
+        cnt=await pg.locator('.fnc').count(); AI([{"src":"new","title":"Точка","kind":"bank","sum":700000,"rate":27,"term":12,"st":"ask"},{"src":"new","title":"Дядя Миша","kind":"ppl","sum":300000,"rate":0,"pay":77777}])
+        await pg.fill('#fn-q','точка вроде дает 700 тыс под 27 на год жду ответа, дядя миша 300 тыс без процентов'); await pg.locator('[data-fnpx="new"]').click(); await pg.wait_for_timeout(2500)
+        ok(await pg.locator('.fnc').count()==cnt+2 and await pg.input_value('#fn-q')=='', 'из одной строки — два источника, поле очищено'); o=await ev("fnObj(fnAll().find(r=>r.title==='Дядя Миша'))"); ok('raw' not in o and any('платёж' in a for a in o['ask']), f'платёж, которого не было в записи, — «проверьте»: {o}'); ok((await ev("fnObj(fnAll().find(r=>r.title==='Точка')).st"))=='ask', 'статус «Узнаю условия» понят по смыслу')
+        await pg.locator('button:visible',has_text='Отменить').last.click(); await pg.wait_for_timeout(600); ok(await pg.locator('.fnc').count()==cnt and 'дядя миша' in await pg.input_value('#fn-q'), '«Отменить»: источники убраны, текст вернулся')
+        # ответ не в том виде — ничего не пропало
+        open('/tmp/fn/ai.json','w').write('"не понял"'); await pg.locator('[data-fnpx="new"]').click(); await pg.wait_for_timeout(2500); ok(await pg.locator('.fnc').count()==cnt and 'дядя миша' in await pg.input_value('#fn-q') and await pg.locator('[data-fnpx="new"]').is_enabled(), 'сбой ИИ: текст остался, можно повторить'); await pg.fill('#fn-q','')
+        # все сразу
+        ids=await ev("fnList().map(r=>r.id)"); AI([{"src":i,"title":"Разобран "+str(k)} for k,i in enumerate(ids)]); await pg.locator('[data-fnpx="all"]').click(); await pg.wait_for_timeout(2500); ok(await ev("fnList().every(r=>/^Разобран/.test(r.title)) && fnObj(fnFind('fin-s-ya')).sum==='972000'"), f'«Разобрать все» — {len(ids)}, пустой ответ суммы не стирает'); ok(await noH(), 'без прокрутки вбок')
+        await pg.evaluate("scrollTo(0,0)"); await pg.wait_for_timeout(600); await pg.locator('.fnq').scroll_into_view_if_needed(); await pg.screenshot(path=f'{SHOT}/q{W}.png')
         ok(not errs, f'ошибок на странице нет {errs[:3]}'); await b.close()
     print('ПРОВАЛОВ:', len(fails)); [print(' -',f) for f in fails]
 asyncio.run(main())
