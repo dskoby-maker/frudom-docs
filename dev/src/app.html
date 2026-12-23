@@ -3606,6 +3606,25 @@ html.fd-dark #fd-app .pvdtip{background:rgba(255,253,239,.97)}
   #fd-app .rslr,#fd-app .rsldb{height:26px}#fd-app .rslad{height:38px;font-size:13px}#fd-app .bncalno .pvlink{display:inline-block}
 }
 @media (max-width:380px){#fd-app .rsla{gap:5px}#fd-app .rsla .pvadd{min-width:0;padding:6px 3px;gap:5px;font-size:12.5px}#fd-app .rsla .pvadd span{width:19px;height:19px}}
+/* «Список»: зачеркнуть строку и выделить строки (wif_seg.js) */
+#fd-app .rslr{position:relative}
+#fd-app .rslr::after{content:"";position:absolute;left:44px;right:8px;top:50%;height:1px;border-radius:1px;background:color-mix(in srgb,var(--c) 78%,transparent);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}#fd-app .rslp.long .rslr::after{left:64px}
+#fd-app .rslg.wo>.rslr::after,#fd-app .rslr.sub.wo::after,#fd-app .rslg.wo .rslr.sub::after{transform:none}
+#fd-app .rslg.wn>.rslr::after,#fd-app .rslr.sub.wn::after{animation:wifln .34s cubic-bezier(.3,.7,.2,1)}@keyframes wifln{from{transform:scaleX(0)}}
+#fd-app .rslg.wo>.rslr :is(.rsln,.rsls),#fd-app .rslr.sub.wo :is(.rsln,.rsls){opacity:.62}
+#fd-app .rslr .rsln em.wfn{color:var(--muted);background:rgba(28,34,32,.07)}#fd-app .rslg.open>.rslr .rsln em.wfn{color:var(--muted);background:rgba(28,34,32,.1)}
+#fd-app .wifs{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1),opacity .22s}#fd-app .wifs.open{grid-template-rows:1fr;opacity:1}#fd-app .wifs>div{min-height:0;min-width:0;overflow:hidden}
+#fd-app .wifsb{display:flex;align-items:center;gap:8px 14px;margin:0 0 10px;padding:8px 8px 8px 12px;border-radius:11px;background:var(--warn-soft)}#fd-app .wifst{flex:1 1 0;min-width:0;display:grid;gap:1px}#fd-app .wifst b{font:650 13.5px/1.35 var(--ui);color:var(--ink);font-variant-numeric:tabular-nums}#fd-app .wifst small{font-size:12px;line-height:1.4;color:#7a5a22}#fd-app .wifst u{text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}#fd-app .wifst u i{opacity:1}#fd-app .wifsb .btn{flex:none}
+#fd-app .rslr.ws{background:color-mix(in srgb,var(--accent) 13%,var(--surface))}@media (hover:hover){#fd-app .rslr.ws:hover{background:color-mix(in srgb,var(--accent) 17%,var(--surface))}}
+#fd-app .rslr.ws::before{content:"";position:absolute;z-index:1;inset:0;border:0 solid var(--accent);border-width:0 1.5px;pointer-events:none}#fd-app .rslr.ws1::before{border-top-width:1.5px}#fd-app .rslr.ws2::before{border-bottom-width:1.5px}
+html.wifdrag,html.wifdrag *{cursor:cell!important;user-select:none!important;-webkit-user-select:none!important}
+#fd-app .rslw.wmode .rslr{user-select:none;-webkit-user-select:none}
+#fd-app .wifbar .jkb-n b{font-variant-numeric:tabular-nums;font-size:17px}#fd-app .wifbar .jkb-n small{max-width:460px;white-space:normal}#fd-app .wifbar .btn[hidden]{display:none}
+#fd-dcard .wifnote{margin:10px 0 0}
+body.wifbar-on #fd-app main.wrap{padding-bottom:110px}body.wifbar-on #fd-toasts,body.wifbar-on #fd-undo,body.wifbar-on #tkf-fab{bottom:92px!important}body.wifbar-on #fd-app #fd-stale{bottom:96px}
+@media (max-width:700px){#fd-app .wifsb{padding:7px 7px 7px 10px;gap:8px}#fd-app .wifst b{font-size:12.5px}#fd-app .wifst small{font-size:11.5px;line-height:1.35}#fd-app .wifst .wfw{display:none}#fd-app .wifsb .btn{height:32px;min-height:0;padding:0 10px;font-size:12.5px}#fd-app .wifbar .jkb-n small{max-width:none;white-space:normal}#fd-app .wifbar .jkb-n b{font-size:16px}
+  body.wifbar-on #fd-app main.wrap{padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))}body.wifbar-on #fd-toasts,body.wifbar-on #fd-undo,body.wifbar-on #tkf-fab{bottom:calc(152px + env(safe-area-inset-bottom,0px))!important}body.wifbar-on #fd-app #fd-stale{bottom:calc(156px + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:reduce){#fd-app .rslg.wn>.rslr::after,#fd-app .rslr.sub.wn::after{animation:none}#fd-app .wifs{transition:none}}
 @media (prefers-reduced-motion:reduce){#fd-app .rslg.in,#fd-app .rslg.nw{animation:none}#fd-app .rslx,#fd-app .rslq,#fd-app .rslk>i{transition:none}}
 
 #fd-app .pvadd:hover{transform:translateY(-1px);filter:brightness(1.06)}#fd-app .pvadd:active{transform:scale(.97)}
@@ -6293,7 +6312,7 @@ function showTab(t){
   if(t!=="ai" && typeof acTabOff==="function") acTabOff();
   if(TBACK && !tbLock && t!==TBACK.to){ TBACK=null; tbDraw(); }
   if(t==="ai" && curTab!=="ai" && typeof AC!=="undefined") AC.prev=curTab;
-  curTab=t; tabRemember(t); setTimeout(jkBar,0);
+  curTab=t; tabRemember(t); setTimeout(jkBar,0); setTimeout(wifBar,0);
   { const tb=document.querySelector(`#fd-app nav.tabs button[data-tab="${t}"]`); logEvSoft("Вкладка","Открыта вкладка «"+((tb&&tb.textContent.trim())||t)+"»","tab:"+t); }
   document.querySelectorAll("#fd-app nav.tabs button[data-tab]").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===t || (b.dataset.tab==="data" && subIn(t))));
   const ab=document.querySelector(`#fd-app nav.tabs button[data-tab="${t}"]`); if(ab && ab.parentElement.scrollWidth>ab.parentElement.clientWidth){ try{ ab.scrollIntoView({inline:"nearest", block:"nearest"}); }catch(e){} }
