@@ -545,7 +545,7 @@ function pvLedgerClick(e){
 /* ---------- Расходы и доходы ---------- */
 /* «Расходы и доходы»: записи `pother` трёх видов — Расход, Доход (бизнес, с категориями) и Личное (без категории, kind = PO_PER).
    Личные в прибыль бизнеса не входят (poFor их не берёт). Итог месяца (pvFinTot): прибыль с накладных + доходы − расходы = «бизнес заработал»,
-   − личные = «остаётся вам». Вид «Список | Календарь», фильтр по виду и дню, сравнение с прошлым месяцем, лимит личных (prefs.perLim), выгрузка в Excel. */
+   − личные = «остаётся вам». Вид «Список | Календарь | Сводка» (PV().fv: sheet / cal / list), фильтр по виду и дню, сравнение с прошлым месяцем, лимит личных (prefs.perLim), выгрузка в Excel. */
 const pvKind = x => x.kind===PO_INC ? "inc" : x.kind===PO_PER ? "per" : "exp";
 const PV_KN = {exp:"Расходы", inc:"Доходы", per:"Личные"};
 const PV_PERC = {id:"__per", n:"Личное", i:"user", h:285, k:"per"};
@@ -583,6 +583,7 @@ function pvFinDraw(){
   if(!PVF_TODAY && $("#pv-fin")){ PVF_TODAY=true; const p=PV(), t=todayISO(); if(p.m!==t.slice(0,7) || p.cr || p.fday!==t){ p.cr=null; p.m=t.slice(0,7); p.fday=t; if(p.fv==="cal") try{ pvFoOpen("list", true); }catch(e){} saveLocal(); } }
   const box=$("#pv-fin"), f=PV(), FR=pvFinR(), d1=FR.d1, d2=FR.d2, mon=FR.mon, cats=pvCats(); f.fk=f.fk||""; f.fv=f.fv||"list";
   if(f.fday && (f.fday<d1 || f.fday>d2)) f.fday="";
+  if(f.fv==="sheet"){ box.innerHTML=rslHtml(); pvFsDraw(); return; }   /* вид «Список» — rsl_seg.js (23.12.2026) */
   const cal = f.fv==="cal" && !!mon && mon!=="all", T=pvFinTot(d1,d2), all=T.L;
   const W = mon && mon!=="all" ? (()=>{ const pm=pvShift(mon,-1), [a,b]=[pm+"-01", jIso(new Date(+pm.slice(0,4), +pm.slice(5,7), 0))]; return pvFinTot(a,b); })() : null;
   f.cs=f.cs||"s"; f.ls=f.ls||"d";
@@ -601,7 +602,7 @@ function pvFinDraw(){
   const nd = !mon ? Math.max(0, Math.round((pvIsoD(d2<todayISO()?d2:todayISO())-pvIsoD(d1))/864e5)+1) : mon==="all" ? 0 : mon===todayISO().slice(0,7) ? +todayISO().slice(8,10) : mon<todayISO().slice(0,7) ? new Date(+mon.slice(0,4), +mon.slice(5,7), 0).getDate() : 0;
   const lim=+(getPrefs().perLim||0), limP = lim>0 ? Math.min(100, T.P/lim*100) : 0;
   const nDocs=T.DL.filter(x=>!cal || !f.fday || x.date===f.fday).length, cnt=k=>all.filter(x=>pvKind(x)===k && (!cal || !f.fday || x.date===f.fday)).length + (k==="inc"?nDocs:0);
-  const seg=`<div class="fdseg pvfv" role="group" aria-label="Вид"><i style="--x:${cal?"100%":"0%"}"></i><button type="button" data-pvv="list" class="${cal?"":"on"}" aria-pressed="${!cal}">Список</button><button type="button" data-pvv="cal" class="${cal?"on":""}" aria-pressed="${cal}">Календарь</button></div>`;
+  const seg=rslSeg(cal||f.fv==="cal"?"cal":"list");
   const row=(lbl, v, sub, cls, w, fk)=>`<div class="pvfr ${cls||""}${fk?" go":""}"${fk?` data-pvflow="${fk}" role="button" tabindex="0" title="Подробнее: ${esc(lbl)}"`:""}><span class="pvfl">${lbl}${sub?`<small>${sub}</small>`:""}</span><b>${pvMoney(v,true)}${fk?`<i class="pvfgo" aria-hidden="true">›</i>`:""}</b><i class="pvfb"><i style="--w:${w}%"></i></i></div>`;
   const mx=Math.max(1, Math.abs(T.dp), T.I, T.E, T.P, Math.abs(T.B));
   /* дашборд (15.12.2026, pfd_seg.js): три прибыли, график, «Требует внимания», бюджет, деньги на 30 дней, день рядом с календарём, таблица */
@@ -728,6 +729,7 @@ function pvLimOpen(){ const lim=+(getPrefs().perLim||0);
   d.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.id==="pvl-sum"){ e.preventDefault(); go(false); } });
   setTimeout(()=>{ const s=$("#pvl-sum"); if(s){ s.focus(); s.select(); } }, 60); }
 function pvFinClick(e){
+  if(typeof rslClick==="function" && rslClick(e)) return;
   if(typeof pvdClick==="function" && pvdClick(e)) return;
   const fs=e.target.closest("[data-pvfs]"); if(fs){ const a=fs.dataset.pvfs;
     if(a==="clear"){ PVFS={q:"", sc:"all", m:"", c:""}; const i=$("#pv-fsq"); if(i){ i.value=""; i.focus(); } pvFsDraw(); return; }

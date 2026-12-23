@@ -156,7 +156,7 @@ cxReg(t=>{ const row=t.closest("#ev-body .evr"); if(!row) return null; const u=r
 Object.assign(JCX_I, { swap:'<path d="M7 4 3 8l4 4M3 8h13M17 20l4-4-4-4M21 16H8"/>', del:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>' });
 function cxPvCats(L, ids, k, cur){ if(k==="per" || !pvCatOk()) return; const C=pvCats().filter(c=>c.k===k||c.k==="both"); if(!C.length) return;
   L.sep().chips(ids.length>1?"Перенести все в категорию":"Категория", [{lbl:"Без категории", on:cur==="", fn:()=>pvRecSet(ids, null, "")}].concat(C.map(c=>({lbl:c.n, dot:c.h==null?"#bbb":`hsl(${c.h} 50% 55%)`, on:cur===c.id, fn:()=>pvRecSet(ids, null, c.id)})))); }
-cxReg(t=>{ const row=t.closest("#pv-fin .pvit[data-pvx]"); if(!row) return null; const x=pfArr("pother").find(y=>y.id===row.dataset.pvx); if(!x) return null;
+cxReg(t=>{ const row=t.closest("#pv-fin .pvit[data-pvx],#pv-fin .rslr[data-pvx]"); if(!row) return null; const x=pfArr("pother").find(y=>y.id===row.dataset.pvx); if(!x) return null;
   const k=pvKind(x), c=pvCatOf(x), L=cxList(), nm=x.note||c.n;
   L.it("edit","Изменить","edit",()=>pvItemOpen(x),{kbd:"Enter"}).it("rep","Повторить с сегодняшней датой","plus",()=>pvItemOpen(x, null, todayISO(), true));
   L.sep(); ["exp","inc","per"].filter(m=>m!==k).forEach(m=>L.it("mv"+m, PV_KTO[m], "swap", ()=>pvRecSet([x.id], m)));
