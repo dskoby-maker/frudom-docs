@@ -949,6 +949,26 @@ function pvCatsCommit(quiet){ const L=PVC.list.map(c=>Object.assign({},c,{n:(c.n
   /* переименование — обновим подпись категории у записей (для таблицы) */
   if(pvCatOk()) pfArr("pother").forEach(x=>{ if(!x.cat) return; const c=L.find(y=>y.id===x.cat); if(c && x.catName!==c.n){ x.catName=c.n; dirty("pother", x.id); } });
   saveLocal(); if(!quiet) pvCatsDraw(); }
+/* «Фудсити» — плата за въезд на Фудсити — отдельная категория (23.12.2026, просьба Даниила): раньше эти записи лежали в «Доставке».
+   Один раз (prefs.fudCat) сайт под Даниилом заводит категорию и переносит в неё расходы «Фудсити» из «Доставки». Суммы, даты и остальные записи не меняются.
+   Сохраняется список перенесённых записей (fudCat.ids) — по нему можно вернуть как было. */
+const FUD_CAT={id:"c-fud", n:"Фудсити", i:"car", h:150, k:"exp"}, FUD_RX=/фуд\s*-?\s*сити/i;
+function fudCat(n){
+  if(curUser()!=="Даниил" || !me().admin || !pfLoaded || !D.poSrv || !pvCatOk()) return 0;
+  if(!lastPullAt){ if((n||0)<20) setTimeout(()=>{ try{ fudCat((n||0)+1); }catch(e){} }, 3000); return 0; }   /* сначала — настройки из таблицы, чтобы не затереть их старыми */
+  const p=getPrefs(); if(p.fudCat) return 0;
+  const L=pvCats(), from=L.find(c=>c.id==="c-dlv"); let c=L.find(x=>x.id===FUD_CAT.id);
+  if(!c){ c=Object.assign({},FUD_CAT); const i=L.findIndex(x=>x.id==="c-dlv"); L.splice(i<0?L.length:i+1, 0, c); }
+  const R=pfArr("pother").filter(x=>x.kind===PO_EXP && x.cat==="c-dlv" && FUD_RX.test(x.note||"")), ids=R.map(x=>x.id);
+  p.poCats=L; p.fudCat={at:new Date().toISOString(), ids}; setPrefs(p, true);
+  if(!ids.length) return 0;
+  fudMove(ids, c.id, c.n); const sum=r2(R.reduce((a,x)=>a+(+x.sum||0),0)), w=ids.length+" "+plural(ids.length,["запись","записи","записей"]), fn=from?from.n:"Доставка";
+  logEv("Прибыль","Новая категория «"+c.n+"»: перенесено из «"+fn+"» — "+w+" на "+fm(sum)+" ₽");
+  toast("ok","Новая категория «"+c.n+"»","Перенёс из «"+fn+"»: "+w+" на "+fm(sum)+" ₽",{ms:15000, action:{label:"Отменить", fn:()=>{ fudMove(ids, "c-dlv", fn, c.id); logEv("Прибыль","Отменено: "+w+" «Фудсити» снова в категории «"+fn+"»"); toast("ok","Вернул в «"+fn+"»",w); }}});
+  return ids.length; }
+function fudMove(ids, cat, name, only){ const S=new Set(ids), M=pfArr("pother").filter(x=>S.has(x.id) && (!only || x.cat===only)); M.forEach(x=>{ x.cat=cat; x.catName=name; });
+  UNDO.paused++; try{ dirtyMany("pother", M.map(x=>x.id)); } finally{ UNDO.paused--; unResync(); }
+  saveLocal(); if(curTab==="profit" && !$("#fd-dcard")) drawProfit(); }
 function pvCatsChange(e){ const r=e.target.closest("[data-pvcr]"); if(!r) return; const c=PVC.list.find(x=>x.id===r.dataset.pvcr); if(!c) return;
   if(e.target.classList.contains("pvck")){ c.k=e.target.value; pvCatsCommit(); } }
 function pvCatsClick(e){ const b=e.target.closest("[data-pvcm]"); if(!b) return; const a=b.dataset.pvcm, r=b.closest("[data-pvcr]"), id=r&&r.dataset.pvcr, i=PVC.list.findIndex(x=>x.id===id), c=PVC.list[i];
