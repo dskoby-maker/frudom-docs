@@ -44,7 +44,7 @@ async def main():
     ok(len(await pg.evaluate(bg))==len(L)+1, 'новый платёж добавился по кнопке «Обновить из банка»')
     # удаление руками
     x=await pg.evaluate("__fd.D().pother.find(x=>/^bg-/.test(x.id)&&+x.sum===5620).id")
-    await pg.evaluate("document.querySelector('#pv-seg [data-pv=\"fin\"]').click()"); await pg.wait_for_timeout(500); await pg.evaluate(f"pvItemOpen(__fd.D().pother.find(x=>x.id==='{x}'))") if await pg.evaluate("typeof pvItemOpen==='function'") else await pg.evaluate("(()=>{const D=__fd.D(); D.pfv.fo={cats:true,list:true}; document.querySelector('#pv-seg [data-pv=\"fin\"]').click();})()")
+    await pg.evaluate("document.querySelector('#pv-seg [data-pv=\"fin\"]').click()"); await pg.wait_for_timeout(500); await pg.evaluate(f"pvItemOpen(__fd.D().pother.find(x=>x.id==='{x}'))") if await pg.evaluate("typeof pvItemOpen==='function'") else await pg.evaluate("(()=>{const D=__fd.D(); D.pfv.fo={cats:true,list:true}; D.pfv.fv='cal'; D.pfv.fday=''; document.querySelector('#pv-seg [data-pv=\"fin\"]').click();})()")
     await pg.wait_for_timeout(500)
     if not await pg.locator('#fd-dcard [data-pvi="del"]').count(): await pg.evaluate(f"document.querySelector('#pv-fin [data-pvx=\"{x}\"]').click()"); await pg.wait_for_timeout(500)
     await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/bg-item.png')
@@ -53,7 +53,9 @@ async def main():
     await load(); ok(await pg.evaluate(bg)==L, 'удалённая запись не вернулась')
     # повтор руками — подсказка
     await pg.evaluate("document.querySelector('#pv-seg [data-pv=\"fin\"]').click()"); await pg.wait_for_timeout(400); await pg.evaluate("document.querySelector('#pv-fin [data-pva=\"exp\"]').click()"); await pg.wait_for_timeout(500)
-    await pg.fill('#pvi-date','2026-12-22'); await pg.fill('#pvi-note','Банковские гарантии'); await pg.fill('#pvi-sum','9000'); await pg.evaluate("document.querySelector('#fd-dcard [data-pvi=\"save\"]').click()"); await pg.wait_for_timeout(700)
+    await pg.fill('#pvi-date','2026-12-22'); await pg.fill('#pvi-note','Банковские гарантии'); await pg.fill('#pvi-sum','9000'); await pg.evaluate("document.querySelector('#fd-dcard [data-pvi=\"save\"]').click()"); await pg.wait_for_timeout(500)
+    ok('уже есть' in await pg.text_content('#pvi-dup') and 'Всё равно' in await pg.text_content('#fd-dcard [data-pvi="save"]'), 'то же одной суммой — сайт переспросил до записи')
+    await pg.evaluate("document.querySelector('#fd-dcard [data-pvi=\"save\"]').click()"); await pg.wait_for_timeout(700)
     t=await pg.evaluate("[...document.querySelectorAll('#fd-toasts .fd-toast')].map(x=>x.textContent).join(' | ')"); ok('Похоже на повтор' in t, 'вписали руками то же — подсказка')
     await pg.screenshot(path=os.environ.get('SHOTS','/tmp')+'/bg-fin.png')
     await pg.evaluate("[...document.querySelectorAll('#fd-toasts button')].find(b=>/Убрать мою/.test(b.textContent)).click()"); await pg.wait_for_timeout(500)
