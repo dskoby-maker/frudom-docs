@@ -52,7 +52,8 @@ async def run(b, vw, tag):
     await pg.screenshot(path=f'{SHOT}/pvp-{tag}-item.png')
     await pg.click('#fd-dcard [data-pvi="copy"]'); await pg.wait_for_timeout(600)
     ok(await pg.input_value('#pvi-sum')=='12 000' and await pg.input_value('#pvi-note')=='Продукты домой', f'{tag}: «Повторить» открыл копию')
-    await pg.click('#fd-dcard [data-pvi="save"]'); await pg.wait_for_timeout(500)
+    await pg.click('#fd-dcard [data-pvi="save"]'); await pg.wait_for_timeout(400); ok('Всё равно' in await pg.text_content('#fd-dcard [data-pvi="save"]'), f'{tag}: копия на тот же день — сайт переспросил')
+    await pg.click('#fd-dcard [data-pvi="save"]'); await pg.wait_for_timeout(600)
     ok(await pg.evaluate("__fd.D().pother.filter(x=>x.note==='Продукты домой').length")==2, f'{tag}: копия сохранена')
     await pg.screenshot(path=f'{SHOT}/pvp-{tag}-list.png', full_page=True)
     # календарь

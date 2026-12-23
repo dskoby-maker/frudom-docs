@@ -760,6 +760,7 @@ function pvItemOpen(it, kind, date, copy){
       <div class="pvcatl"><span>Категория</span>${pvCatOk()?"":`<small class="muted">сохранится после обновления скрипта таблицы</small>`}<div class="pvcg" id="pvi-cats"></div><div class="pvrec" id="pvi-rec" aria-live="polite"><div class="pvrec-in" id="pvi-recin"></div></div></div>
       <div class="grid pvdn"><label class="f"><span class="pvdl">Дата<button type="button" class="pvtd${(ed?it.date:dDef)===todayISO()?" on":""}" data-pvtoday title="Поставить сегодняшнюю дату">Сегодня</button></span><input type="date" id="pvi-date" value="${ed?esc(it.date):dDef}"></label>
         <label class="f wide"><span id="pvi-nl">${k==="inc"?"Откуда":"На что"}</span><span class="pvnw"><input id="pvi-note" maxlength="200" placeholder="${PV_PH[k]}" value="${it?esc(it.note||""):""}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pvi-last"><div class="pvlast" id="pvi-last" role="listbox" hidden></div></span><datalist id="pvi-notes">${notes.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></label></div>
+      <div class="dupw" id="pvi-dup" aria-live="polite" aria-hidden="true"><div></div></div>
       <p class="pvhint" id="pvi-hint" hidden></p>
       ${ed?"":`<div class="pvxs-w" id="pvi-rows"></div><div class="pvxadd"><button type="button" class="pvmore" data-pvi="row"><span>+</span>Ещё строка</button><span class="pvxtot" id="pvi-tot"></span></div>`}
       <div class="pvea"><button type="button" class="btn pri" data-pvi="save">${ed?"Сохранить":"Добавить"}</button><button type="button" class="btn ghost" data-dc="close">Отмена</button><span style="flex:1"></span>${ed?`<button type="button" class="btn ghost" data-pvi="copy" title="Новая такая же запись с сегодняшней датой">Повторить</button><button type="button" class="btn ghost danger" data-pvi="del">Удалить</button>`:""}</div>
@@ -767,7 +768,7 @@ function pvItemOpen(it, kind, date, copy){
   const d=$("#fd-dcard"); d.classList.add("pvi-d"); pvItemCats();
   d.addEventListener("click", pvItemClick); d.addEventListener("keydown", e=>{ if(e.key!=="Enter") return; const r=e.target.closest(".pvxr");
     if(r && !(e.ctrlKey||e.metaKey)){ e.preventDefault(); if(e.target.classList.contains("pvxs") && r===d.querySelector(".pvxr:last-child")) pvRowAdd(); else { const f=[...d.querySelectorAll(".pvxr input")], i=f.indexOf(e.target); if(f[i+1]) f[i+1].focus(); } return; }
-    if(r || /pvi-(sum|note)/.test(e.target.id)){ e.preventDefault(); pvItemSave(); } });
+    if(r || /pvi-(sum|note)/.test(e.target.id)){ e.preventDefault(); if(!e.repeat) pvItemSave(); } });
   d.addEventListener("focusin", e=>{ if(e.target.id==="pvi-note") pvLastShow(); });
   d.addEventListener("pointerdown", e=>{ if(e.target.id==="pvi-note") setTimeout(pvLastShow, 0); else if(e.target.closest("#pvi-last")) e.preventDefault(); else pvLastHide(); });
   d.addEventListener("focusout", e=>{ if(e.target.id==="pvi-note") setTimeout(()=>{ if(!d.querySelector("#pvi-last:hover") && document.activeElement?.id!=="pvi-note") pvLastHide(); }, 150); });
@@ -787,6 +788,7 @@ function pvItemOpen(it, kind, date, copy){
     if(x && e.target.classList.contains("pvxc")) x.cat=e.target.value;
     if(x && e.target.classList.contains("pvxd")){ x.date=e.target.value; x.dm=true; }
     if(e.target.id==="pvi-date"){ d.querySelectorAll("#pvi-rows .pvxr").forEach(el=>{ const y=PVI.rows.find(z=>z.id===el.dataset.r); if(y && !y.dm){ y.date=e.target.value; el.querySelector(".pvxd").value=e.target.value; } }); } });
+  dupBind(d);
   setTimeout(()=>{ const s=$("#pvi-sum"); if(s){ s.focus(); s.select(); } }, 60);
 }
 const PV_KT = {exp:"Расход", inc:"Доход", per:"Личный расход"};
@@ -905,6 +907,7 @@ function pvItemSave(){
   if(!note && (per || !PVI.cat)){ toast("err", k==="inc"?"Откуда доход?":"На что расход?", per?"Впишите пару слов — например, «продукты» или «отпуск».":"Выберите категорию или впишите пару слов."); $("#pvi-note").focus(); return; }
   for(const r of R){ if(!(r.v>0)){ toast("err","Впишите сумму в строке «"+r.note+"»",""); r.el.querySelector(".pvxs").focus(); return; }
     if(!r.note && !r.cat){ toast("err", k==="inc"?"Откуда доход?":"На что расход?", "Строка на "+fm(r.v)+" ₽: выберите категорию или впишите пару слов."); r.el.querySelector(".pvxn").focus(); return; } }
+  if(!dupPass()) return;   /* то же самое за этот день уже записано — переспросить */
   const old=PVI.id ? pfArr("pother").find(y=>y.id===PVI.id) : null, sup=per||!old?"":(old.supplierId||""),   /* ИП не выбирается: у старых записей остаётся как было */ kindV=k==="inc"?PO_INC:per?PO_PER:PO_EXP, made=[];
   const put=(x, sum, nt, cat, dt)=>{ const cc=per?PV_PERC:pvCat(cat), date=dt; Object.assign(x, {date, kind:kindV, sum:String(r2(sum)), note:nt||cc.n, supplierId:sup}); { const nw=new Date().toISOString(); if(x===old){ x.upd=nw; x.updBy=curUser(); } else if(!x.at) x.at=nw; }
     if(pvCatOk()){ x.cat=per?"":cat; x.catName=per||!cat?"":cc.n; } if(!pfArr("pother").includes(x)) pfArr("pother").push(x); dirty("pother", x.id); made.push(x);
