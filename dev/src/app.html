@@ -3606,6 +3606,22 @@ html.fd-dark #fd-app .pvdtip{background:rgba(255,253,239,.97)}
   #fd-app .rslr,#fd-app .rsldb{height:26px}#fd-app .rslad{height:38px;font-size:13px}#fd-app .bncalno .pvlink{display:inline-block}
 }
 @media (max-width:380px){#fd-app .rsla{gap:5px}#fd-app .rsla .pvadd{min-width:0;padding:6px 3px;gap:5px;font-size:12.5px}#fd-app .rsla .pvadd span{width:19px;height:19px}}
+/* «Список»: «Объединить» — одинаковые позиции одной строкой, без дат (rslMerge) */
+#fd-app .rslrt{display:flex;align-items:center;gap:8px;min-width:0}
+#fd-app .rslmg{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:34px;padding:0 12px 0 10px;border-radius:10px;font:600 13px var(--ui);color:var(--ink);background:rgba(28,34,32,.06);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;transition:background .3s,color .3s,transform .15s}
+@media (hover:hover){#fd-app .rslmg:hover{background:rgba(28,34,32,.1)}#fd-app .rslmg.on:hover{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}}#fd-app .rslmg:active{transform:scale(.97)}#fd-app .rslmg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#fd-app .rslmg.on{background:var(--accent-soft);color:var(--accent)}#fd-app .rslmg .pvi{width:17px;height:17px;flex:none;transition:transform .45s cubic-bezier(.4,1.4,.5,1)}#fd-app .rslmg.on .pvi{transform:scaleX(-1)}
+#fd-app .rslml{display:grid;overflow:hidden}#fd-app .rslml>span{grid-area:1/1;text-align:left;transition:transform .38s cubic-bezier(.3,.8,.3,1),opacity .24s}#fd-app .rslml>span+span,#fd-app .rslmg.on .rslml>span{transform:translateY(-105%);opacity:0}#fd-app .rslml>span+span{transform:translateY(105%)}#fd-app .rslmg.on .rslml>span+span{transform:none;opacity:1}
+#fd-app .rslso button:disabled{opacity:.38;cursor:default}
+@media (min-width:901px){#fd-app .rslrt .rslso{width:294px;grid-template-columns:repeat(3,1fr)}#fd-app .rslrt .rslso button{padding:6px 4px}}
+#fd-app .rslp{position:relative}
+#fd-app .rslp.mg .rslt,#fd-app .rslp.mg .rslg>.rslr,#fd-app .rslp.mg .rslgo .rslr{grid-template-columns:6px minmax(0,1fr) auto}#fd-app .rslp.mg .rslg>.rslr::after,#fd-app .rslp.mg .rslgo .rslr::after{left:12px}
+#fd-app .rslr .rsldt{font:600 11px var(--ui);font-variant-numeric:tabular-nums;color:var(--c);opacity:.85}#fd-app .rslp.mg .rslr.sub .rslo{margin-right:3px;vertical-align:1px}
+#fd-app .rslp.rslfly{overflow:clip}#fd-app .rslp.rslfly>.rslg{background:var(--surface)}#fd-app .rslp.rslfly>:is(.rslh,.rsli,.rslt){position:relative;z-index:5}#fd-app .rslp.rslfly>.rsli{background:var(--surface)}#fd-app .rslp.rslfly>:is(.rslad,.rslm){position:relative;z-index:4;background:var(--surface)}
+#fd-app .rslgo{position:absolute;z-index:1;left:0;right:0;background:var(--surface);pointer-events:none;will-change:transform,opacity}
+#fd-app .rslev{position:absolute;z-index:6;display:grid;place-items:center;box-sizing:border-box;border-radius:7px;font:600 12.5px var(--ui);font-variant-numeric:tabular-nums;color:var(--c);background:color-mix(in srgb,var(--t) 62%,transparent);pointer-events:none}
+@media (max-width:900px){#fd-app .rslrt{flex:1 1 100%;flex-wrap:wrap}#fd-app .rslmg{flex:1 1 100%;height:36px}}
+@media (prefers-reduced-motion:reduce){#fd-app .rslmg,#fd-app .rslmg .pvi,#fd-app .rslml>span{transition:none}}
 /* «Список»: зачеркнуть строку и выделить строки (wif_seg.js) */
 #fd-app .rslr{position:relative}
 #fd-app .rslr::after{content:"";position:absolute;left:44px;right:8px;top:50%;height:1px;border-radius:1px;background:color-mix(in srgb,var(--c) 78%,transparent);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}#fd-app .rslp.long .rslr::after{left:64px}
@@ -8667,7 +8683,7 @@ const PF = () => (D.pf = D.pf || {per:"month", sup:"", cus:"", from:"", to:""});
 const pfArr = k => (D[k] = Array.isArray(D[k]) ? D[k] : []);
 async function loadProfit(quiet){
   if(!me().admin) return;
-  try{ if(hasPending()) await flush(); const j=await api({action:"profit"}); if(hasPending()||syncBlocked)return; rememberBase(j); D.costs=j.costs||[]; D.doccosts=j.doccosts||[]; D.psettings=j.psettings||[]; if(Array.isArray(j.purchases)) zkMerge(j.purchases); else D.zkSrv=false; poMerge(j.pother); dbMerge(j.debts); mbMerge(j.mboard); crMerge(j.credits); mnMerge(j.money); pfLoaded=true; pfAt=Date.now(); setTimeout(()=>{ try{ if(typeof taxSync==="function") taxSync(); }catch(e){} try{ fudCat(); }catch(e){} }, 400); saveLocal(); $("#pf-msg").textContent=""; if(!quiet) toast("ok","Данные о прибыли обновлены",""); }
+  try{ if(hasPending()) await flush(); const j=await api({action:"profit"}); if(hasPending()||syncBlocked)return; rememberBase(j); D.costs=j.costs||[]; D.doccosts=j.doccosts||[]; D.psettings=j.psettings||[]; if(Array.isArray(j.purchases)) zkMerge(j.purchases); else D.zkSrv=false; poMerge(j.pother); dbMerge(j.debts); mbMerge(j.mboard); crMerge(j.credits); mnMerge(j.money); pfLoaded=true; pfAt=Date.now(); setTimeout(()=>{ try{ if(typeof taxSync==="function") taxSync(); }catch(e){} try{ fudCat(); }catch(e){} try{ bgFix(); }catch(e){} }, 400); saveLocal(); $("#pf-msg").textContent=""; if(!quiet) toast("ok","Данные о прибыли обновлены",""); }
   catch(e){ $("#pf-msg").textContent = /unknown action/.test(e.message) ? "Чтобы прибыль сохранялась в таблицу, обновите скрипт таблицы (новая версия). Пока данные хранятся только на этом устройстве." : "Не получилось загрузить: "+e.message; pfLoaded=true; }
   if(curTab==="profit") drawProfit();
   if(curTab==="purchase"){ drawPurchase(); drawHist(); zkpDraw(); }

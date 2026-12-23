@@ -24,7 +24,10 @@ function bgCovered(ops, no){ const out={}, used=new Set(Object.values(no).map(v=
     const S=bgSubset(ops.filter(o=>!out[o.id] && bgDays(o.date,m.date)<=r), +m.sum);
     if(S){ S.forEach(o=>{ out[o.id]=m.id; }); busy.add(m.id); } }
   return out; }
-function bgCat(){ if(!pvCatOk()) return null; const l=bgMans().filter(x=>x.cat).sort((a,b)=>a.date<b.date?1:-1)[0], c=pvCats().find(z=>l && z.id===l.cat) || pvCats().find(z=>z.id==="c-bank"); return c||null; }
+/* Гарантии — всегда в «Банки» (23.12.2026, просьба Даниила: с 9 декабря они попадали в «Кредиты» — категория бралась по последней ручной записи).
+   prefs.bgCat = {id, at, ids, off}: id — запомненная категория (её можно переименовать), ids — перенесённые записи, off — «Отменить». */
+const bgBanks=()=>{ const L=pvCats().filter(c=>c.k!=="inc"), p=getPrefs().bgCat; return (p && !p.off && L.find(c=>c.id===p.id)) || L.find(c=>/гаранти/i.test(c.n)) || L.find(c=>/^банк/i.test(c.n.trim()) && !/кредит/i.test(c.n)) || null; };
+function bgCat(){ if(!pvCatOk()) return null; const b=(getPrefs().bgCat||{}).off ? null : bgBanks(); if(b) return b; const l=bgMans().filter(x=>x.cat).sort((a,b)=>a.date<b.date?1:-1)[0], c=pvCats().find(z=>l && z.id===l.cat) || pvCats().find(z=>z.id==="c-bank"); return c||null; }
 function bgNote(o){ const m=/гаранти[а-яё]*\s*(?:№|N)\s*([\w\-\/.]*\w)/i.exec(o.purpose||""); return BG_NAME+(m?" № "+m[1]:"")+" · "+bnSup(o.sid); }
 function bgPut(list){
   if(!pfLoaded || !D.poSrv || curUser()!=="Даниил" || !Array.isArray(list)) return 0;
@@ -42,6 +45,18 @@ function bgPut(list){
   saveLocal(); if(curTab==="profit") drawProfit();
   toast("ok","Банковские гарантии записаны в расходы", t+" — «Прибыль» → «Расходы и доходы».");
   return add.length; }
+/* один раз — все гарантии из «Кредитов» в «Банки»; потом — только то, что банк записал с устройства со старой версией сайта (правленое руками не трогаем) */
+function bgFix(n){
+  if(!pfLoaded || !D.poSrv || curUser()!=="Даниил" || !pvCatOk()) return 0;
+  if(!lastPullAt){ if((n||0)<20) setTimeout(()=>{ try{ bgFix((n||0)+1); }catch(e){} }, 3000); return 0; }
+  const p=getPrefs(), b=bgBanks(), was=p.bgCat; if(!b || b.id==="c-bank" || (was && was.off)) return 0;
+  const R=pfArr("pother").filter(x=>x.kind===PO_EXP && x.cat==="c-bank" && (was ? bgIs(x) && !x.updBy : bgIs(x) || bgManRx.test(x.note||""))), ids=R.map(x=>x.id);
+  if(!was){ p.bgCat={id:b.id, at:new Date().toISOString(), ids}; setPrefs(p, true); }
+  if(!ids.length) return 0;
+  fudMove(ids, b.id, b.n); const o=pvCats().find(c=>c.id==="c-bank"), on=o?o.n:"Кредиты", w=ids.length+" "+plural(ids.length,["запись","записи","записей"]), s=fm(r2(R.reduce((a,x)=>a+(+x.sum||0),0)));
+  logEv("Прибыль","Банковские гарантии: из «"+on+"» в «"+b.n+"» — "+w+" на "+s+" ₽");
+  toast("ok","Гарантии теперь в «"+b.n+"»","Перенёс из «"+on+"»: "+w+" на "+s+" ₽",{ms:15000, action:{label:"Отменить", fn:()=>{ const q=getPrefs(); q.bgCat=Object.assign({}, q.bgCat, {off:1}); setPrefs(q, true); fudMove(ids, "c-bank", on, b.id); logEv("Прибыль","Отменено: гарантии снова в «"+on+"»"); toast("ok","Вернул в «"+on+"»", w); }}});
+  return ids.length; }
 /* вызывается из bnSync после ответа банка. Давно не заходили (или первый раз) — берём списания за весь пропущенный срок */
 async function bgSync(list){ if((D.srvVer||0)<89 || curUser()!=="Даниил" || !BNK().keys.length) return;
   const at=getPrefs().bgAt||"", age=at?Date.now()-new Date(at).getTime():Infinity; let L=Array.isArray(list)?list:[], full=true;
@@ -54,4 +69,4 @@ function bgForget(ids){ const L=[].concat(ids).filter(id=>/^bg-/.test(String(id|
 /* вписывают руками то, что сайт уже записал из банка */
 function bgDupWarn(x){ if(!x || bgIs(x) || x.kind!==PO_EXP || !bgManRx.test(x.note||"")) return; const S=bgSubset(pfArr("pother").filter(y=>bgIs(y) && bgDays(y.date,x.date)<=3).map(y=>({id:y.id, sum:+y.sum||0})), +x.sum||0); if(!S) return;
   toast("info","Похоже на повтор","Гарантии на "+fm(+x.sum)+" ₽ сайт уже записал из банка сам.",{action:{label:"Убрать мою запись", fn:()=>{ if(!pfArr("pother").includes(x)) return; D.pother=pfArr("pother").filter(y=>y!==x); dirty("pother", x.id, true); logEv("Прибыль","Удалён повтор: "+x.note+" — "+fm(+x.sum)+" ₽"); saveLocal(); drawProfit(); }}}); }
-window.__bg={put:bgPut, sub:bgSubset, sync:bgSync};
+window.__bg={fix:bgFix, cat:bgCat, put:bgPut, sub:bgSubset, sync:bgSync};
