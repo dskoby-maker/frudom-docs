@@ -140,7 +140,7 @@ function renderAkt(cid){ const box=$("#akt-box"); if(!box) return; const L=ctrs(
   if(AKT.cid!==cid) aktFilesLoad(cid);
   $("#akt-desc").textContent = gen ? "Акт приёмки-передачи за месяц собирается сам из накладных по договору — выберите месяц и скачайте. Подписанные акты загружайте ниже." : "Загрузите сюда акты этого заказчика (Word, PDF, скан) — они сохранятся за ним и будут доступны с любого устройства.";
   if(!gen){ if(AKT.cid!==cid) AKT={cid, ctr:"", ym:aktDefYm(), date:"", off:{}, edit:false, all:false, cfg:null, dirty:false}; $("#akt-name").textContent=cusNm(cid)?"— "+cusNm(cid):""; box.innerHTML=""; aktFilesDraw(); return; }
-  if(AKT.cid!==cid){ AKT={cid, ctr:(L.find(x=>!x.dateTo||x.dateTo>=todayISO())||L[0]||{}).id||"", ym:aktDefYm(), date:"", off:{}, edit:false, all:false, cfg:null, dirty:false}; }
+  if(AKT.cid!==cid){ AKT={cid, ctr:(L.find(x=>ctrOn(x, aktDefYm()+"-01"))||L[0]||{}).id||"", ym:aktDefYm(), date:"", off:{}, edit:false, all:false, cfg:null, dirty:false}; }
   $("#akt-name").textContent=cusNm(cid)?"— "+cusNm(cid):"";
   aktFilesDraw();
   if(!L.length){ box.innerHTML=`<p class="muted">У заказчика нет договоров — добавьте договор выше, и здесь можно будет собрать акт за месяц.</p>`; return; }
@@ -291,7 +291,7 @@ const adSups = () => D.suppliers.filter(s=>s.stamp||s.sign);
 function adImg(src){ return new Promise(ok=>{ if(!src) return ok(null); const im=new Image(); im.onload=()=>ok({src, w:im.naturalWidth||1, h:im.naturalHeight||1, im}); im.onerror=()=>ok(null); im.src=src; }); }
 function adSupFor(R, cid){ const L=adSups(); if(!L.length) return null; const txt=norm(R.pages.map(p=>p.it.map(i=>i.s).join(" ")).join(" "));
   const hit=L.find(s=>{ const sn=norm(adSurname(s)); return sn.length>3 && txt.includes(sn); }); if(hit) return hit;
-  const cs=ctrs(cid).filter(x=>!x.dateTo||x.dateTo>=todayISO()); const bySup=cs.map(x=>L.find(s=>s.id===x.supplierId)).find(Boolean); return bySup||L[0]; }
+  const cs=ctrsOn(cid, aktDefYm()+"-01"); const bySup=cs.map(x=>L.find(s=>s.id===x.supplierId)).find(Boolean); return bySup||L[0]; }
 /* опорная точка — последнее упоминание фамилии поставщика (обычно строка подписи) */
 function adAnchor(R, s){ const sn=norm(adSurname(s)); let a=null;
   if(sn.length>3) R.pages.forEach((p,pi)=>p.it.forEach(i=>{ const t=norm(i.s), k=t.lastIndexOf(sn); if(k<0) return; const cw=i.w/Math.max(1,i.s.length);

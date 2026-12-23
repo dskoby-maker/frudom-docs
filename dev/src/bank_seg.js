@@ -254,7 +254,7 @@ function bnCard(o, i){
   const st=o.status||"new", applied=bnIsOk(o), wait=bnIsWait(o), used=bnDocsOf(o), man=bnIsMan(o), m=wait&&!man?bnMatch(o):null;
   const ico = applied ? pvIco("check") : st==="skip" ? pvIco("back") : pvIco("question"), cls = applied ? "ok" : st==="skip" ? "skip" : "wait";
   const chip=(u,sug)=>{ const j=D.journal.find(x=>x.id===u.id), v=r2((+u.s||0)+(+u.pre||0)), tot=j?payOf(j).tot:0, part=j && v<tot-0.004;
-    return `<button type="button" class="bndoc ${sug?"sug":""}" data-bndoc="${esc(u.id)}">№ ${esc(j?j.number:u.n||"?")}${j?` <small>${fd(j.date).slice(0,5)}</small>`:""} <b>${fm(v)}</b>${part?` <small class="bnpartc">частично из ${fm(tot)}</small>`:""}${+u.pre>0?` <small>уже было оплачено</small>`:""}</button>`; };
+    return `<button type="button" class="bndoc ${sug?"sug":""}" data-bndoc="${esc(u.id)}">№ ${esc(j?j.number:u.n||"?")}${j?` <small>${fdS(j.date)}</small>`:""} <b>${fm(v)}</b>${part?` <small class="bnpartc">частично из ${fm(tot)}</small>`:""}${+u.pre>0?` <small>уже было оплачено</small>`:""}</button>`; };
   const cname = m&&m.cid ? pvCusName(m.cid) : applied&&used[0] ? (()=>{ const j=D.journal.find(x=>x.id===used[0].id); return j?pvCusName(j.customerId):""; })() : "";
   const skipWhy = st==="skip" ? bnSkipWhy(o) : "", remembered = skipWhy && (getPrefs().bnSkip||{})[bnDigits(o.payerInn)];
   const rest = applied ? r2((+o.sum||0) - used.reduce((a,u)=>a+(+u.s||0)+(+u.pre||0),0)) : 0;
@@ -513,7 +513,7 @@ const bnMissText = L => L.map(r=>"№ "+r.num+(r.date?" от "+fd(r.date):"")+(r
 function bnMake(op, cid){
   const miss=bnMissing(op, cid); if(!miss.length){ toast("info","Все накладные из платежа уже есть на сайте",""); return; }
   const go=()=>{
-    const sid=(D.suppliers.find(x=>x.id===op.supplierId)||D.suppliers[0]||{}).id||"", c=cid?cus(cid):null, list=cid?ctrs(cid):[], k=list.find(x=>x.supplierId===sid)||list.find(x=>!x.supplierId), bl=c?branches(c):[];
+    const sid=(D.suppliers.find(x=>x.id===op.supplierId)||D.suppliers[0]||{}).id||"", c=cid?cus(cid):null, list=cid?ctrsOn(cid, miss[0].date||op.date):[], k=list.find(x=>x.supplierId===sid)||list.find(x=>!x.supplierId), bl=c?branches(c):[];
     const docs=miss.map(r=>{ const dr=newDraft(D);
       Object.assign(dr, {supplierId:sid, customerId:cid||"", branchId:bl.length?bl[0].id:"", contractId:k?k.id:"", noCtr:!k && !!list.length, basis:k?(k.basis||""):(c&&!list.length?(c.contract||""):""),
         date:r.date||op.date||todayISO(), ship:"", number:r.num, numManual:true, lines:[{productId:"", qty:"", price:""}]});

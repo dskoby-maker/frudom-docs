@@ -5928,6 +5928,23 @@ const num = v => String(v).replace(/\s/g,"").replace(",",".");
 const addrs = c => String(c.ship||"").split(/\n/).map(x=>x.trim()).filter(Boolean);
 const firstAddr = c => addrs(c)[0] || "";
 const ctrs = cid => (D.contracts||[]).filter(x=>x.customerId===cid);
+/* ===== Новый год (23.12.2026, просьба Даниила) — dev/test/new-year.py =====
+   yearNear — год для даты без года («11.01»): ближайшая к base дата, от 120 дней назад до 245 дней вперёд;
+   ctrOn / ctrsOn — договоры, действующие на дату (ни одного — все); ctrHeir — чем заменить закончившийся договор: другой действующий
+   договор заказчика с тем же коротким названием, только если он один (у МОК и Зоопарка договоры на разные товары — их не путаем);
+   yrTwin / yrFix — товар с годом в названии («Стружка (поставка 2026 г.)») → такой же товар года поставки, у него своя цена;
+   fdS — «дд.мм» без года; у даты прошлого (другого) года дальше 60 дней — «дд.мм.гг» */
+const yearNear = (d, m, base) => { const y=+base.slice(0,4), k=Math.round((Date.UTC(y,m-1,d)-Date.parse(base.slice(0,10)))/864e5); return k<-120 ? y+1 : k>=245 ? y-1 : y; };
+const ctrOn = (x, d) => !x.dateTo || !d || String(d).slice(0,10)<=String(x.dateTo).slice(0,10);
+const ctrsOn = (cid, d) => { const L=ctrs(cid), A=L.filter(x=>ctrOn(x,d)); return A.length ? A : L; };
+function ctrHeir(x, d, sid){ if(!x || !d || ctrOn(x,d)) return null; const n=v=>norm(v||""), L=ctrs(x.customerId).filter(y=>y.id!==x.id && ctrOn(y,d) && n(y.short)===n(x.short));
+  const S=L.filter(y=>!y.supplierId || y.supplierId===(x.supplierId||sid)); return S.length===1 ? S[0] : !S.length && L.length===1 ? L[0] : null; }
+const YR_RX = /(поставк\S*\s*)(20\d\d)/i;
+const yrOf = p => (String(p&&p.name||"").match(YR_RX)||[])[2]||"";
+function yrTwin(p, d){ const y=yrOf(p), w=String(d||"").slice(0,4); if(!y || !/^20\d\d$/.test(w) || y===w) return null; const n=norm(p.name.replace(YR_RX,"$1"+w)); return D.products.find(q=>!q._del && norm(q.name)===n)||null; }
+function yrFix(dr){ const out=[]; (dr.lines||[]).forEach(l=>{ const p=l.productId&&prod(l.productId), t=p&&p.id&&yrTwin(p, dr.date); if(!t || (custPrice(dr.customerId,p.id) && !custPrice(dr.customerId,t.id))) return; l.productId=t.id; delete l.name; l.price=String(getPrice(dr.customerId,t.id)); out.push(t); }); return out; }
+const fdFar = iso => { const t=todayISO(), s=String(iso||"").slice(0,10); return s.slice(0,4)!==t.slice(0,4) && Math.abs(Date.parse(s)-Date.parse(t))>60*864e5; };
+const fdS = iso => fd(iso).slice(0,5)+(iso && fdFar(iso) ? "."+iso.slice(2,4) : "");
 const ctr = id => id ? (D.contracts||[]).find(x=>x.id===id) : null;
 const ctrLabel = x => (x.basis||"(без номера)")+" — "+(x.supplierId ? (sup(x.supplierId).name||"исполнитель удалён") : "любой исполнитель");
 /* короткое название договора — только на сайте (поле short, Code.gs ≥ 26): «Краги · Байдаров», полное — серым в окне выбора */
@@ -6768,7 +6785,7 @@ function renderTotals(){
     $("#d-lfoot").innerHTML = n ? `<span>Всего позиций: <b>${n}</b></span>`+Object.entries(byU).map(([u,q])=>`<span>${u==="кг"?"Общий вес":"Итого, "+esc(u)}: <b>${String(+q.toFixed(3)).replace(".",",")} ${esc(u)}</b></span>`).join("") : ""; }
   renderCtrInfo(); ctrMark(); ocMark(); qckMark(); skDocHints(); if(typeof bnMulBar==="function") bnMulBar();
 }
-function pickCtr(){ const dr=D.draft, list=ctrs(dr.customerId); const m=list.find(x=>x.supplierId===dr.supplierId)||list.find(x=>!x.supplierId)||list[0]; return m?m.id:""; }
+function pickCtr(){ const dr=D.draft, list=ctrsOn(dr.customerId, dr.date); const m=list.find(x=>x.supplierId===dr.supplierId)||list.find(x=>!x.supplierId)||list[0]; return m?m.id:""; }
 function renderCtr(){
   const dr=D.draft, list=ctrs(dr.customerId);
   $("#d-ctr").innerHTML = list.map(x=>ctrOpt(x, dr.contractId)).join("")
@@ -6781,7 +6798,7 @@ function renderCtrInfo(){
   if(x){
     if(+x.maxSum){ const used=ctrUsed(x.id, dr.id), left=r2(+x.maxSum-used-calc(dr).t.sum);
       parts.push("Цена контракта "+fm(+x.maxSum)+" ₽, отгружено "+fm(used)+" ₽, после этого документа останется "+fm(left)+" ₽."); if(left<0){ parts.push("Превышение цены контракта!"); bad=true; } }
-    if(x.dateTo && dr.date>x.dateTo){ parts.push("Срок контракта закончился "+fd(x.dateTo)+"."); bad=true; }
+    if(x.dateTo && dr.date>x.dateTo){ parts.push("Срок контракта закончился "+fd(x.dateTo)+"."+(ctrs(dr.customerId).some(y=>y.id!==x.id && ctrOn(y,dr.date))?" У заказчика есть действующий договор — проверьте выбор.":"")); bad=true; }
   }
   el.textContent=parts.join(" "); el.classList.toggle("warn", bad);
   const mis = !!(x && x.supplierId && x.supplierId!==dr.supplierId), sw=$("#d-supwarn");
@@ -6934,8 +6951,8 @@ function psFind(q){ const dr=D.draft, cid=dr.customerId, inP=p=>custPrice(cid,p.
   const pool=docLimited()?D.products.filter(inP):D.products;
   const artQ = psArtQ(q), artHit = p => psArtHit(p, artQ);
   const hit=p=>{ if(artHit(p)) return true; const t=[p.name,...aliasesOf(p),...skNamesOf(p.id)].map(x=>norm(x).replace(/[«»"]/g,"")); return words.every(w=>t.some(x=>x.includes(w))); };
-  const L=(words.length?pool.filter(hit):pool.filter(p=>inP(p)||inC(p))).map(p=>{ const n=norm(p.name); return {p, inP:inP(p), inC:inC(p), ci:inC(p)?C.m.get(p.id):1e9, oc:ocY(p), st:artQ&&+pArt(p)===+artQ?-1:words.length&&n.startsWith(words[0])?0:words.length&&n.includes(" "+words[0])?1:2}; });
-  L.sort((a,b)=>(b.inC-a.inC)||(b.inP-a.inP)||(!!a.oc-!!b.oc)||(a.st-b.st)||(a.ci-b.ci)||a.p.name.localeCompare(b.p.name,"ru"));
+  const L=(words.length?pool.filter(hit):pool.filter(p=>inP(p)||inC(p))).map(p=>{ const n=norm(p.name); return {p, inP:inP(p), inC:inC(p), ci:inC(p)?C.m.get(p.id):1e9, oc:ocY(p), oy:!!yrTwin(p,dr.date), st:artQ&&+pArt(p)===+artQ?-1:words.length&&n.startsWith(words[0])?0:words.length&&n.includes(" "+words[0])?1:2}; });
+  L.sort((a,b)=>(b.inC-a.inC)||(b.inP-a.inP)||(!!a.oc-!!b.oc)||(a.oy-b.oy)||(a.st-b.st)||(a.ci-b.ci)||a.p.name.localeCompare(b.p.name,"ru"));
   return Object.assign(L.slice(0,40),{ctr:C}); }
 const psMark = (name,q) => { const w=norm(q).split(" ").filter(Boolean)[0]; if(!w) return esc(name); const i=norm(name).indexOf(w); return i<0?esc(name):esc(name.slice(0,i))+"<b>"+esc(name.slice(i,i+w.length))+"</b>"+esc(name.slice(i+w.length)); };
 function psOpen(inp){ psClose(); const row=inp.closest(".line[data-i]"); if(!row) return; const q=inp.value, L=psFind(q), cid=D.draft.customerId; const psCl=pdClarify(L.map(x=>x.p), x=>x.name);
@@ -6943,7 +6960,7 @@ function psOpen(inp){ psClose(); const row=inp.closest(".line[data-i]"); if(!row
   const C=L.ctr, many=L.some(y=>y.inP)||!!C; let h="", sec=null; L.forEach((x,k)=>{ const s=x.inC?"c":x.inP?"p":"o";
     if(s!==sec && (C ? true : !docLimited() && many)){ sec=s; h+=`<div class="pst${s==="c"?" psc":""}">${s==="c"?"По договору «"+esc(C.nm)+"»":s==="p"?(C?"Другие товары заказчика — не по этому договору":"В прайсе заказчика"):"Остальные товары"}</div>`; }
     const sp=x.inC?ctSpec(ctr(D.draft.contractId))[C.m.get(x.p.id)]:null;
-    const pr=x.inP?custPrice(cid,x.p.id):sp&&sp.price!==""&&sp.price!=null?sp.price:x.p.price; h+=`<button type="button" data-psi="${k}" class="${k===0?"on":""}${C&&!x.inC||x.oc?" psx":""}${x.oc?" psoc":""}"${x.oc?` title="Эта позиция по другому договору — «${esc(ctrNm(x.oc))}»"`:""}><span>${psMark(x.p.name,q)}${x.oc?` <em class="psocm">из договора «${esc(ctrNm(x.oc))}»</em>`:""}${psCl[x.p.id]?` <em class="pdcl">(${esc(psCl[x.p.id])})</em>`:""}${psArtHit(x.p, psArtQ(q))?` <em class="psart">арт. ${esc(pArt(x.p))}</em>`:""}</span><small>${pr!=null&&pr!==""?fm(+pr)+" ₽/"+esc(x.p.unit||""):""}</small>${skPsTag(x.p.id)}</button>`; });
+    const pr=x.inP?custPrice(cid,x.p.id):sp&&sp.price!==""&&sp.price!=null?sp.price:x.p.price; h+=`<button type="button" data-psi="${k}" class="${k===0?"on":""}${C&&!x.inC||x.oc||x.oy?" psx":""}${x.oc?" psoc":""}"${x.oc?` title="Эта позиция по другому договору — «${esc(ctrNm(x.oc))}»"`:""}><span>${psMark(x.p.name,q)}${x.oc?` <em class="psocm">из договора «${esc(ctrNm(x.oc))}»</em>`:""}${x.oy?` <em class="psocm">другой год поставки</em>`:""}${psCl[x.p.id]?` <em class="pdcl">(${esc(psCl[x.p.id])})</em>`:""}${psArtHit(x.p, psArtQ(q))?` <em class="psart">арт. ${esc(pArt(x.p))}</em>`:""}</span><small>${pr!=null&&pr!==""?fm(+pr)+" ₽/"+esc(x.p.unit||""):""}</small>${skPsTag(x.p.id)}</button>`; });
   const nq=q.replace(/\s+/g," ").trim(), canNew=!docLimited() && nq.length>=2 && !D.products.some(p=>norm(p.name)===norm(nq));
   if(canNew) h+=`<button type="button" data-psnew class="psnew${L.length?"":" on"}"><span>+ Создать новый товар «${esc(nq)}»</span><small>сохранится в «Товарах»</small></button>`;
   m.innerHTML = h || `<div class="psn">${nq?"Ничего не найдено. Проверьте название":"Начните вводить название"}</div>`;
@@ -6957,7 +6974,7 @@ function psNew(){ if(!PS) return; const nq=PS.inp.value.replace(/\s+/g," ").trim
 function psClose(){ if(PS){ PS.m.remove(); PS=null; } }
 function psMove(d){ if(!PS||!PS.L.length) return; if(PS.k<0) PS.k=d>0?-1:0; PS.k=(PS.k+d+PS.L.length)%PS.L.length; PS.m.querySelectorAll("[data-psi]").forEach(b=>b.classList.toggle("on", +b.dataset.psi===PS.k)); const on=PS.m.querySelector(".on"); on&&on.scrollIntoView({block:"nearest"}); }
 function psPick(k){ if(!PS) return; const x=PS.L[k], row=PS.inp.closest(".line[data-i]"); psClose(); if(!x||!row) return; const i=+row.dataset.i, l=D.draft.lines[i];
-  l.productId=x.p.id; delete l.name; l.edName=false; delete l.newP; l.price=String(getPrice(D.draft.customerId,l.productId)); saveLocal(); renderLines(); dupWarn(i);
+  l.productId=x.p.id; delete l.name; l.edName=false; delete l.newP; l.price=String(getPrice(D.draft.customerId,l.productId)); saveLocal(); renderLines(); dupWarn(i); if(x.oy) toast("warn","Проверьте год поставки","«"+x.p.name+"», а документ — на "+fd(D.draft.date)+". Цена у товара другого года может отличаться.");
   const q=document.querySelector(`#d-lines .line[data-i="${i}"] .qty`); q&&q.focus(); }
 dl.addEventListener("focusin",e=>{ if(e.target.classList.contains("ps") && !e.target.readOnly){ e.target.select(); psOpen(e.target);
   if(innerWidth<700){ const t=e.target; setTimeout(()=>{ const y=t.getBoundingClientRect().top; if(y>140) window.scrollBy({top:y-90, behavior:"smooth"}); },250); } } });
@@ -7001,14 +7018,23 @@ $("#d-addall").onclick=()=>{ const dr=D.draft, pl=D.prices[dr.customerId]||{}, h
   dr.lines=dr.lines.filter(l=>l.productId); D.products.forEach(p=>{ if(pl[p.id]!=null&&pl[p.id]!==""&&!have.has(p.id)) dr.lines.push({productId:p.id,qty:"",price:String(pl[p.id])}); });
   if(!dr.lines.length) dr.lines.push({productId:"",qty:"",price:""}); saveLocal(); renderLines(); };
 $("#d-sup").onchange=e=>{ const dr=D.draft; dr.supplierId=e.target.value; e.target.classList.toggle("unset", !dr.supplierId); { const cs=$("#d-cus"); cs.innerHTML=(dr.customerId?"":'<option value="" selected>(не выбрано)</option>')+cusOpts(dr.supplierId, dr.customerId); cs.value=dr.customerId; cs.classList.remove("fdflash"); void cs.offsetWidth; cs.classList.add("fdflash"); } setTimeout(()=>{ const x=ctr(dr.contractId); if(x && x.supplierId && x.supplierId!==dr.supplierId) toast("warn","Поставщик не совпадает с договором","По «"+(x.basis||"договору")+"» поставщик — "+sup(x.supplierId).name+". Документ можно сформировать, но проверьте."); },0); 
-  const x=ctr(dr.contractId); if(x && x.supplierId && x.supplierId!==dr.supplierId){ const m=ctrs(dr.customerId).find(c=>c.supplierId===dr.supplierId); if(m){ dr.contractId=m.id; dr.basis=m.basis||""; $("#d-basis").value=dr.basis; } }
+  const x=ctr(dr.contractId); if(x && x.supplierId && x.supplierId!==dr.supplierId){ const m=ctrsOn(dr.customerId, dr.date).find(c=>c.supplierId===dr.supplierId)||ctrs(dr.customerId).find(c=>c.supplierId===dr.supplierId); if(m){ dr.contractId=m.id; dr.basis=m.basis||""; $("#d-basis").value=dr.basis; } }
   syncNum(); saveLocal(); renderCtr(); renderTotals(); };
 $("#d-cus").onchange=e=>{ const dr=D.draft; dr.customerId=e.target.value; e.target.classList.toggle("unset", !dr.customerId); dr.noCtr=false; dr.contractId=pickCtr(); dr.basis=""; $("#d-basis").value=""; renderCtr(); if(dr.contractId) applyCtr(dr.contractId);
   const bl=branches(cus(dr.customerId)); dr.branchId = bl.length ? bl[0].id : ""; renderBranch();
   dr.ship=firstAddr(liveCus(dr)); renderShip();
   const rm = isGovCus(dr.customerId) ? ctrRemap(dr, dr.customerId) : [];
   dr.lines.forEach(l=>{ if(l.productId) l.price=String(getPrice(dr.customerId,l.productId)); }); saveLocal(); renderLines(); ctrToast(rm); };
-[["#d-num","number"],["#d-date","date"],["#d-basis","basis"]].forEach(([s,k])=>$(s).addEventListener("input",e=>{ D.draft[k]=e.target.value; if(k==="number"){ D.draft.numManual = !!e.target.value.trim(); if(!D.draft.numManual) syncNum(); else { const i=$("#d-numinfo"); if(i){ const l=pairLast(D.draft.supplierId,D.draft.customerId,D.draft.id,docCk(D.draft.customerId,D.draft)); i.textContent=l?numLastLbl(D.draft)+": № "+l.j.number+" от "+fd(l.j.date):""; i.classList.remove("warn"); } } numMark(); } saveLocal(); }));
+[["#d-num","number"],["#d-date","date"],["#d-basis","basis"]].forEach(([s,k])=>$(s).addEventListener("input",e=>{ D.draft[k]=e.target.value; if(k==="number"){ D.draft.numManual = !!e.target.value.trim(); if(!D.draft.numManual) syncNum(); else { const i=$("#d-numinfo"); if(i){ const l=pairLast(D.draft.supplierId,D.draft.customerId,D.draft.id,docCk(D.draft.customerId,D.draft)); i.textContent=l?numLastLbl(D.draft)+": № "+l.j.number+" от "+fd(l.j.date):""; i.classList.remove("warn"); } } numMark(); } saveLocal(); if(k==="date") dDateSync(); }));
+/* поменяли дату нового документа: договор к этой дате закончился → действующий; вернули дату — вернули договор; товары с годом в названии — года поставки */
+let DCA=null;
+function dDateSync(){ const dr=D.draft; if(!dr) return; const inJ=D.journal.some(j=>j.id===dr.id);
+  if(!inJ && !dr.qtyOnly && /^20\d\d-\d\d-\d\d$/.test(dr.date||"")){
+    const x=ctr(dr.contractId), old=DCA && DCA.id===dr.id && DCA.t===dr.contractId ? ctr(DCA.f) : null;
+    if(old && old.customerId===dr.customerId && ctrOn(old, dr.date)){ DCA=null; applyCtr(old.id); renderCtr(); toast("info","Договор вернул прежний","На "+fd(dr.date)+" действует «"+ctrNm(old)+"»."); }
+    else { const h=ctrHeir(x, dr.date, dr.supplierId); if(h){ DCA={id:dr.id, f:x.id, t:h.id}; applyCtr(h.id); renderCtr(); toast("warn","Договор сменён на действующий","«"+ctrNm(x)+"» закончился "+fd(x.dateTo)+". Поставил «"+ctrNm(h)+"» — проверьте."); } }
+    const T=yrFix(dr); if(T.length){ saveLocal(); renderLines(); toast("info","Товар — на "+dr.date.slice(0,4)+" год", T.map(p=>"«"+p.name+"»").join(", ")+". Цена — из прайса на этот год."); } }
+  renderCtrInfo(); }
 function renderBranch(){
   const dr=D.draft, bl=branches(cus(dr.customerId)), pv=isPriv(dr.customerId);
   $("#d-pbw").hidden=$("#d-pphw").hidden=!pv; $("#fd-app [data-make=\"nakl\"]").hidden=!pv; document.querySelectorAll("#fd-app [data-npriv]").forEach(e=>e.hidden=pv); $("#d-pbuyer").value=dr.buyer||""; $("#d-pphone").value=dr.bphone||"";
@@ -7476,13 +7502,16 @@ function O(){ if(!D.order) D.order={qty:{}, extra:[]}; const o=D.order; o.qty=o.
   const cl=ctrs(o.customerId);
   /* договор: выбранный вручную (запоминается у заказчика) → договор последней накладной → действующий договор поставщика → первый */
   if(o.noCtr) o.contractId=""; else if(!cl.some(x=>x.id===o.contractId)) o.contractId=oCtrPick(o);
+  else if(!o.edit){ const x=ctr(o.contractId), f=o.ctrF && o.ctrF.t===o.contractId ? ctr(o.ctrF.f) : null, h=o.ctrKeep===o.contractId ? null : ctrHeir(x, o.date, o.supplierId);   /* договор закончился к дате заявки → действующий; вернули дату — вернули договор */
+    if(h){ o.ctrF={f:x.id, t:h.id}; o.contractId=h.id; o.supKeep=false; } else if(f && f.customerId===o.customerId && ctrOn(f, o.date)){ o.contractId=f.id; delete o.ctrF; o.supKeep=false; } }
   const x=ctr(o.contractId); if(x && x.supplierId && !o.edit && !o.supKeep) o.supplierId=x.supplierId;
   if(!o.supplierId || !sup(o.supplierId).id){ const y=cl.find(x=>x.supplierId)||cl[0]; o.supplierId=(y&&y.supplierId)||(D.suppliers[0]||{}).id||""; }
   return o; }
-const oCtrLive = (x, date) => !x.dateTo || !date || date<=x.dateTo;
+const oCtrLive = ctrOn;
 function oCtrPick(o){ const cl=ctrs(o.customerId); if(!cl.length) return "";
-  const rem=((getPrefs().oc||{})[o.customerId]); if(rem && cl.some(x=>x.id===rem)) return rem;
-  const live=cl.filter(x=>oCtrLive(x,o.date)), pool=live.length?live:cl;
+  const rem=((getPrefs().oc||{})[o.customerId]); const live=cl.filter(x=>oCtrLive(x,o.date)), pool=live.length?live:cl;
+  if(rem && pool.some(x=>x.id===rem)) return rem;
+  if(rem && live.length){ const h=ctrHeir(cl.find(x=>x.id===rem), o.date, o.supplierId); if(h) return h.id; }
   const last=D.journal.filter(j=>j.customerId===o.customerId && !isArch(j) && j.snap && j.snap.dr.contractId && pool.some(x=>x.id===j.snap.dr.contractId)).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
   if(last) return last.snap.dr.contractId;
   const m=(o.supplierId && pool.find(x=>x.supplierId===o.supplierId)) || pool[0]; return m?m.id:""; }
@@ -7652,7 +7681,7 @@ function oTotals(){
 }
 $("#o-cus").onchange=e=>{ const o=O(); o.customerId=e.target.value; o.branchId=""; o.supplierId=""; o.extra=[]; o.qty={}; o.contractId=""; o.noCtr=false; o.supKeep=false; o.allP=false; saveLocal(); renderOrder(); };
 /* выбрали договор: поставщик, основание, товары, цены и остаток — по нему; выбор запоминается у заказчика */
-$("#o-ctr").onchange=e=>{ const o=O(), v=e.target.value; o.noCtr=!v; o.contractId=v; o.supKeep=false; o.allP=false;
+$("#o-ctr").onchange=e=>{ const o=O(), v=e.target.value; o.noCtr=!v; o.contractId=v; o.ctrKeep=v; delete o.ctrF; o.supKeep=false; o.allP=false;
   const p=getPrefs(); p.oc=p.oc||{}; p.oc[o.customerId]=v; setPrefs(p,true); saveLocal(); renderOrder();
   const x=ctr(v); if(x) toast("ok","Договор «"+ctrNm(x)+"»", (x.supplierId?"Поставщик — "+sup(x.supplierId).name+". ":"")+"Товары, цены и остаток в заявке — по этому договору."); };
 /* сменили поставщика: если у заказчика есть договор с ним — переключаемся на этот договор */
@@ -7662,7 +7691,9 @@ $("#o-sup").onchange=e=>{ const o=O(), v=e.target.value; o.supplierId=v; const x
   saveLocal(); renderOrder(); };
 $("#o-ctrf").addEventListener("click",e=>{ if(e.target.closest("#o-allp")){ const o=O(); o.allP=!o.allP; saveLocal(); renderOrderGrid(); } });
 $("#o-br").onchange=e=>{ const o=O(); o.branchId=e.target.value; saveLocal(); renderOrder(); };
-$("#o-date").addEventListener("input",e=>{ const o=O(), y=String(o.date||"").slice(0,4); o.date=e.target.value; saveLocal(); if(String(o.date).slice(0,4)!==y) renderOrderGrid(); else oCtrInfo(); });
+$("#o-date").addEventListener("input",e=>{ const o=O(), y=String(o.date||"").slice(0,4), was=o.contractId; o.date=e.target.value; saveLocal(); if(!/^20\d\d-\d\d-\d\d$/.test(o.date)) return;
+  O(); if(o.contractId!==was){ saveLocal(); renderOrder(); const x=ctr(o.contractId), z=ctr(was); if(x) toast("warn","Договор сменён на действующий", "На "+fd(o.date)+" — «"+ctrNm(x)+"»"+(z&&z.dateTo&&!ctrOn(z,o.date)?" («"+ctrNm(z)+"» закончился "+fd(z.dateTo)+")":"")+". Проверьте."); return; }
+  if(String(o.date).slice(0,4)!==y) renderOrderGrid(); else oCtrInfo(); });
 const oCk = o => numByCtr() ? (o.noCtr ? "" : docCk(o.customerId, {contractId:o.contractId||"", basis:o.basis||""})) : null;
 function oUsed(o){ const m={}, own=new Set(o.edit?Object.values(o.edit.ids):[]), ck=oCk(o); D.journal.forEach(j=>{ if(!isArch(j) && !own.has(j.id) && j.supplierId===o.supplierId && j.customerId===o.customerId && (ck==null || jCk(j)===ck)) m[String(j.number)]=j; }); return m; }
 /* номер на каждую строку с количеством: вписанный вручную или следующий свободный */
@@ -8886,7 +8917,7 @@ function drawLoss(docs){ const box=$("#pf-loss"), card=$("#pf-lossc"); if(!box||
   box.innerHTML=`<p class="pfl-sum">${L.length} ${plural(L.length,["товар","товара","товаров"])} · недополучено <b class="neg">${fm(tot)} ₽</b></p><div class="pfl">${L.map(g=>`<div class="pfl-r">
     <span class="pfl-n"><b>${esc(g.name)}</b><small>${g.nm.size>1||!g.nm.has(g.name)?"под названиями: "+[...g.nm].map(esc).join(", ")+" · ":""}продано ${esc(qfmt(g.q,g.unit))} · в среднем продажа ${fm(r2(g.s/g.q))} ₽, закупка ${fm(r2(g.c/g.q))} ₽ за ${esc(g.unit)}</small></span>
     <span class="pfl-l neg">−${fm(g.loss)} ₽</span>
-    <span class="pfl-d">${g.docs.slice(0,6).map(d=>`<button type="button" class="pfl-doc" data-card="${d.j.id}" title="${esc(jWho(d.j).main)}: продажа ${fm(d.sale)}, закупка ${fm(d.cu)}">№ ${esc(d.j.number)} · ${fd(d.j.date).slice(0,5)}</button>`).join("")}${g.docs.length>6?`<span class="muted">и ещё ${g.docs.length-6}</span>`:""}</span></div>`).join("")}</div>`; }
+    <span class="pfl-d">${g.docs.slice(0,6).map(d=>`<button type="button" class="pfl-doc" data-card="${d.j.id}" title="${esc(jWho(d.j).main)}: продажа ${fm(d.sale)}, закупка ${fm(d.cu)}">№ ${esc(d.j.number)} · ${fdS(d.j.date)}</button>`).join("")}${g.docs.length>6?`<span class="muted">и ещё ${g.docs.length-6}</span>`:""}</span></div>`).join("")}</div>`; }
 document.addEventListener("click", e=>{ const b=e.target.closest&&e.target.closest("#pf-loss [data-card]"); if(!b) return; const j=D.journal.find(x=>x.id===b.dataset.card); if(j) docCard(j, false); });
 /* ---- таблица накладных ---- */
 let pfShow=50;
@@ -9123,7 +9154,7 @@ const ZK_MON={янв:1,фев:2,мар:3,апр:4,мая:5,май:5,июн:6,и�
 const ZK_WD={"воскресенье":0,"вс":0,"понедельник":1,"пн":1,"вторник":2,"вт":2,"среда":3,"среду":3,"ср":3,"четверг":4,"чт":4,"пятница":5,"пятницу":5,"пт":5,"суббота":6,"субботу":6,"сб":6};
 function zkDateOf(s, base){
   const t=norm(s).replace(/[:,.\s]+$/,"").replace(/^(закупка|закуп)\s+(на|за)?\s*/,"").trim(), y0=+base.slice(0,4);
-  const mk=(d,m,y)=>{ if(!(m>=1&&m<=12&&d>=1&&d<=31)) return null; let yy=y?(y<100?2000+y:y):y0; let iso=yy+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"); if(!y && zkDays(iso,base)>60) iso=(yy-1)+iso.slice(4); return iso; };
+  const mk=(d,m,y)=>{ if(!(m>=1&&m<=12&&d>=1&&d<=31)) return null; let yy=y?(y<100?2000+y:y):y0; let iso=yy+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"); if(!y){ const k=zkDays(iso,base); if(k>60) iso=(yy-1)+iso.slice(4); else if(k<-305) iso=(yy+1)+iso.slice(4); } return iso; };   /* без года: 31 декабря «02.01» — уже следующий год, 2 января «30.12» — прошлый */
   let m=t.match(/^(\d{1,2})[.\/](\d{1,2})(?:[.\/](\d{2,4}))?(?:\s*г)?$/); if(m) return mk(+m[1],+m[2],m[3]?+m[3]:0);
   m=t.match(/^(\d{1,2})\s+(янв|фев|мар|апр|мая|май|июн|июл|авг|сен|окт|ноя|дек)[а-я]*(?:\s+(\d{4}))?(?:\s*г)?$/); if(m) return mk(+m[1],ZK_MON[m[2]],m[3]?+m[3]:0);
   if(t==="сегодня") return todayISO(); if(t==="вчера") return addDaysZ(todayISO(),-1); if(t==="позавчера") return addDaysZ(todayISO(),-2);
@@ -9644,7 +9675,7 @@ $("#ev-all").onclick=()=>{ evShow=1e9; drawEvents(true); };
 $("#ev-refresh").onclick=()=>{ evShow=50; loadEvents(); };
 
 /* ---------- журнал ---------- */
-const dtShort = iso => { const d=new Date(iso); if(isNaN(d)) return ""; const p=n=>String(n).padStart(2,"0"); return p(d.getDate())+"."+p(d.getMonth()+1)+" "+p(d.getHours())+":"+p(d.getMinutes()); };
+const dtShort = iso => { const d=new Date(iso); if(isNaN(d)) return ""; const p=n=>String(n).padStart(2,"0"); return p(d.getDate())+"."+p(d.getMonth()+1)+(fdFar(jIso(d))?"."+String(d.getFullYear()).slice(2):"")+" "+p(d.getHours())+":"+p(d.getMinutes()); };
 const jIso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 function jRange(f){ const n=new Date(), d0=new Date(n.getFullYear(),n.getMonth(),n.getDate());
   if(f.per==="14d"){ const a=new Date(d0); a.setDate(a.getDate()-13); const t=jIso(d0), mx=(D.journal||[]).reduce((m,j)=>j.date&&j.date>m&&j.date<"9000"?j.date:m, t); return [jIso(a), mx]; }
@@ -10097,7 +10128,7 @@ function onJClick(arch){ return async e=>{
   if(b.dataset.ppx){ ppOpen(j); return; }
   if(!b.dataset.edit && !b.dataset.copy) return;
   const dr=clone(j.snap.dr); if(!b.dataset.copy)dr._editBase=clone((BASE.journal||{})[j.id]||jRow(j));
-  if(b.dataset.copy){ dr.id=uid(); delete dr.numManual; delete dr.cut; dr.number=nextNum(dr.supplierId, dr.customerId); dr.date=todayISO(); dr.lines.forEach(l=>{ if(prod(l.productId)) l.price=String(getPrice(dr.customerId,l.productId)); }); }
+  if(b.dataset.copy){ dr.id=uid(); delete dr.numManual; delete dr.cut; dr.date=todayISO(); { const h=ctrHeir(ctr(dr.contractId), dr.date, dr.supplierId); if(h){ dr.contractId=h.id; dr.basis=h.basis||""; if(h.supplierId) dr.supplierId=h.supplierId; toast("warn","Договор сменён на действующий","Прежний закончился. В копии — «"+ctrNm(h)+"», проверьте."); } } yrFix(dr); dr.number=nextNum(dr.supplierId, dr.customerId); dr.lines.forEach(l=>{ if(prod(l.productId)) l.price=String(getPrice(dr.customerId,l.productId)); }); }
   D.draft=dr; saveLocal(); $("#d-saved").textContent = b.dataset.copy ? "Создана копия — проверьте количество и цены." : "Правка документа: после «Сформировать» он обновится в журнале под тем же номером.";
   showTab("doc");
 }; }
@@ -12665,15 +12696,16 @@ function impResolve({meta, lines}){
   const cinn=dig(meta.cinn); let c=meta.cid?D.customers.find(x=>x.id===meta.cid):cinn?D.customers.find(x=>dig(x.inn)===cinn):null;
   if(!c && meta.cname){ const n=norm(meta.cname); c=D.customers.find(x=>norm(x.name)===n)||D.customers.find(x=>norm(x.name).includes(n)||n.includes(norm(x.name))); }
   if(!c) throw new Error("заказчик из файла не найден на сайте"+(meta.cname?" («"+meta.cname+"»":"")+(cinn?", ИНН "+cinn+")":meta.cname?")":"")+" — сначала добавьте его во вкладке «Заказчики и цены»");
-  const list=ctrs(c.id); let k=meta.kid?list.find(x=>x.id===meta.kid)||null:null;
+  const list=ctrs(c.id), date=impDate(meta.date)||isoToday(), onD=ctrsOn(c.id, date); let k=meta.kid?list.find(x=>x.id===meta.kid)||null:null;
   if(!k && meta.basis){ const b=norm(meta.basis), m=b.match(/№\s*([^\s,]+)/), key=m?m[1]:(b.match(/[\w\-\/]*\d[\w\-\/]*/)||[""])[0];
-    k=list.find(x=>key && norm(x.basis).includes(key))||list.find(x=>norm(x.basis)===b); if(!k && list.length) warn.push({t:"w", m:"Договор «"+meta.basis+"» не найден у заказчика — выбран "+(list[0].basis||"первый договор")+". Проверьте."}); }
-  if(!k) k=list.find(x=>!x.dateTo||x.dateTo>=isoToday())||list[0]||null;
+    k=list.find(x=>key && norm(x.basis).includes(key))||list.find(x=>norm(x.basis)===b); if(!k && list.length) warn.push({t:"w", m:"Договор «"+meta.basis+"» не найден у заказчика — выбран "+(onD[0].basis||"первый договор")+". Проверьте."}); }
+  if(!k) k=onD[0]||null;
+  if(k && !ctrOn(k,date)) warn.push({t:"w", m:"Договор «"+ctrNm(k)+"» закончился "+fd(k.dateTo)+", а поставка — "+fd(date)+". Проверьте договор."});
   const sinn=dig(meta.sinn); let s=k&&k.supplierId?sup(k.supplierId):null;
   if(sinn){ const s2=D.suppliers.find(x=>dig(x.inn)===sinn); if(s2 && s && s2.id!==s.id) warn.push({t:"w", m:"В файле поставщик "+s2.name+", а по договору — "+s.name+". Взят поставщик по договору."}); if(!s) s=s2; }
   if((!s || !s.id) && meta.sid) s=sup(meta.sid);
   if(!s || !s.id) s=sup(D.draft.supplierId)||D.suppliers[0];
-  const date=impDate(meta.date)||isoToday(); if(!impDate(meta.date)) warn.push({t:"w", m:"В файле нет даты поставки — стоит сегодняшняя."});
+  if(!impDate(meta.date)) warn.push({t:"w", m:"В файле нет даты поставки — стоит сегодняшняя."}); else if(!meta.issued && (daysTo(date)<-90 || daysTo(date)>245)) warn.push({t:"w", m:"Дата поставки в файле — "+fd(date)+". Проверьте год."});
   const bl=branches(c), brName=v=>{ if(!v) return null; const n=norm(v); return bl.find(x=>norm(x.label)===n)||bl.find(x=>dig(v)&&dig(x.kpp)===dig(v))||bl.find(x=>n.length>1&&norm(x.label).includes(n))||null; },
     brOf=(a,lb)=>{ const b0=brName(lb)||brName(meta.branch); if(b0) return b0; return a?bl.find(b=>addrs(b).some(z=>ptKey(z)===ptKey(a)))||bl.find(b=>shipFind([...addrs(b), b.address||""], a))||null:null; };
   const G=[], byKey={};
@@ -12682,7 +12714,7 @@ function impResolve({meta, lines}){
     const br=brOf(g.addr, g.br); if(g.br && bl.length && !brName(g.br)) g.warn.push({t:"w", m:"ОП «"+g.br+"» не найдено у заказчика."}); g.branchId=br?br.id:(bl.length?bl[0].id:""); if(bl.length && !br) g.warn.push({t:"w", m:"Подразделение не определено по адресу — выбрано «"+(bl[0].label||bl[0].fullName)+"». Проверьте."});
     const all=[...addrs(br||c)]; if((br||c).address) all.push((br||c).address);
     if(g.addr){ const hit=shipFind(all, g.addr); g.ship=hit||g.addr; if(!hit){ const O2=shipElsewhere(c.id, g.branchId, g.addr); g.warn.push({t:"w", m: O2.length ? "Адрес «"+g.addr+"» похож на адрес подразделения «"+brNm(O2[0].b)+"» ("+O2[0].a+"), а выбрано «"+brNm(br||bl[0]||{})+"». Проверьте подразделение." : "Адреса «"+g.addr+"» нет в карточке заказчика — он будет вписан как «Другой адрес»."}); } } else g.ship="";
-    g.items=[]; g.miss=[]; g.lines.forEach(l=>{ const p=impMatch(l.name, c.id, l.price);
+    g.items=[]; g.miss=[]; g.lines.forEach(l=>{ let p=impMatch(l.name, c.id, l.price); if(p && !p.__amb && p.__pr!==1 && !meta.issued && !YR_RX.test(l.name)){ const tw=yrTwin(p, date); if(tw) p=Object.assign(Object.create(tw),{__fz:p.__fz, __pr:p.__pr, id:tw.id, name:tw.name, unit:tw.unit, packs:tw.packs}); }   /* «Стружка» → товар года поставки */
       if(p && g.issued && p.__fz && !p.__amb){ l.sug=p; g.miss.push(l); return; }   /* готовый документ: похожее название не подставляем само — только предлагаем */
       if(!p || p.__amb){ l.amb=p&&p.__amb||null; g.miss.push(l); return; }
       if(p.__pr===1) g.warn.push({t:"w", m:"«"+l.name+"» → «"+p.name+"»: по цене "+fm(+l.price)+" ₽ — в договоре только у этого товара такая цена. Проверьте."});
@@ -12791,8 +12823,8 @@ const FT_UNIT="кг|килограмм[а-я]*|гр?|грамм[а-я]*|шт[а-
 const FT_CTRY=/\b(россия|рф|китай|турция|таджикистан|узбекистан|иран|египет|армения|азербайджан|киргизия|кыргызстан|казахстан|аргентина|чили|сша|индия|вьетнам|сербия|молдова|беларусь|израиль|марокко|юар|эквадор|пакистан|афганистан|грузия|абхазия)\b/gi;
 const FT_MON={янв:1,фев:2,мар:3,апр:4,мая:5,май:5,июн:6,июл:7,авг:8,сен:9,окт:10,ноя:11,дек:12};
 /* даты с оценкой: «поставка 06.11», «заказ на 02.11.2026» — выше; «договор от …» — ниже */
-function ftDates(text){ const out=[], t=text.toLowerCase().replace(/ё/g,"е"), y0=+isoToday().slice(0,4);
-  const add=(i,d,m,y)=>{ d=+d; m=+m; y=y?(String(y).length===2?2000+ +y:+y):y0; if(!(d>=1&&d<=31&&m>=1&&m<=12&&y>2000&&y<2100)) return;
+function ftDates(text){ const out=[], t=text.toLowerCase().replace(/ё/g,"е"), t0=isoToday();
+  const add=(i,d,m,y)=>{ d=+d; m=+m; y=y?(String(y).length===2?2000+ +y:+y):yearNear(d,m,t0); if(!(d>=1&&d<=31&&m>=1&&m<=12&&y>2000&&y<2100)) return;
     const pre=t.slice(Math.max(0,i-45),i); let sc=0;
     if(/поставк|доставк|отгрузк|привез|завоз/.test(pre)) sc+=3; if(/(^|\s)(на|к)\s*[«"]?\s*$/.test(pre)) sc+=2;
     if(/(договор|контракт|заявк\w*\s*(№\s*\S+\s*)?от|\sот)\s*[«"]?\s*$/.test(pre)) sc-=2; if(/договор|контракт/.test(pre)) sc-=1;
@@ -12894,7 +12926,7 @@ function ftDocHead(text){
   const tm=t.match(/итого\s*к\s*оплате:?\s*([\d\s]+(?:[.,]\d{1,2})?)/i)||t.match(/всего\s+наименований[^\n]*?на\s+сумму\s*([\d\s]+(?:[.,]\d{1,2})?)/i);
   return {kind:/^сч/.test(k)?"Счёт":/упд|универс/.test(k)?"УПД":"Накладная", num:m[2], iso, total:tm?+tm[1].replace(/\s/g,"").replace(",","."):null}; }
 function ftParse(src, cid0){
-  const text=src.lines.join("\n"), warn=[], meta={warn}; if(src.how) warn.push({t:src.ai?"w":"i", m:src.how});
+  const text=src.lines.join("\n"), warn=[], meta={warn}; if(src.how) warn.push({t:src.ai?"w":"i", m:src.how}); (src.warn||[]).forEach(w=>warn.push(w));
   let C=ftCustomer(text); const fc=cid0||(D.draft&&D.draft.customerId);
   if(!C && fc && fc!==PRIV_ID){ const c=D.customers.find(x=>x.id===fc); if(c){ C={c, how:"", form:1}; } }
   if(!C) throw new Error("не понял, от какого заказчика заявка (нет номера договора, ИНН или названия). Выберите заказчика в форме ниже и загрузите заявку ещё раз");
@@ -12966,7 +12998,10 @@ function aiPrep(f){ return new Promise((ok,bad)=>{
   const im=new Image(), url=URL.createObjectURL(f); im.onload=()=>{ URL.revokeObjectURL(url); const k=Math.min(1, 2400/Math.max(im.width,im.height)); if(k===1 && f.size<3e6) return raw();
     const c=document.createElement("canvas"); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); const u=c.toDataURL("image/jpeg",0.88); ok({mime:"image/jpeg", data:u.slice(u.indexOf(",")+1)}); };
   im.onerror=()=>{ URL.revokeObjectURL(url); raw(); }; im.src=url; }); }
-function aiSrc(x){ const L=[], n=v=>v==null||v===""?"":String(v).replace(".",",");
+/* дата от ИИ: года в заявке часто нет, а какой сейчас год, ИИ не знает — дату дальше 300 дней ставим на ближайший год */
+function aiYear(x, W){ let iso=impDate(x.date); if(!iso) return; const y=yearNear(+iso.slice(8,10), +iso.slice(5,7), isoToday()); if(Math.abs(daysTo(iso))<=300 || +iso.slice(0,4)===y) return;
+  const was=iso; iso=y+iso.slice(4); x.date=iso; W.push({t:"w", m:"ИИ прочитал дату поставки как "+fd(was)+" — поставил ближайшую, "+fd(iso)+". Проверьте год."}); }
+function aiSrc(x0){ const W=[], x=Object.assign({},x0); aiYear(x, W); const L=[], n=v=>v==null||v===""?"":String(v).replace(".",",");
   if(x.customer) L.push("Заказчик: "+x.customer); if(x.inn) L.push("ИНН заказчика: "+x.inn); if(x.contract) L.push("Договор № "+String(x.contract).replace(/^\s*(договор|контракт)\s*/i,"").replace(/^№\s*/,""));
   if(x.request) L.push("Заявка "+x.request); if(x.supplier) L.push("Поставщик: "+x.supplier); if(x.date){ const m=String(x.date).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); L.push("Дата поставки: "+(m?m[3].padStart(2,"0")+"."+m[2].padStart(2,"0")+"."+m[1]:x.date)); } const cols=(Array.isArray(x.columns)?x.columns:[]).filter(Boolean).map(String), its=Array.isArray(x.items)?x.items:[];
   /* несколько адресов в одной заявке (03.12.2026): у строки свой адрес → колонка «Адрес поставки», каждый адрес — своя накладная */
@@ -12975,7 +13010,7 @@ function aiSrc(x){ const L=[], n=v=>v==null||v===""?"":String(v).replace(".",","
   const head=["Наименование","Ед.","Цена"].concat(cols.length?cols:[]).concat(["Количество","Примечание"]).concat(ma?["Адрес поставки"]:[]), rows=[head];
   its.forEach(it=>{ if(!it||!it.name) return; const q=it.qty_text&&!(+it.qty>0)?it.qty_text:n(it.qty); rows.push([it.name, it.unit||"", n(it.price)].concat(cols.map(c=>n(it.qtys&&it.qtys[c]))).concat([q, it.unsure?"ИИ не уверен в этой строке — сверьте со сканом":""]).concat(ma?[ad(it)||String(x.address||"")]:[])); });
   rows.forEach(r=>L.push(r.join("\t")));
-  return {lines:L, tables:[rows], ai:1}; }
+  return {lines:L, tables:[rows], ai:1, warn:W}; }
 /* «Распознать с ИИ» — любой файл (13.11.2026): что ИИ читает сам (PDF, фото, голосовое/видео — Gemini) уходит как есть,
    остальное сайт сначала превращает в текст (Word/Excel/PowerPoint/OpenOffice/RTF/HTML/письмо .eml/CSV/JSON/XML/текст)
    или в PDF через Google Диск (старые .doc/.ppt/.xls и прочее, что Диск открывает) */

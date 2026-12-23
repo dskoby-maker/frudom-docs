@@ -118,7 +118,7 @@ function invPayState(r, docs){ docs=docs||invDocsOf(r); let tot=0, s=0, k=0, las
   docs.forEach(j=>{ const p=payOf(j); tot+=p.tot; s+=p.s; if(p.st==="paid") k++; if(p.d>last) last=p.d; });
   tot=r2(tot); s=r2(s); return {n:docs.length, k, tot, s, left:r2(tot-s), last, st: !docs.length ? "" : s>=tot-0.005 ? "paid" : s>0 ? "part" : "due"}; }
 function invPayChip(r){ if(!invPayOk() || invArch(r)) return ""; const p=invPayState(r); if(!p.st) return "";
-  return ` <i class="invps ${p.st}">${p.st==="paid"?"оплачен"+(p.last?" "+fd(p.last).slice(0,5):""):p.st==="part"?"оплачен частично":"не оплачен"}</i>`; }
+  return ` <i class="invps ${p.st}">${p.st==="paid"?"оплачен"+(p.last?" "+fdS(p.last):""):p.st==="part"?"оплачен частично":"не оплачен"}</i>`; }
 function invPayHtml(r, docs){ if(!(me()&&me().admin)) return "";
   if(!pfLoaded){ loadProfit(true).then(()=>{ const c=$("#fd-dcard"); if(pfLoaded && c && c.open && c.querySelector(`[data-invcard="${r.id}"]`)) invCard(r.id); }); return `<div class="invpay" data-invcard="${r.id}"><span class="muted">Загружаю оплаты…</span></div>`; }
   const L=invDocsOf(r); if(!L.length){ const p=invPayState(r, L);
@@ -450,7 +450,7 @@ window.__inv.file = f => invFile(f);
    «Отменить» в уведомлении возвращает ровно то, что было до нажатия. Повторное нажатие на «✓ Оплачен» — «Снять оплату?» (два нажатия). */
 const IC_INVOK='<svg class="invok" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
 function invPaySub(r){ const p=invPayState(r); if(!p.st) return "";
-  if(p.st==="paid") return `<small class="invst paid">${IC_INVOK}оплачен${p.last?" "+fd(p.last).slice(0,5):""}</small>`;
+  if(p.st==="paid") return `<small class="invst paid">${IC_INVOK}оплачен${p.last?" "+fdS(p.last):""}</small>`;
   if(p.st==="part") return `<small class="invst part">осталось ${fm(p.left)}</small>`;
   const dd=daysSince(r.date); return `<small class="invst due">не оплачен${dd>0?" · "+dnum(dd):""}</small>`; }
 function invPayBtn(r){ if(!invPayOk() || invArch(r)) return ""; const p=invPayState(r);
