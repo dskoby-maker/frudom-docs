@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 89;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 90;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -1160,12 +1160,16 @@ function ozAdMargin_(st0) { const G = (st0.guard && st0.guard.items) || {}, P = 
   Object.keys(G).forEach(k => { const g = G[k]; if (!g || !(g.q > 0) || g.mm) return; const cur = P[k], pe = cur && cur.price > 0 ? (cur.mk > 0 ? Math.min(cur.mk, cur.price) : cur.price) : (g.pe || g.rv);
     const mh = cur && cur.price > 0 && g.c != null ? ozAgUnit_(g, pe, rate) / pe : g.mh; if (mh == null || !(pe > 0)) return; const w = g.q * pe; a += w * mh; b += w; });
   return b > 0 ? Math.round(a / b * 1e4) / 1e4 : null; }
+/* 24.12.2026: «Оплата за заказ» (ALL_SKU_PROMO) — платим только за уже сделанные заказы, статистика Озона продаж с неё не отдаёт
+   (видно «расход N, продажи 0»), а выключить её через API Озон не даёт (400). Помощник такие кампании не трогает. */
+const ozAdCpo_ = x => /ALL_SKU_PROMO|PER_ORDER|CPO/i.test(String(x.type || '') + ' ' + String(x.pay || '')) || /оплата за заказ/i.test(String(x.title || ''));
 function ozAdSet_(x, on, who) { const r = ozPerfReq_('post', '/api/client/campaign/' + encodeURIComponent(x.cid) + '/' + (on ? 'activate' : 'deactivate'), {});
   const ok = r.code === 200; return Object.assign({}, x, { k: on ? 'adon' : 'adoff', lid: 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at: new Date().toISOString(), by: who, ok: ok, err: ok ? '' : ozAgErr_(r, 'реклама').slice(0, 200), why: on ? 'отмена: ' + (x.why || '') : x.why, name: x.title, art: 'кампания ' + x.cid }); }
 function ozAdRun_(cfg, st0, who) {
   if (!ozPerfKey_()) return null; const S = ozAdStat_(), mg = ozAdMargin_(st0), now = Date.now(), out = { made: [], rows: S.rows, mg: mg };
   if (mg == null) { out.err = 'нет маржи товаров с сайта — откройте вкладку «Озон»'; return out; }
-  const bad = S.rows.filter(x => x.run && x.s >= 300 && (x.drr == null || x.drr > Math.max(0, mg)) && !(st0.skip && st0.skip['ad|' + x.cid] > now));
+  S.rows.forEach(x => { if (ozAdCpo_(x)) x.cpo = 1; });
+  const bad = S.rows.filter(x => x.run && !x.cpo && x.s >= 300 && (x.drr == null || x.drr > Math.max(0, mg)) && !(st0.skip && st0.skip['ad|' + x.cid] > now));
   bad.forEach(x => { x.bad = 1; x.why = 'за 7 дней реклама потратила ' + Math.round(x.s) + ' ₽, продажи с неё ' + Math.round(x.o) + ' ₽ — ДРР ' + (x.drr == null ? '∞' : Math.round(x.drr * 100) + '%') + ' при средней марже ' + Math.round(mg * 100) + '%: реклама съедает прибыль'; });
   if (cfg.on && cfg.mode === 'auto') bad.slice(0, 10).forEach(x => out.made.push(ozAdSet_(x, false, who)));
   return out; }
