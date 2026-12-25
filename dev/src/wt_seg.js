@@ -86,7 +86,7 @@ function wtRender(){ const c=wtCard(); if(!c) return; const ok=online() && me().
   wtDraw(); if(!WT.busy && (!WT.d || Date.now()-(WT.d._at||0)>120000)) wtLoad(!!WT.d).then(d=>{ if(d) d._at=Date.now(); }); }
 { const r0=renderData; renderData=function(){ const r=r0.apply(this, arguments); try{ wtRender(); }catch(e){} return r; }; }
 /* утром: ночью нашлись проблемы — одно уведомление со ссылкой на отчёт */
-async function wtMorning(){ if(WT.toast) return; WT.toast=true;
+async function wtMorning(){ if(WT.toast || MAILAPP) return; WT.toast=true;
   try{ if(!me().admin || !online()) return; const d=await wtLoad(true); const r=d && (d.reports||[])[0]; if(!r || r.lv==="ok") return;
     let seen=""; try{ seen=localStorage.getItem(WT_SEEN)||""; }catch(e){} if(seen>=r.at) return;
     try{ localStorage.setItem(WT_SEEN, r.at); }catch(e){}

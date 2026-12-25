@@ -48,6 +48,9 @@ async def main():
             ok(await pg.locator('#ml.mob').is_visible() and await pg.locator('[data-mm="dr"]').first.is_visible(), f'{W}: почта как приложение (список во весь экран, меню ☰)')
             st=await pg.evaluate("__fd.mailState()")
             ok(st['loaded'] and ids['Заявка на завтра'] in st['unread'] and ids['Акт сверки'] not in st['unread'], f"{W}: сайт отдаёт приложению непрочитанные ({len(st['unread'])})")
+            await pg.evaluate("""()=>{ const D=__fd.D(), c=D.customers.find(x=>!x.priv); c.gov='eis'; D.journal.push({id:'ml-gov', number:'901', date:'2026-12-01', customerId:c.id, supplierId:D.suppliers[0].id, sum:'100', snap:{dr:{number:'901'},c:{name:c.name},meta:{}}, lines:[]}); localStorage.removeItem('frudom-govlate:Даниил'); __govLate.tick(); }"""); await pg.wait_for_timeout(400)
+            ok('Не отправлено в' not in await pg.evaluate("[...document.querySelectorAll('#fd-toasts .fd-toast')].map(x=>x.textContent).join(' ')"), f'{W}: напоминания о накладных в приложении почты не появляются')
+            await pg.evaluate("__fd.D().journal=__fd.D().journal.filter(j=>j.id!=='ml-gov')")
             await pg.evaluate("__fd.go('journal')"); await pg.wait_for_timeout(300)
             ok(await pg.evaluate("[...document.querySelectorAll('section.tab')].filter(s=>!s.hidden).map(s=>s.id).join()")=='tab-mail', f'{W}: другие вкладки не открываются')
             res='wait'

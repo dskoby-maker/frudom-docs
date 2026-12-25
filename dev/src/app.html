@@ -6353,7 +6353,7 @@ try{ const ro=new ResizeObserver(()=>{ if(FR.el && FR.el.classList.contains("in"
     try{ await _pull(force); } finally{ clearTimeout(st); FR.busy=false; FR.first=false; }
     if(lastPullAt!==was){ FR.at=lastPullAt; lsSet("frudom-lastpull", String(lastPullAt));
       const n=(D.journal||[]).filter(j=>!ids.has(j.id)).length;
-      if(n && ids.size) frShow("ok","Данные обновлены","Новых документов: "+n, 3500); else if(shown) frShow("ok","Данные обновлены","", 1800); else frHide(); }
+      if(MAILAPP) frHide(); else if(n && ids.size) frShow("ok","Данные обновлены","Новых документов: "+n, 3500); else if(shown) frShow("ok","Данные обновлены","", 1800); else frHide(); }
     else if(loud && online() && !syncBlocked && !hasPending()) frShow("warn","Возможно, данные устарели", old?"Не удалось обновить. На экране — данные от "+frWhen(old):"Не удалось загрузить свежие данные");
     else if(shown) frHide(); }; }
 /* пока вкладка открыта и вы ничего не правите — тихо подтягиваем новое раз в минуту */
@@ -9989,7 +9989,7 @@ $("#jr-gov").onchange=e=>jfSet("gov",e.target.value);
 function govLateShow(){ const f=JF(); f.gov="late"; f.gs=JF_SID; f.gper=1; f.per="all"; f.from=f.to=""; saveLocal(); if(curTab!=="journal") goTab("journal"); else renderJournal(); }
 $("#jr-gl").onclick=()=>{ const f=JF(); if(f.gov==="late"){ jfSet("gov",""); return; } govLateShow(); };
 /* уведомление один раз в день (на устройстве), если есть не отправленные дольше дня */
-function govLateTick(){ try{ if(!govLateOn() || !D.journal || !D.journal.length) return; const L=govLateAll(), u=curUser(), k="frudom-govlate:"+u, t=todayISO();
+function govLateTick(){ try{ if(MAILAPP || !govLateOn() || !D.journal || !D.journal.length) return; const L=govLateAll(), u=curUser(), k="frudom-govlate:"+u, t=todayISO();
     if(!L.length || lsGet(k)===t) return; lsSet(k, t);
     const by={}; L.forEach(j=>{ const g=GOV[govKind(j)]; by[g]=(by[g]||0)+1; });
     const old=L.reduce((a,j)=>j.date<a?j.date:a, L[0].date);
