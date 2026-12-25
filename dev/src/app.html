@@ -869,9 +869,8 @@ html.fd-loading #fd-app header.top::after{opacity:1;animation:fdldbar 1.7s cubic
 #fd-app .mlvsheet{overflow:auto;background:#fff;color:#1c2220;border-radius:8px;font-size:12.5px}#fd-app .mlvsheet table{border-collapse:collapse;font-size:inherit}#fd-app .mlvsheet td,#fd-app .mlvsheet th{border:1px solid #e3e1dc;padding:.32em .56em;white-space:nowrap;vertical-align:top}#fd-app .mlvtabs{margin-bottom:10px}#fd-app .mlvw .mlvtabs button{background:rgba(255,255,255,.12);color:#fff;border-color:transparent}#fd-app .mlvw .mlvtabs button.on{background:#fff;color:#1c2220}
 #fd-app .mlvifr{display:block;width:calc(100% - 32px);height:calc(100% - 8px);margin:0 auto;border:0;background:#fff;border-radius:6px}
 @media (max-width:600px){#fd-app .mlvbar{gap:6px}#fd-app .mlvt{flex-basis:100%}#fd-app .mlvtools{margin-left:0;width:100%;justify-content:space-between;gap:6px}#fd-app .mlvbt span{display:none}#fd-app .mlvbt{min-width:38px;height:38px;padding:0 7px}#fd-app .mlvpdf{padding:0 8px;gap:12px}#fd-app .mlvw .mlvb{padding:12px 0 30px}}
-/* ===== приложение «Почта ФД» (?app=mail): без шапки, разделов и нижней панели; на вкладке «Почта» — только почта ===== */
+/* ===== приложение «Почта ФД» (?app=mail): шапка как в мобильной версии, без разделов и нижней панели (25.12.2026) ===== */
 html.mailapp #fd-app nav.tabs, html.mailapp #mbar, html.mailapp #tsheet, html.mailapp #tab-bar, html.mailapp #fd-app .brand>b{display:none!important}
-html.mailapp.mlhere #fd-app header.top{display:none}
 html.mailapp #fd-app{--mbh:0px}
 #fd-app .mldrapp{margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
 #fd-app .mldi.armed{color:var(--bad,#b3261e)}
@@ -4527,7 +4526,7 @@ html,body,#fd-app,#fd-app *,dialog,dialog *,.cpk-pop,.cpk-pop *{-webkit-tap-high
 #fd-app .thsw:active .thk{width:24px}
 #fd-app .thsw[aria-checked="true"]:active .thk{transform:translateX(16px)}
 html.fd-thx{transition:filter .4s ease}
-html.mailapp #fd-app .thsw{display:none!important}
+
 @media (prefers-reduced-motion:reduce){#fd-app .thsw .thk,#fd-app .thsw svg{transition:none}html.fd-thx{transition:none}}
 html.fd-dark{filter:invert(1) hue-rotate(180deg) contrast(.88) sepia(.22) saturate(.9)}
 html.fd-dark :is(img,video,canvas,iframe,picture,.sheet,#pv,#fd-lb,.adstage,.fd-noinv){filter:saturate(1.111) contrast(1.136) hue-rotate(180deg) invert(1)}

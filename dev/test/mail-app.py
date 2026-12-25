@@ -38,10 +38,10 @@ async def main():
             ev(f"handle_({{action:'mail', op:'set', user:'Даниил', key:'1111', rows:[{{id:'{ids['Заявка на завтра']}', read:0}}]}}); 1")
             pg=await b.new_page(viewport={'width':W,'height':H}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
             await pg.goto('http://localhost:8787/page?source=apk&app=mail')
-            ok(await pg.locator('#fd-app header.top').is_hidden(), f'{W}: на входе нет шапки сайта')
+            ok(await pg.locator('#fd-app nav.tabs').is_hidden(), f'{W}: на входе нет вкладок сайта')
             await pg.click('#fd-who [data-who="Даниил"]'); await pg.fill('#fd-pass','1111'); await pg.click('#fd-enter'); await pg.wait_for_timeout(2500)
             ok(await pg.evaluate("[...document.querySelectorAll('section.tab')].filter(s=>!s.hidden).map(s=>s.id).join()")=='tab-mail', f'{W}: после входа — сразу «Почта»')
-            ok(await pg.locator('#fd-app nav.tabs').is_hidden() and await pg.locator('#mbar').is_hidden() and await pg.locator('#fd-app header.top').is_hidden(), f'{W}: нет вкладок, шапки и нижней панели')
+            ok(await pg.locator('#fd-app nav.tabs').is_hidden() and await pg.locator('#mbar').is_hidden() and await pg.locator('#fd-app header.top').is_visible(), f'{W}: шапка как на сайте, без вкладок и нижней панели')
             for _ in range(40):
                 if await pg.evaluate("__fd.mail().ML.loaded && __fd.mail().ML.rows.length>0"): break
                 await pg.wait_for_timeout(250)
