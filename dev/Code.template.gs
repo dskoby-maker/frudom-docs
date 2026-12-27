@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 90;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 91;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -1204,7 +1204,14 @@ function ozAgExec_(K, L, who) { const out = [], grp = {};
   return out; }
 function ozAgTrig_() { return ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'ozAgentTick'); }
 /* триггер: каждые 6 часов. Ставится сам при включении помощника на сайте (нужно разрешение — функция authorize) */
-function ozAgentTick() { const cfg = ozAgCfg_(); if (!cfg.on) return 'off'; return JSON.stringify(ozAgRun_('auto')); }
+/* 27.12.2026, просьба Даниила «сделай всё сам»: проверка маржи (pm) включается сама один раз — без ручного запуска ozMarginOn.
+   Если потом выключить функцией ozMarginOff — больше сама не включится (метка OZ_PM_AUTO1). */
+function ozPmAuto_(cfg) { const pr = PropertiesService.getScriptProperties(); if (!cfg.on || pr.getProperty('OZ_PM_AUTO1')) return cfg;
+  pr.setProperty('OZ_PM_AUTO1', new Date().toISOString()); if (ozPmCfg_(cfg).on) return cfg;
+  const c = ozAgCfg_(); c.pm = Object.assign(ozPmCfg_(c), { on: true }); pr.setProperty('OZ_AGENT', JSON.stringify(c));
+  try { log_({ name: 'Озон-помощник' }, [{ action: 'Озон', text: 'Помощник: включил проверку маржи — держать не ниже ' + Math.round(c.pm.lo * 100) + '% (поднимать до ' + Math.round(c.pm.hi * 100) + '%). Выключить — функция ozMarginOff' }]); } catch (e) {}
+  return c; }
+function ozAgentTick() { let cfg = ozAgCfg_(); if (!cfg.on) return 'off'; try { cfg = ozPmAuto_(cfg); } catch (e) {} return JSON.stringify(ozAgRun_('auto')); }
 function ozAgView_(s) { const cfg = ozAgCfg_(); let trig = null; try { trig = ozAgTrig_(); } catch (e) { trig = null; }
   return { ok: true, ver: CODE_VER, cfg: cfg, trig: trig, run: s.run || null, props: s.props || [], log: (s.log || []).slice(0, 80),
     guard: s.guard ? { at: s.guard.at, by: s.guard.by, n: Object.keys(s.guard.items || {}).length, target: s.guard.target, rf: s.guard.rf || null } : null, perf: ozPerfView_(), ad: s.ad || null }; }
