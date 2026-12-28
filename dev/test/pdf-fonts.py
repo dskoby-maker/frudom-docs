@@ -32,9 +32,11 @@ async def main():
             p = nm / "pdfjs-dist/build" / u.split("/")[-1]
         elif "fontkit" in u:
             p = LIB / "fontkit.mjs"
-            if not p.exists(): p = nm / "@pdf-lib/fontkit/dist/fontkit.esm.min.js"
-            if not p.exists(): p = nm / "@pdf-lib/fontkit/dist/fontkit.esm.js"
             if not p.exists():
+                umd = nm / "@pdf-lib/fontkit/dist/fontkit.umd.min.js"
+                if umd.exists():
+                    body = "const module={exports:{}}; const exports=module.exports;\n" + umd.read_text(encoding="utf-8") + "\nexport default module.exports;"
+                    return await r.fulfill(body=body, content_type="text/javascript", headers={"access-control-allow-origin": "*"})
                 print("Fontkit files:", list((nm / "@pdf-lib/fontkit/dist").glob("*")), flush=True)
                 return await r.continue_()
         elif "pdf-lib" in u:
