@@ -34,6 +34,9 @@ async def main():
             p = LIB / "fontkit.mjs"
             if not p.exists(): p = nm / "@pdf-lib/fontkit/dist/fontkit.esm.min.js"
             if not p.exists(): p = nm / "@pdf-lib/fontkit/dist/fontkit.esm.js"
+            if not p.exists():
+                print("Fontkit files:", list((nm / "@pdf-lib/fontkit/dist").glob("*")), flush=True)
+                return await r.continue_()
         elif "pdf-lib" in u:
             p = LIB / "pdf-lib.mjs"
             if not p.exists(): p = nm / "pdf-lib/dist/pdf-lib.esm.min.js"
@@ -49,6 +52,8 @@ async def main():
             await ctx.route("https://dskoby-maker.github.io/**", lambda r: r.fulfill(path=str(ROOT / r.request.url.split("/frudom-docs/")[1]), headers={"access-control-allow-origin": "*"}))
             pg = await ctx.new_page(); errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)))
+            pg.on("console", lambda m: print("BROWSER:", m.text, flush=True) if m.type == "error" else None)
+            pg.on("requestfailed", lambda r: print("REQUEST FAILED:", r.url, r.failure, flush=True))
             async def open_line():
                 await pg.goto(url)
                 await pg.set_input_files("#pdfInput", str(SRC))
@@ -61,7 +66,8 @@ async def main():
             async with pg.expect_file_chooser() as fc:
                 await sel.select_option("__upload")
             await (await fc.value).set_files(str(ROOT / "pdf/fonts/tinos-r.ttf"))
-            await pg.wait_for_function("document.querySelector('[data-tb=font]').value.startsWith('u')", timeout=25000)
+            await pg.wait_for_function("document.querySelector('[data-tb=font]').value.startsWith('u') || document.querySelector('.tb-src').textContent.includes('Не удалось')", timeout=25000)
+            assert (await sel.input_value()).startswith("u"), await pg.locator("#status").text_content()
             key = await sel.input_value()
             assert await pg.locator("[data-tb=b]").is_disabled()
             assert await pg.locator("[data-tb=i]").is_disabled()
