@@ -88,11 +88,16 @@ async def main():
             await pg.wait_for_function("(key)=>[...document.querySelector('[data-tb=font]').options].some(o=>o.value===key)", arg=key)
             await sel.select_option(key)
             await pg.wait_for_function("(key)=>__pdfText.cur()?.ed.font === key+'-r'", arg=key)
-            # Повторный импорт и неверный файл не создают дубликаты и не портят активный шрифт.
-            await pg.locator("[data-tb=uploadFont]").set_input_files(str(ROOT / "pdf/fonts/tinos-r.ttf"))
-            await pg.wait_for_function("document.querySelector('.tb-src').textContent.includes('добавлен')")
-            await pg.locator("[data-tb=uploadFont]").set_input_files({"name":"bad.ttf","mimeType":"font/ttf","buffer":b"invalid"})
-            await pg.wait_for_function("document.querySelector('.tb-src').textContent.includes('Не удалось')")
+            print(f"OK {width}: импорт, кириллица в PDF и сохранение после обновления", flush=True)
+            # Повторный импорт и неверный файл через меню, как при обычном использовании.
+            async with pg.expect_file_chooser() as again:
+                await sel.select_option("__upload")
+            await (await again.value).set_files(str(ROOT / "pdf/fonts/tinos-r.ttf"))
+            await pg.wait_for_function("document.getElementById('status').textContent.includes('Шрифт добавлен')")
+            async with pg.expect_file_chooser() as bad:
+                await sel.select_option("__upload")
+            await (await bad.value).set_files({"name":"bad.ttf","mimeType":"font/ttf","buffer":b"invalid"})
+            await pg.wait_for_function("document.getElementById('status').textContent.includes('Не удалось добавить шрифт')")
             assert await sel.input_value() == key
             assert await pg.locator("[data-tb=font] optgroup option").count() == 1
             assert not errs, errs
