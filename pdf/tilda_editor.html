@@ -1165,6 +1165,7 @@ const placeImages = editedPdf; // только изображения, без п
   const TX_FAM = { tinos: 'Times New Roman', arimo: 'Arial', carlito: 'Calibri', cousine: 'Courier New' };
   const TX = { on: false, cur: null, gen: 0, lines: [], vp: null, cache: new WeakMap(), fonts: {}, last: null };
   state.textEdits ||= [];
+  const TX_CUSTOM = new Map(), TX_FONT_LIMIT = 15 * 1024 * 1024;
   const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3],
     m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
   const cssM = m => 'matrix(' + m.map(v => +v.toFixed(5)).join(',') + ')';
@@ -1177,18 +1178,86 @@ const placeImages = editedPdf; // только изображения, без п
     if (/times|tnr|serif|tinos|georgia|cambria|garamond|bookman|roman|minion|palatino|century|bodoni|baskerville/.test(n)) return 'tinos';
     return fb === 'serif' ? 'tinos' : fb === 'monospace' ? 'cousine' : 'arimo';
   };
-  const fkey = (f, b, i) => f + '-' + (f === 'cousine' ? (b ? 'b' : 'r') : b && i ? 'bi' : b ? 'b' : i ? 'i' : 'r');
+  const fkey = (f, b, i) => TX_CUSTOM.has(f) ? f + '-r' : f + '-' + (f === 'cousine' ? (b ? 'b' : 'r') : b && i ? 'bi' : b ? 'b' : i ? 'i' : 'r');
+  // Личные шрифты остаются на устройстве пользователя (IndexedDB, без сервера).
+  let txDbPromise, txKitPromise;
+  const txKit = () => txKitPromise ||= import('https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/+esm').then(m => m.default || m).catch(e => { txKitPromise = null; throw e; });
+  function txDb() {
+    return txDbPromise ||= new Promise((resolve, reject) => {
+      const req = indexedDB.open('fdpdf-user-fonts', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('fonts', { keyPath: 'id' });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = req.onblocked = () => reject(new Error('хранилище шрифтов недоступно'));
+    }).catch(e => { txDbPromise = null; throw e; });
+  }
+  async function txFontStore(record) {
+    const db = await txDb();
+    return new Promise((resolve, reject) => {
+      const tr = db.transaction('fonts', 'readwrite'); tr.objectStore('fonts').put(record);
+      tr.oncomplete = resolve; tr.onerror = tr.onabort = () => reject(tr.error || new Error('не удалось сохранить шрифт'));
+    });
+  }
+  const txCustomReady = txDb().then(db => new Promise((resolve, reject) => {
+    const req = db.transaction('fonts', 'readonly').objectStore('fonts').getAll();
+    req.onsuccess = () => resolve(req.result); req.onerror = reject;
+  })).then(records => {
+    for (const r of records) if (/^u[0-9a-f]{64}$/.test(r.id) && typeof r.name === 'string' && r.bytes instanceof Uint8Array) TX_CUSTOM.set(r.id, r);
+    txBarSync();
+  }).catch(() => {});
+  async function txFace(key, bytes) {
+    const css = 'fdtx-' + key, face = new FontFace(css, bytes.slice().buffer);
+    await face.load(); document.fonts.add(face);
+    const c = document.createElement('canvas').getContext('2d'); c.font = '100px "' + css + '"';
+    const m = c.measureText('Hgй');
+    return { key, bytes, css, A: m.fontBoundingBoxAscent / 100, D: m.fontBoundingBoxDescent / 100 };
+  }
   async function txFont(key) {
     if (!TX.fonts[key]) TX.fonts[key] = (async () => {
+      if (/^u[0-9a-f]{64}-r$/.test(key)) {
+        await txCustomReady;
+        const rec = TX_CUSTOM.get(key.slice(0, -2));
+        if (!rec) throw new Error('собственный шрифт не найден');
+        return txFace(key, rec.bytes);
+      }
       const r = await fetch(TX_BASE + key + '.ttf');
       if (!r.ok) throw new Error('шрифт ' + key + ': код ' + r.status);
-      const bytes = new Uint8Array(await r.arrayBuffer()), css = 'fdtx-' + key;
-      const face = new FontFace(css, bytes.slice().buffer); await face.load(); document.fonts.add(face);
-      const c = document.createElement('canvas').getContext('2d'); c.font = '100px "' + css + '"';
-      const m = c.measureText('Hgй');
-      return { key, bytes, css, A: m.fontBoundingBoxAscent / 100, D: m.fontBoundingBoxDescent / 100 };
+      return txFace(key, new Uint8Array(await r.arrayBuffer()));
     })().catch(e => { delete TX.fonts[key]; throw e; });
     return TX.fonts[key];
+  }
+  async function txUploadFont(file, c) {
+    if (!file || !c) return;
+    c.fontMsg = 'Загружаю шрифт…'; txBarSync();
+    let message;
+    try {
+      if (!/\.(ttf|otf)$/i.test(file.name) || !file.size || file.size > TX_FONT_LIMIT) throw new Error('выберите файл TTF или OTF до 15 МБ');
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const id = 'u' + Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), n => n.toString(16).padStart(2, '0')).join('');
+      await txCustomReady;
+      if (!TX_CUSTOM.has(id)) {
+        const kit = await txKit(), parsed = kit.create(bytes);
+        if (!parsed || typeof parsed.createSubset !== 'function' || !parsed.characterSet?.length) throw new Error('неподдерживаемый формат шрифта');
+        // Проверка встраивания заранее, чтобы загрузка не сломала скачивание PDF.
+        const probe = await PDFDocument.create(); probe.registerFontkit(kit);
+        const emb = await probe.embedFont(bytes, { subset: true }), page = probe.addPage();
+        const code = parsed.characterSet.find(n => n >= 32 && n <= 0x10ffff);
+        if (code === undefined) throw new Error('в шрифте нет доступных символов');
+        page.drawText(String.fromCodePoint(code), { font: emb, size: 12 }); await probe.save();
+        const name = String(parsed.fullName || parsed.postscriptName || file.name.replace(/\.[^.]+$/, '')).replace(/[\x00-\x1f\x7f]/g, ' ').trim().slice(0, 100) || file.name.slice(0, 100);
+        const record = { id, name, bytes };
+        const face = await txFace(id + '-r', bytes);
+        TX_CUSTOM.set(id, record); TX.fonts[id + '-r'] = Promise.resolve(face);
+        try { await txFontStore(record); } catch { message = 'Шрифт добавлен только до обновления страницы: хранилище недоступно.'; }
+      }
+      if (TX.cur === c) {
+        c.fontMsg = message || 'Шрифт добавлен и выбран.';
+        await txRestyle({ font: id + '-r' });
+      } else txBarSync();
+      status(message || 'Шрифт добавлен: ' + TX_CUSTOM.get(id).name);
+    } catch (err) {
+      if (TX.cur === c) { c.fontMsg = 'Не удалось добавить шрифт. Проверьте файл TTF или OTF.'; txBarSync(); txBarPos(); }
+      status('Не удалось добавить шрифт: ' + (err.message || 'неподдерживаемый файл'));
+    }
   }
   const measure = (f, text, size) => { const c = measure.c ||= document.createElement('canvas').getContext('2d'); c.font = size + 'px "' + f.css + '"'; return c.measureText(text).width; };
   // Строки текста страницы (по данным pdf.js).
@@ -1574,7 +1643,7 @@ const placeImages = editedPdf; // только изображения, без п
     if (!b) {
       b = document.createElement('div'); b.id = 'txBar'; b.className = 'tbar';
       b.innerHTML = '<button class="tb-grip" data-tb="move" title="Перетащите, чтобы сдвинуть текст" aria-label="Сдвинуть"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3"/></svg></button>'
-        + '<select data-tb="font" title="Шрифт">' + Object.entries(TX_FAM).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select>'
+        + '<select data-tb="font" title="Шрифт" aria-label="Шрифт"></select><input data-tb="uploadFont" type="file" accept=".ttf,.otf" hidden style="display:none"> '
         + '<span class="tb-size"><button data-tb="smaller" title="Меньше">−</button><input data-tb="size" type="number" min="3" max="200" step="0.5" title="Размер, пт"><button data-tb="bigger" title="Больше">+</button></span>'
         + '<button data-tb="b" class="tb-b" title="Жирный">Ж</button><button data-tb="i" class="tb-i" title="Наклонный">К</button>'
         + '<label class="tb-color" title="Цвет текста"><input data-tb="color" type="color"></label>'
@@ -1584,6 +1653,9 @@ const placeImages = editedPdf; // только изображения, без п
       b.addEventListener('pointerdown', e => { if (!e.target.closest('select,input')) e.preventDefault(); });
       b.addEventListener('click', txBarClick); b.addEventListener('change', txBarChange);
       b.querySelector('[data-tb=size]').addEventListener('input', txBarChange);
+      b.querySelector('[data-tb=uploadFont]').addEventListener('change', e => {
+        const file = e.target.files[0]; e.target.value = ''; if (file) txUploadFont(file, TX.cur);
+      });
       b.querySelector('[data-tb=move]').addEventListener('pointerdown', txMove);
       addEventListener('scroll', () => TX.cur && txBarPos(), true); addEventListener('resize', () => TX.cur && txBarPos());
       window.visualViewport?.addEventListener('resize', () => TX.cur && txBarPos()); window.visualViewport?.addEventListener('scroll', () => TX.cur && txBarPos());
@@ -1593,12 +1665,24 @@ const placeImages = editedPdf; // только изображения, без п
   function txBarSync() {
     const b = el('txBar'), ed = TX.cur?.ed; if (!b || !ed) return;
     const [f, v] = ed.font.split('-');
-    b.querySelector('[data-tb=font]').value = f; b.querySelector('[data-tb=size]').value = +(+ed.size).toFixed(1);
-    b.querySelector('[data-tb=b]').setAttribute('aria-pressed', String(v.includes('b')));
-    b.querySelector('[data-tb=i]').setAttribute('aria-pressed', String(v.includes('i')));
-    b.querySelector('[data-tb=i]').disabled = f === 'cousine';
+    const select = b.querySelector('[data-tb=font]'), signature = [...TX_CUSTOM.keys()].join(',');
+    if (select.dataset.options !== signature) {
+      select.replaceChildren(...Object.entries(TX_FAM).map(([k, name]) => new Option(name, k)));
+      if (TX_CUSTOM.size) {
+        const group = document.createElement('optgroup'); group.label = 'Мои шрифты';
+        for (const [k, r] of TX_CUSTOM) group.append(new Option(r.name, k));
+        select.append(group);
+      }
+      select.append(new Option('+ Добавить шрифт…', '__upload')); select.dataset.options = signature;
+    }
+    select.value = f; b.querySelector('[data-tb=size]').value = +(+ed.size).toFixed(1);
+    const bold = b.querySelector('[data-tb=b]'), italic = b.querySelector('[data-tb=i]'), custom = TX_CUSTOM.has(f);
+    bold.setAttribute('aria-pressed', String(v.includes('b'))); italic.setAttribute('aria-pressed', String(v.includes('i')));
+    bold.disabled = custom; italic.disabled = custom || f === 'cousine';
+    bold.title = custom ? 'Загрузите отдельный файл жирного начертания' : 'Жирный';
+    italic.title = custom ? 'Загрузите отдельный файл наклонного начертания' : 'Наклонный';
     b.querySelector('[data-tb=color]').value = ed.color;
-    b.querySelector('.tb-src').textContent = ed.src ? 'В документе: ' + ed.src : '';
+    b.querySelector('.tb-src').textContent = TX.cur.fontMsg || (ed.src ? 'В документе: ' + ed.src : '');
   }
   function txBarPos() {
     const b = el('txBar'), n = TX.cur?.node; if (!b || !n) return;
@@ -1609,9 +1693,15 @@ const placeImages = editedPdf; // только изображения, без п
   }
   const txBarHide = () => { const b = el('txBar'); if (b) b.hidden = true; };
   async function txRestyle(patch) {
-    const c = TX.cur; if (!c) return; Object.assign(c.ed, patch);
-    try { c.font = await txFont(c.ed.font); } catch (err) { status('Не удалось загрузить шрифт: ' + err.message); return; }
-    if (TX.cur !== c) return;
+    const c = TX.cur; if (!c) return;
+    if (patch.font && patch.font !== c.ed.font) {
+      const seq = c.fontSeq = (c.fontSeq || 0) + 1;
+      let font;
+      try { font = await txFont(patch.font); } catch (err) { if (TX.cur === c && c.fontSeq === seq) { txBarSync(); status('Не удалось загрузить шрифт: ' + err.message); } return; }
+      if (TX.cur !== c || c.fontSeq !== seq) return;
+      c.font = font;
+    } else if (patch.font) c.fontSeq = (c.fontSeq || 0) + 1;
+    Object.assign(c.ed, patch);
     place(c.node, c.ed, c.font); txBarSync(); txBarPos(); c.node.focus();
   }
   function txBarClick(e) {
@@ -1625,7 +1715,12 @@ const placeImages = editedPdf; // только изображения, без п
   function txBarChange(e) {
     const t = e.target.dataset.tb, c = TX.cur; if (!c) return;
     const [, v] = c.ed.font.split('-');
-    if (t === 'font') txRestyle({ font: fkey(e.target.value, v.includes('b'), v.includes('i')) });
+    if (t === 'font') {
+      const f = e.target.value;
+      c.fontMsg = '';
+      if (f === '__upload') { txBarSync(); el('txBar').querySelector('[data-tb=uploadFont]').click(); }
+      else txRestyle({ font: fkey(f, v.includes('b'), v.includes('i')) });
+    }
     else if (t === 'size') { const s = +e.target.value; if (s >= 3 && s <= 200) txRestyle({ size: s }); }
     else if (t === 'color') txRestyle({ color: e.target.value });
   }
@@ -1797,7 +1892,6 @@ const placeImages = editedPdf; // только изображения, без п
     return hit;
   }
   // Скачивание: убрать старую строку, закрасить её место и написать новую.
-  let fontkit = null;
   const prevEdited = editedPdf;
   editedPdf = async function (includeImages = true) {
     if (TX.cur) txCommit();
@@ -1805,9 +1899,8 @@ const placeImages = editedPdf; // только изображения, без п
     const eds = state.textEdits.filter(e => state.pageIds.includes(e.pageId) && (e.cover || e.text));
     if (!eds.length) return bytes;
     status('Сохраняю правки текста…');
-    fontkit ||= await import('https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/+esm').then(m => m.default || m);
-    const pdf = await PDFDocument.load(bytes); pdf.registerFontkit(fontkit);
-    const emb = new Map(), wrapped = new Set(), gone = new Set(), mk = ops => pdf.context.register(PDFContentStream.of(pdf.context.obj({}), ops));
+    const kit = await txKit(), pdf = await PDFDocument.load(bytes); pdf.registerFontkit(kit);
+    const emb = new Map(), customGlyphs = new Map(), wrapped = new Set(), gone = new Set(), mk = ops => pdf.context.register(PDFContentStream.of(pdf.context.obj({}), ops));
     for (const e of eds) {
       const page = pdf.getPage(state.pageIds.indexOf(e.pageId));
       if (!wrapped.has(page)) {
@@ -1817,7 +1910,12 @@ const placeImages = editedPdf; // только изображения, без п
         page.node.normalize(); page.node.wrapContentStreams(mk([pushGraphicsState()]), mk([popGraphicsState()])); wrapped.add(page); }
       if (e.cover && !gone.has(e)) { const [r, g, b] = unhex(e.bg); page.drawRectangle({ x: e.cover[0], y: e.cover[1], width: e.cover[2] - e.cover[0], height: e.cover[3] - e.cover[1], color: rgb(r / 255, g / 255, b / 255), borderWidth: 0 }); }
       if (!e.text) continue;
-      if (!emb.has(e.font)) { const f = await txFont(e.font); emb.set(e.font, await pdf.embedFont(f.bytes, { subset: true })); }
+      if (!emb.has(e.font)) {
+        const f = await txFont(e.font); emb.set(e.font, await pdf.embedFont(f.bytes, { subset: true }));
+        if (TX_CUSTOM.has(e.font.slice(0, -2))) customGlyphs.set(e.font, new Set(kit.create(f.bytes).characterSet));
+      }
+      const glyphs = customGlyphs.get(e.font);
+      if (glyphs && [...e.text].some(ch => !glyphs.has(ch.codePointAt(0)))) throw new Error('В шрифте «' + TX_CUSTOM.get(e.font.slice(0, -2)).name + '» отсутствуют символы введённого текста. Выберите другой шрифт.');
       const [r, g, b] = unhex(e.color);
       page.pushOperators(pushGraphicsState(), concatTransformationMatrix(e.hs || 1, 0, 0, 1, e.x, e.y));
       page.drawText(e.text, { x: 0, y: 0, size: e.size, font: emb.get(e.font), color: rgb(r / 255, g / 255, b / 255) });
