@@ -1,0 +1,29 @@
+name: PDF editor tests
+on:
+  pull_request:
+    paths:
+      - 'pdf/**'
+      - 'dev/test/pdf-fonts.py'
+      - '.github/workflows/pdf-editor.yml'
+jobs:
+  custom-fonts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          npm install --prefix /tmp/pdft pdfjs-dist@4.10.38 pdf-lib@1.17.1 @pdf-lib/fontkit@1.1.1
+          python -m pip install playwright reportlab pypdf
+          python -m playwright install --with-deps chromium
+      - run: python dev/test/pdf-fonts.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdf-font-test-results
+          path: /tmp/pdft/out/
