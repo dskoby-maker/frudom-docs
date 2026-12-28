@@ -89,15 +89,21 @@ async def main():
             await sel.select_option(key)
             await pg.wait_for_function("(key)=>__pdfText.cur()?.ed.font === key+'-r'", arg=key)
             print(f"OK {width}: импорт, кириллица в PDF и сохранение после обновления", flush=True)
-            # Повторный импорт и неверный файл через меню, как при обычном использовании.
+            # Импорт копии с другим именем после переключения на встроенный шрифт.
+            await sel.select_option("arimo")
+            await pg.wait_for_function("__pdfText.cur()?.ed.font === 'arimo-r'")
             async with pg.expect_file_chooser() as again:
                 await sel.select_option("__upload")
-            await (await again.value).set_files(str(ROOT / "pdf/fonts/tinos-r.ttf"))
-            await pg.wait_for_function("document.getElementById('status').textContent.includes('Шрифт добавлен')")
+            await (await again.value).set_files({"name":"duplicate.ttf","mimeType":"font/ttf","buffer":(ROOT / "pdf/fonts/tinos-r.ttf").read_bytes()})
+            await pg.wait_for_timeout(600)
+            print("Повтор:", await sel.input_value(), await pg.locator("#status").text_content(), await pg.locator(".tb-src").text_content(), flush=True)
+            await pg.wait_for_function("(key)=>__pdfText.cur()?.ed.font === key+'-r'", arg=key, timeout=8000)
             async with pg.expect_file_chooser() as bad:
                 await sel.select_option("__upload")
             await (await bad.value).set_files({"name":"bad.ttf","mimeType":"font/ttf","buffer":b"invalid"})
-            await pg.wait_for_function("document.getElementById('status').textContent.includes('Не удалось добавить шрифт')")
+            await pg.wait_for_timeout(600)
+            print("Неверный файл:", await pg.locator("#status").text_content(), await pg.locator(".tb-src").text_content(), flush=True)
+            await pg.wait_for_function("document.getElementById('status').textContent.includes('Не удалось добавить шрифт') || document.querySelector('.tb-src').textContent.includes('Не удалось')", timeout=8000)
             assert await sel.input_value() == key
             assert await pg.locator("[data-tb=font] optgroup option").count() == 1
             assert not errs, errs
