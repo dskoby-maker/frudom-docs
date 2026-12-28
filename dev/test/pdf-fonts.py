@@ -16,6 +16,7 @@ c.drawString(70, 650, "Font upload test")
 c.save()
 
 class Handler(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".html": "text/html; charset=utf-8"}
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT), **k)
     def log_message(self, *a):
@@ -95,14 +96,10 @@ async def main():
             async with pg.expect_file_chooser() as again:
                 await sel.select_option("__upload")
             await (await again.value).set_files({"name":"duplicate.ttf","mimeType":"font/ttf","buffer":(ROOT / "pdf/fonts/tinos-r.ttf").read_bytes()})
-            await pg.wait_for_timeout(600)
-            print("Повтор:", await sel.input_value(), await pg.locator("#status").text_content(), await pg.locator(".tb-src").text_content(), flush=True)
             await pg.wait_for_function("(key)=>__pdfText.cur()?.ed.font === key+'-r'", arg=key, timeout=8000)
             async with pg.expect_file_chooser() as bad:
                 await sel.select_option("__upload")
             await (await bad.value).set_files({"name":"bad.ttf","mimeType":"font/ttf","buffer":b"invalid"})
-            await pg.wait_for_timeout(600)
-            print("Неверный файл:", await pg.locator("#status").text_content(), await pg.locator(".tb-src").text_content(), flush=True)
             await pg.wait_for_function("document.getElementById('status').textContent.includes('Не удалось добавить шрифт') || document.querySelector('.tb-src').textContent.includes('Не удалось')", timeout=8000)
             assert await sel.input_value() == key
             assert await pg.locator("[data-tb=font] optgroup option").count() == 1
