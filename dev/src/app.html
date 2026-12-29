@@ -4201,10 +4201,11 @@ html.fd-dark #fd-app .fnbub{color:hsl(var(--h),45%,30%)}
 @media(max-width:380px){#fd-app .mbgrid{grid-template-columns:1fr}#fd-app .mbtypes{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){#fd-app .mb *,#fd-app dialog.mbdlg{animation:none!important;transition:none!important}}
 
-#fd-app .dbadd{display:grid;width:100%;min-width:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.6fr) minmax(0,1.15fr) max-content;grid-template-areas:"k w w s g" "c d u n n";column-gap:12px;row-gap:12px;align-items:end;margin:4px 0 2px}
+#fd-app .dbadd{display:grid;width:100%;min-width:0;grid-template-columns:minmax(284px,1fr) minmax(0,1fr) minmax(0,.6fr) minmax(0,1.15fr) max-content;grid-template-areas:"k w w s g" "c d u n n";column-gap:12px;row-gap:12px;align-items:end;margin:4px 0 2px}
 #fd-app .dbadd .dbkind{grid-area:k}#fd-app .dbadd .dbwho{grid-area:w}#fd-app .dbadd .dbsum{grid-area:s}#fd-app .dbadd .dbgo{grid-area:g}#fd-app .dbadd .dbac{grid-area:c}#fd-app .dbadd .dbwhen{grid-area:d}#fd-app .dbadd .dbdue{grid-area:u}#fd-app .dbadd .dbnote{grid-area:n}
 #fd-app .dbcats{margin:4px 0 10px}#fd-app .dbcats button em{font-style:normal;opacity:.6;margin-left:2px}
 #fd-app .dbk.c-tax{background:rgba(176,120,20,.13);color:#8a5a00}#fd-app .taxbox{display:grid;gap:10px}#fd-app .taxbox.est{border-color:#e7cf96}#fd-app .taxbox .taxn{margin:0;font-size:13px;color:var(--muted)}#fd-app .taxbox .taxn b{color:var(--ink)}#fd-app .taxbox .taxn.ok{color:var(--ok)}#fd-app .taxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}#fd-app .taxrow .f{flex:1 1 200px;margin:0}#fd-app .taxrow .btn{height:42px}@media (max-width:520px){#fd-app .taxrow .btn{flex:1}}
+#fd-app .dbk.c-work{background:rgba(24,110,110,.11);color:#1b6b6b}#fd-app .dbadd .fd3>i{width:calc(33.333% - 2px)}
 #fd-app .dbk.c-sup{background:rgba(110,40,80,.1);color:var(--accent)}#fd-app .dbk.c-me{background:rgba(60,90,140,.1);color:#3c5a8c}
 #fd-app .dbcr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:2px 0 12px;font-size:13px}#fd-app .dbcr button{all:unset;box-sizing:border-box;cursor:pointer;height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font:500 12.5px var(--ui);color:var(--ink);display:inline-flex;align-items:center;transition:background .2s,color .2s}#fd-app .dbcr button:hover{border-color:var(--accent)}#fd-app .dbcr button.on{background:var(--accent);color:#fff;border-color:var(--accent)}#fd-app .dbcr button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #fd-app .dbadd .f{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;margin:0;min-width:0;font-size:12px;line-height:16px;color:var(--muted)}
@@ -4275,11 +4276,27 @@ html.fd-dark #fd-app .fnbub{color:hsl(var(--h),45%,30%)}
 #fd-app .dbph2{font-size:13px;min-height:0;max-height:0;opacity:0;overflow:hidden;transition:max-height .25s ease,opacity .2s ease,margin .25s ease}
 #fd-app .dbph2.ok,#fd-app .dbph2.bad{max-height:40px;opacity:1;margin-top:8px}#fd-app .dbph2.ok{color:var(--ok)}#fd-app .dbph2.bad{color:var(--err)}
 #fd-app .dbpb{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+/* «Закрываем долг»: комментарий к закрытию (29.12.2026, просьба Даниила) — обычный блок сворачивается, на его месте раскрывается этот */
+#fd-app .dbpart,#fd-app .dbclp{display:grid;grid-template-rows:1fr;transition:grid-template-rows .32s cubic-bezier(.3,.7,.2,1),opacity .24s ease}
+#fd-app .dbpart>div,#fd-app .dbclp>div{min-width:0;min-height:0;overflow:hidden;padding:4px;margin:-4px}
+#fd-app .dbpzc:not(.cls) .dbclp,#fd-app .dbpzc.cls .dbpart{grid-template-rows:0fr;opacity:0;pointer-events:none}
+#fd-app .dbpzc:not(.cls) .dbclp>div,#fd-app .dbpzc.cls .dbpart>div{padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0}
+#fd-app .dbc .dbclg{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px;align-items:end}
+#fd-app .dbc .dbclg .f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);min-width:0;margin:0}
+#fd-app .dbc .dbclg input{height:42px;box-sizing:border-box;width:100%;min-width:0;text-align:left}
+#fd-app .dbc .pdn small.dbcln{display:flex;align-items:center;gap:5px;color:var(--ink)}#fd-app .dbcln svg{width:14px;height:14px;flex:none;color:var(--ok)}#fd-app .dbcln span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){#fd-app .dbc .dbclg{grid-template-columns:minmax(0,1fr)}}
 #fd-app .dbdone{display:inline-block;font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(47,107,69,.1);color:var(--ok)}
 #fd-app .dbhs{margin-top:14px}#fd-app .dbhsh{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin-bottom:4px}#fd-app .dbhsh span{font-size:12.5px}
 #fd-app .dbc .dbhist{display:grid;gap:0;margin:0}
 #fd-app .dbc .dbhist>div{display:grid;grid-template-columns:minmax(0,1fr) auto 30px;gap:10px;align-items:center;font-size:13px;padding:6px 0;border-top:1px solid var(--line);animation:fdin .25s ease both}
 #fd-app .dbc .dbhist>div>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fd-app .dbc .dbhist b{font-variant-numeric:tabular-nums}
+#fd-app .dbc .dbhist>.dbhr{grid-template-columns:auto minmax(0,1fr) auto 30px}#fd-app .dbc .dbhr .dbhd{color:var(--muted);font-variant-numeric:tabular-nums}
+#fd-app .dbc .dbhr .dbhn{all:unset;box-sizing:border-box;justify-self:start;max-width:100%;min-width:0;display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:3px 8px;border-radius:8px;cursor:pointer;color:var(--ink);line-height:1.35;transition:background .15s,color .15s}
+#fd-app .dbc .dbhr .dbhn>span{min-width:0;overflow-wrap:anywhere}#fd-app .dbc .dbhr .dbhn svg{width:14px;height:14px;flex:none;color:var(--muted);opacity:.6}#fd-app .dbc .dbhr .dbhn.no{color:var(--muted)}
+#fd-app .dbc .dbhr span.dbhn{cursor:default}#fd-app .dbc .dbhr .dbhn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}@media(hover:hover){#fd-app .dbc .dbhr button.dbhn:hover{background:var(--accent-soft)}}
+#fd-app .dbc .dbhr .dbhe{display:flex;gap:6px;align-items:center;overflow:visible}#fd-app .dbc .dbhr .dbhe input{flex:1 1 160px;min-width:0;width:auto;height:36px;box-sizing:border-box}
+@media (max-width:560px){#fd-app .dbc .dbhist>.dbhr{grid-template-columns:minmax(0,1fr) auto 30px;gap:2px 8px}#fd-app .dbc .dbhr .dbhn,#fd-app .dbc .dbhr .dbhe{grid-row:2;grid-column:1/-1}#fd-app .dbc .dbhr .dbhn{margin-left:-8px}#fd-app .dbc .dbhr .dbhe{flex-wrap:wrap}#fd-app .dbc .dbhr .dbhe input{flex:1 1 100%}}
 #fd-app .dbpx{all:unset;box-sizing:border-box;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--muted);cursor:pointer;font-size:17px;transition:background .15s,color .15s}
 #fd-app .dbpx:hover{background:#fbe9e7;color:var(--err)}#fd-app .dbpx.armed{width:auto;padding:0 8px;border-radius:99px;font-size:12px;background:var(--err);color:#fff}
 #fd-app .dbnone{font-size:13px;padding:6px 0;border-top:1px solid var(--line)}
@@ -4303,7 +4320,7 @@ html.fd-dark #fd-app .fnbub{color:hsl(var(--h),45%,30%)}
   #fd-app .dbnew:active{transform:scale(.985)}
   #fd-app .dbadd:not(.dbopen){display:none}
   #fd-app .dbadd.dbopen{animation:fdin .25s ease both;padding:10px;border-radius:14px;background:rgba(28,34,32,.035);border:1px solid rgba(28,34,32,.06)}
-  #fd-app .dbadd{grid-template-columns:1fr 1fr;grid-template-areas:"k k" "w w" "s c" "d u" "n n" "g g";column-gap:8px;row-gap:8px}
+  #fd-app .dbadd{grid-template-columns:1fr 1fr;grid-template-areas:"k k" "w w" "c c" "s d" "u n" "g g";column-gap:8px;row-gap:8px}
   #fd-app .dbadd .f{gap:3px;font-size:11.5px;line-height:14px}#fd-app .dbadd .f>span,#fd-app .dbadd .dbwho>label{min-height:14px}
   #fd-app .dbadd input,#fd-app .dbadd .fdseg,#fd-app .dbadd .btn{height:38px;min-height:38px}
   #fd-app .dbadd input{font-size:15px;padding:0 10px;border-radius:10px}
@@ -4330,7 +4347,7 @@ html.fd-dark #fd-app .fnbub{color:hsl(var(--h),45%,30%)}
   #fd-app .dbkpi>div{padding:8px 10px}
   #fd-app .dbcats{margin:2px 0 8px}
 }
-@media (prefers-reduced-motion:reduce){#fd-app .dbc,#fd-app .dbph2,#fd-app .dbpz{transition:none;animation:none}}
+@media (prefers-reduced-motion:reduce){#fd-app .dbc,#fd-app .dbph2,#fd-app .dbpz,#fd-app .dbpart,#fd-app .dbclp{transition:none;animation:none}}
 #fd-app .pfoadd #po-sup{width:auto;max-width:240px}
 @media(max-width:560px){#fd-app #pf-paysum{grid-template-columns:repeat(2,minmax(0,1fr))}#fd-app #pf-paysum>div:first-child{grid-column:span 2}#fd-app #pf-paysum b{font-size:17px}#fd-app .pfoadd #po-sup{max-width:none;width:100%}}
 #fd-app .pfosum{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;margin:2px 0 8px}
@@ -6134,7 +6151,8 @@ function buildChanges(){
   return Object.keys(ch).length ? {ch:clone(ch), sent, evn} : null;
 }
 function jRow(e){ if(!e) return null; return {id:e.id, supplierId:e.supplierId, customerId:e.customerId, number:String(e.number), date:e.date, sum:String(e.sum), updated:e.updated||"", snap:JSON.stringify(e.snap)}; }
-function sentOk(b){ Object.keys(b.sent).forEach(t=>b.sent[t].forEach((v,id)=>{ const cur=pend[t].get(id); if(cur&&cur.s===v.s) pend[t].delete(id); })); savePend();
+let SENT_N=0;   /* сколько раз правки ушли в таблицу (29.12.2026: устаревший ответ «Прибыли» на миг убирал только что добавленный долг) */
+function sentOk(b){ SENT_N++; Object.keys(b.sent).forEach(t=>b.sent[t].forEach((v,id)=>{ const cur=pend[t].get(id); if(cur&&cur.s===v.s) pend[t].delete(id); })); savePend();
   if(b.evn){ evq.splice(0,b.evn); lsSet(EKEY, JSON.stringify(evq)); } }
 async function flush(){
   if(!online() || syncBlocked) return;
@@ -8778,7 +8796,7 @@ const PF = () => (D.pf = D.pf || {per:"month", sup:"", cus:"", from:"", to:""});
 const pfArr = k => (D[k] = Array.isArray(D[k]) ? D[k] : []);
 async function loadProfit(quiet){
   if(!me().admin) return;
-  try{ if(hasPending()) await flush(); const j=await api({action:"profit"}); if(hasPending()||syncBlocked)return; rememberBase(j); D.costs=j.costs||[]; D.doccosts=j.doccosts||[]; D.psettings=j.psettings||[]; if(Array.isArray(j.purchases)) zkMerge(j.purchases); else D.zkSrv=false; poMerge(j.pother); dbMerge(j.debts); mbMerge(j.mboard); crMerge(j.credits); mnMerge(j.money); pfLoaded=true; pfAt=Date.now(); setTimeout(()=>{ try{ if(typeof taxSync==="function") taxSync(); }catch(e){} try{ fudCat(); }catch(e){} try{ bgFix(); }catch(e){} }, 400); saveLocal(); $("#pf-msg").textContent=""; if(!quiet) toast("ok","Данные о прибыли обновлены",""); }
+  try{ if(hasPending()) await flush(); let j, q; for(let n=0;n<4;n++){ q=SENT_N; j=await api({action:"profit"}); if(hasPending()||syncBlocked)return; if(q===SENT_N) break; } if(q!==SENT_N) return;   /* пока ждали ответ, свои правки ушли в таблицу — ответ уже старый, спросить заново */ rememberBase(j); D.costs=j.costs||[]; D.doccosts=j.doccosts||[]; D.psettings=j.psettings||[]; if(Array.isArray(j.purchases)) zkMerge(j.purchases); else D.zkSrv=false; poMerge(j.pother); dbMerge(j.debts); mbMerge(j.mboard); crMerge(j.credits); mnMerge(j.money); pfLoaded=true; pfAt=Date.now(); setTimeout(()=>{ try{ if(typeof taxSync==="function") taxSync(); }catch(e){} try{ fudCat(); }catch(e){} try{ bgFix(); }catch(e){} }, 400); saveLocal(); $("#pf-msg").textContent=""; if(!quiet) toast("ok","Данные о прибыли обновлены",""); }
   catch(e){ $("#pf-msg").textContent = /unknown action/.test(e.message) ? "Чтобы прибыль сохранялась в таблицу, обновите скрипт таблицы (новая версия). Пока данные хранятся только на этом устройстве." : "Не получилось загрузить: "+e.message; pfLoaded=true; }
   if(curTab==="profit") drawProfit();
   if(curTab==="purchase"){ drawPurchase(); drawHist(); zkpDraw(); }
@@ -13504,7 +13522,7 @@ function appGo(t){ const nav=document.querySelector("#fd-app nav.tabs"); if(!nav
   if(A || /Android/i.test(navigator.userAgent||"")){ c.hidden=false; g.hidden=false;
     t.textContent = A ? "У вас старая версия приложения — в ней нет уведомлений и виджета. Скачайте новую и установите поверх старой (входить заново не нужно), потом откройте её и зайдите сюда снова."
       : "Уведомления на телефон и виджет «Расход · Доход · Личное» работают в приложении «Документы ФД». Скачайте его и установите."; } })();
-window.__fd = { ldb:()=>({used:LDB.used, boot:LDB.boot, pulled:lastPullAt, save:saveLocal, get:()=>ldbGet(KEY), key:KEY}), prNorm:v=>prNorm(v), getPrice:(c,p)=>getPrice(c,p), shipSim:(a,b)=>shipSim(a,b), shipElsewhere:(c,b,a)=>shipElsewhere(c,b,a), acct:()=>({url:API_URL, user:curUser()||"", key:pass()||"", admin:!!me().admin, staff:!!(curUser()&&isStaff())}), quick:appQuick, go:appGo, mailOpen:appMail, mailState:appMailState, mailApp:MAILAPP, D:()=>D, undo:(r)=>unApply(curTab,!!r), undoState:()=>UNDO, calc, layout, KINDS, showPreview, flush, pull, pend, ftParse, ftTable, ftLines, ftPdf, aiSrc, IMP:()=>IMP, patchNmic, docProfit, payOf, setPay, calm:fdCalm, zkJState:j=>zkJState(j), pcdData:id=>pcdData(id), mail:()=>({draw:mlDraw, compose:mlCompose, ML, fname:mlFName, fld:mlFld}), evSoft:()=>({evs, evq, now:()=>{ evsTake(); changed(); }})};
+window.__fd = { loadProfit:q=>loadProfit(q), ldb:()=>({used:LDB.used, boot:LDB.boot, pulled:lastPullAt, save:saveLocal, get:()=>ldbGet(KEY), key:KEY}), prNorm:v=>prNorm(v), getPrice:(c,p)=>getPrice(c,p), shipSim:(a,b)=>shipSim(a,b), shipElsewhere:(c,b,a)=>shipElsewhere(c,b,a), acct:()=>({url:API_URL, user:curUser()||"", key:pass()||"", admin:!!me().admin, staff:!!(curUser()&&isStaff())}), quick:appQuick, go:appGo, mailOpen:appMail, mailState:appMailState, mailApp:MAILAPP, D:()=>D, undo:(r)=>unApply(curTab,!!r), undoState:()=>UNDO, calc, layout, KINDS, showPreview, flush, pull, pend, ftParse, ftTable, ftLines, ftPdf, aiSrc, IMP:()=>IMP, patchNmic, docProfit, payOf, setPay, calm:fdCalm, zkJState:j=>zkJState(j), pcdData:id=>pcdData(id), mail:()=>({draw:mlDraw, compose:mlCompose, ML, fname:mlFName, fld:mlFld}), evSoft:()=>({evs, evq, now:()=>{ evsTake(); changed(); }})};
 })();
 </script>
 <!-- ============ конец блока ============ -->

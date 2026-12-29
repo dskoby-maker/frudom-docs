@@ -48,7 +48,7 @@ async def main():
             # всё погашено (двойное нажатие)
             card=pg.locator('.dbc', has_text=nm)
             if not await card.locator('[data-dball]').count(): await card.locator('[data-dbopen]').click(); await pg.wait_for_timeout(300)
-            await card.locator('[data-dball]').click(); await pg.wait_for_timeout(150); await pg.locator('.dbc', has_text=nm).locator('[data-dball]').click(); await pg.wait_for_timeout(500)
+            await card.locator('[data-dball]').click(); await pg.wait_for_timeout(400); await pg.locator('.dbc', has_text=nm).locator('[data-dbclgo]').click(); await pg.wait_for_timeout(500)
             x=await pg.evaluate(f"__fd.D().debts.find(x=>x.name==='{nm}')"); ok(x and x['closed']=='1' and float(x['paid'])==150000, f'{W}: «Всё погашено» закрыл долг: paid={x and x["paid"]}')
             await pg.evaluate('__fd.flush()'); await pg.wait_for_timeout(2000)
             R=[r for r in rows() if r.get('Кто')==nm]; ok(R and R[0].get('Закрыт')=='1' and len(json.loads(R[0].get('Погашения (не редактировать)') or '[]'))==2, f'{W}: в таблице «Долги»: {R and (R[0].get("Сумма"),R[0].get("Погашено"),R[0].get("Закрыт"))}')
