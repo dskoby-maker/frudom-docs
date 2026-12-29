@@ -2104,6 +2104,13 @@ body.invdrag,body.invdrag *{cursor:grabbing!important;user-select:none!important
 #fd-app tr.dsep .ds::after{content:"";order:5;flex-basis:100%;height:1px;background:linear-gradient(90deg,rgba(106,44,78,.35),var(--line) 40%,transparent);margin-top:2px}
 @media (max-width:700px){#fd-app table.stack tbody tr.dsep{display:block;padding:16px 0 4px;border-bottom:0}#fd-app table.stack tbody tr.dsep td{padding:0!important}}
 @media (prefers-reduced-motion:reduce){#fd-app tr.dsep .ds{animation:none}}
+/* журнал: послезавтра и дальше — серая подложка и полупрозрачный текст; навели — обычный вид. Прозрачность не на строке и не на td.acts: иначе меню «Ещё» просвечивает и уходит под соседние строки */
+#fd-app #jr-body>tr.far:not(.dsep):not(.kids):not(.jimp){background:rgba(70,70,64,.065)}#fd-app #jr-body>tr.far:not(.dsep):not(.kids):not(.jimp)>td{background:transparent}
+#fd-app #jr-body>tr.far:not(.dsep):not(.kids)>:is(.jdt,.jnm,.jwho,.jsm),#fd-app #jr-body>tr.far>td.acts :is(.jk,.jdocs>.btn),#fd-app #jr-body>tr.far>td.acts>.btn,#fd-app #jr-body>tr.far>td.acts>details>summary,#fd-app #jr-body>tr.kids.far .kd>:is(.kd-n,.kd-w,.kd-s){opacity:.55;transition:opacity .18s ease}
+#fd-app #jr-body>tr.far:is(:hover,:focus-within,.jcxon)>:is(.jdt,.jnm,.jwho,.jsm),#fd-app #jr-body>tr.far:is(:hover,:focus-within,.jcxon)>td.acts :is(.jk,.jdocs>.btn),#fd-app #jr-body>tr.far:is(:hover,:focus-within,.jcxon)>td.acts>.btn,#fd-app #jr-body>tr.far:is(:hover,:focus-within,.jcxon)>td.acts>details>summary,#fd-app #jr-body>tr.kids.far .kd:is(:hover,:focus-within,.jcxon)>:is(.kd-n,.kd-w,.kd-s){opacity:1}
+#fd-app #jr-body>tr.dsep.far .ds i{background:transparent;box-shadow:inset 0 0 0 2px var(--muted);opacity:.7}
+#fd-app #jr-body>tr.dsep.far .ds b{color:var(--muted);font-weight:500}
+@media (prefers-reduced-motion:reduce){#fd-app #jr-body>tr.far *{transition:none}}
 #fd-app tr.kids>td{padding:0!important;border:0!important}
 #fd-app tr.kids .kw{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1)}
 #fd-app tr.kids.open .kw{grid-template-rows:1fr}
@@ -9814,6 +9821,8 @@ function jkbClick(e){ const b=e.target.closest("[data-jkb]"); if(!b || JKB.busy)
   if(a==="print"){ const all=[]; items.forEach(({kind,k})=>{ const K=KINDS[kind]; pagesFor(kind,k).forEach(h=>all.push({h,o:K.o})); });
     cur={kind:items[0].kind, title, pages:all.map(p=>p.h), po:all.map(p=>p.o), o:all[0].o, k:items[0].k, set:items};
     $("#pv-print").onclick(); toast("ok","Открылась печать", R.length+" "+nklWord(R.length)+" · "+items.length+" "+docWord(items.length)); } }
+/* документ на послезавтра и дальше — в журнале приглушён (класс far) */
+function jFar(iso){ const d=new Date(); d.setDate(d.getDate()+1); return String(iso||"")>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
 function jRowHtml(j, kid, arch){ const w=jWho(j), pv=!!(j.snap.c&&j.snap.c.priv);
   const T12=`ТОРГ<span class="jmh">‑12</span>`;
   const view=pv ? `<button class="btn sm" data-p="nakl" data-id="${j.id}">Накладная</button> <button class="btn sm" data-p="invoice" data-id="${j.id}">Счёт</button> <button class="btn sm" data-p="torg12" data-id="${j.id}">${T12}</button>` : `<button class="btn sm" data-p="invoice" data-id="${j.id}">Счёт</button> <button class="btn sm" data-p="torg12" data-id="${j.id}">${T12}</button> <button class="btn sm" data-p="upd" data-id="${j.id}">УПД</button>`;
@@ -9825,13 +9834,13 @@ function jRowHtml(j, kid, arch){ const w=jWho(j), pv=!!(j.snap.c&&j.snap.c.priv)
     <details class="more"><summary class="btn ghost sm" aria-label="Ещё действия"><span class="jmt">Ещё ▾</span><span class="jmi">${IC_DOTS}</span></summary><div class="menu"><button class="btn sm jmed" data-edit="${j.id}">Изменить</button><button class="btn sm" data-x="${j.id}">XML для ЕИС</button>${pv?"":`<button class="btn sm" data-ppx="${j.id}">XML для Портала поставщиков</button>`}<button class="btn sm" data-copy="${j.id}">Сделать копию</button><button class="btn sm danger" data-arch="${j.id}">В архив</button></div></details>`;
   const ad = arch ? `<span class="muted" title="Убран в архив">в архиве с ${dtShort(j.snap.meta.arch)}</span>` : jDl(j);
   if(kid) return `<div class="kd${arch?"":" np"}${cmImp(j)?" jimp":""}"><div class="kd-n">№ ${esc(j.number)}</div><div class="kd-w jcard" data-card="${j.id}" title="Подробнее о документе"><span>${esc(kLbl(j)||w.main)}</span>${jCmIcon(j)}${arch?"":govChip(j)}${skJBadge(j)}</div><div class="kd-s">${fm(j.sum)}${arch?"":jBdg(jPayBadge(j)+zkJBadge(j))}</div>${arch?`<div class="kd-p">${ad}</div>`:""}<div class="kd-a acts">${acts}</div></div>`;
-  return `<tr class="${kid?"kid":""}${cmImp(j)?" jimp":""}"><td class="jdt">${fd(j.date)}</td><td class="jnm">${esc(j.number)}</td><td class="jcard jwho" data-card="${j.id}" title="Подробнее о документе"><div class="who">${esc(kid&&kLbl(j)?kLbl(j):w.main)}${jCmIcon(j)}${arch?"":govChip(j)}</div>${kid?"":jCtrHtml(jCtrTxt(j))}${skJBadge(j)}</td><td class="num jsm">${fm(j.sum)}${arch?"":jBdg(jPayBadge(j)+zkJBadge(j))}</td>${arch?`<td class="jpr">${ad}</td>`:""}<td class="acts">${acts}</td></tr>`; }
+  return `<tr class="${kid?"kid":""}${cmImp(j)?" jimp":""}${!arch&&jFar(j.date)?" far":""}"><td class="jdt">${fd(j.date)}</td><td class="jnm">${esc(j.number)}</td><td class="jcard jwho" data-card="${j.id}" title="Подробнее о документе"><div class="who">${esc(kid&&kLbl(j)?kLbl(j):w.main)}${jCmIcon(j)}${arch?"":govChip(j)}</div>${kid?"":jCtrHtml(jCtrTxt(j))}${skJBadge(j)}</td><td class="num jsm">${fm(j.sum)}${arch?"":jBdg(jPayBadge(j)+zkJBadge(j))}</td>${arch?`<td class="jpr">${ad}</td>`:""}<td class="acts">${acts}</td></tr>`; }
 /* строки журнала с комплектами; arch — показываем архив */
 /* разделитель дня в журнале (при сортировке по дате документа) */
 function jDaySep(iso, st){ const d=new Date(iso+"T12:00:00"), t=todayISO(), tm=new Date(); tm.setDate(tm.getDate()+1); const tmIso=tm.getFullYear()+"-"+String(tm.getMonth()+1).padStart(2,"0")+"-"+String(tm.getDate()).padStart(2,"0");
   let lbl=isNaN(d)?fd(iso):d.toLocaleDateString("ru-RU",{weekday:"long", day:"numeric", month:"long"}); lbl=lbl.charAt(0).toUpperCase()+lbl.slice(1);
   const tag=iso===t?"сегодня":iso===tmIso?"завтра":"";
-  return `<tr class="dsep${iso===t?" today":""}" data-iso="${iso}"><td colspan="6" class="full"><div class="ds"><i></i><b>${esc(lbl)}</b>${tag?`<em>${tag}</em>`:""}<span>${st.n} ${docsWord(st.n)}${me().admin?" · "+fm(r2(st.sum))+" ₽":""}</span></div></td></tr>`; }
+  return `<tr class="dsep${iso===t?" today":jFar(iso)?" far":""}" data-iso="${iso}"><td colspan="6" class="full"><div class="ds"><i></i><b>${esc(lbl)}</b>${tag?`<em>${tag}</em>`:""}<span>${st.n} ${docsWord(st.n)}${me().admin?" · "+fm(r2(st.sum))+" ₽":""}</span></div></td></tr>`; }
 function jBuild(rows, arch, openSet, daySep){
   const cnt={}; D.journal.forEach(j=>{ if(!j.snap || isArch(j)!==arch) return; const k=jKey(j); if(k) cnt[k]=(cnt[k]||0)+1; });
   const groups={}; rows.forEach(j=>{ const k=jKey(j); if(k && cnt[k]>1) (groups[k]=groups[k]||[]).push(j); });
@@ -9845,9 +9854,9 @@ function jBuild(rows, arch, openSet, daySep){
     const gacts = arch ? `<button class="btn sm" data-gunarch>Вернуть комплект</button>`
       : docLimited() ? `<span class="jdocs"><button class="btn sm" data-gpdf="invoice,torg12">Счета+ТОРГ</button> <button class="btn sm" data-gpdf="upd">Все УПД</button></span>`
       : `<span class="jdocs"><button class="btn sm" data-gpdf="invoice,torg12">Счета+ТОРГ</button> <button class="btn sm" data-gpdf="upd">Все УПД</button></span> <button class="btn ghost sm ic" data-gedit title="Изменить комплект (откроется во вкладке «Заявка»)" aria-label="Изменить комплект">${IC_EDIT}</button><button class="btn ghost sm ic del" data-garch title="Убрать комплект в архив" aria-label="Убрать комплект в архив">${IC_TRASH}</button>`;
-    out.push(`<tr class="grp${open?" gopen":""}${g.some(cmImp)||bcmG(g).imp?" jimp":""}" data-g="${esc(k)}"><td class="jdt">${fd(g[0].date)}</td><td class="jnm">${esc(nums.length>2?nums[0]+"–"+nums[nums.length-1]:nums.join(", "))}</td><td class="jcard jwho" data-gcard="1" title="Подробнее о комплекте"><div class="who"><span class="tag">Комплект · ${g.length}</span>${esc(w.main)}${jCmGroup(g)}${arch?"":govGroup(g)}</div>${jCtrHtml([...new Set(g.map(jCtrTxt).filter(Boolean))].join(" · "))}</td><td class="num jsm"><b>${fm(sum)}</b>${arch?"":jBdg(jPayGroup(g, k)+zkJGroup(g, k))}</td>${arch?`<td class="jpr"><span class="muted">в архиве</span></td>`:""}
+    out.push(`<tr class="grp${open?" gopen":""}${g.some(cmImp)||bcmG(g).imp?" jimp":""}${!arch&&jFar(g[0].date)?" far":""}" data-g="${esc(k)}"><td class="jdt">${fd(g[0].date)}</td><td class="jnm">${esc(nums.length>2?nums[0]+"–"+nums[nums.length-1]:nums.join(", "))}</td><td class="jcard jwho" data-gcard="1" title="Подробнее о комплекте"><div class="who"><span class="tag">Комплект · ${g.length}</span>${esc(w.main)}${jCmGroup(g)}${arch?"":govGroup(g)}</div>${jCtrHtml([...new Set(g.map(jCtrTxt).filter(Boolean))].join(" · "))}</td><td class="num jsm"><b>${fm(sum)}</b>${arch?"":jBdg(jPayGroup(g, k)+zkJGroup(g, k))}</td>${arch?`<td class="jpr"><span class="muted">в архиве</span></td>`:""}
       <td class="acts">${gacts} <button class="btn ghost sm gt${open?" on":""}" data-gt title="${open?"Скрыть документы комплекта":"Показать документы комплекта"}" aria-label="${open?"Скрыть документы комплекта":"Показать документы комплекта"}" aria-expanded="${open}"><span class="chev"></span></button></td></tr>`);
-    out.push(`<tr class="kids${open?" open":""}" data-gk="${esc(k)}"><td colspan="6" class="full"><div class="kw"><div class="ki">${g.map(x=>jRowHtml(x,true,arch)).join("")}</div></div></td></tr>`);
+    out.push(`<tr class="kids${open?" open":""}${!arch&&jFar(g[0].date)?" far":""}" data-gk="${esc(k)}"><td colspan="6" class="full"><div class="kw"><div class="ki">${g.map(x=>jRowHtml(x,true,arch)).join("")}</div></div></td></tr>`);
   });
   return out;
 }
