@@ -16,7 +16,7 @@ function bgSubset(L, target){ const T=Math.round(target*100), S=new Map([[0,null
   if(best==null) return null; const out=[]; for(let s=best; s>0;){ const e=S.get(s); out.push(L[e.i]); s=e.p; } return out; }
 const bgMans=()=>pfArr("pother").filter(x=>!bgIs(x) && x.kind===PO_EXP && x.date && bgManRx.test(x.note||"") && (+x.sum||0)>0);
 /* какие из новых платежей уже вписаны руками: {ID записи: ID ручной} */
-function bgCovered(ops, no){ const out={}, used=new Set(Object.values(no).map(v=>String(v).replace(/^man:/,""))), M=bgMans().filter(m=>!used.has(m.id)), old=pfArr("pother").filter(bgIs), busy=new Set();
+function bgCovered(ops, no, mans, is){ const out={}, used=new Set(Object.values(no).map(v=>String(v).replace(/^man:/,""))), M=(mans||bgMans()).filter(m=>!used.has(m.id)), old=pfArr("pother").filter(is||bgIs), busy=new Set();
   for(let r=0;r<=3;r++) for(const m of M){ if(busy.has(m.id)) continue;
     /* вписали руками уже после того, как сайт записал сам, — новые платежи эта запись не закрывает */
     const was=old.filter(x=>bgDays(x.date,m.date)<=r && String(x.at||"")<String(m.at||"")).map(x=>({id:x.id, sum:+x.sum||0}));
@@ -65,7 +65,7 @@ async function bgSync(list){ if((D.srvVer||0)<89 || curUser()!=="Даниил" |
   if(!pfLoaded || !D.poSrv) return;
   bgPut(L); if(full && age>12*36e5){ const p=getPrefs(); p.bgAt=new Date().toISOString(); setPrefs(p,true); } }
 /* удалили запись руками — не создавать снова */
-function bgForget(ids){ const L=[].concat(ids).filter(id=>/^bg-/.test(String(id||""))); if(!L.length) return; const p=getPrefs(); p.bgNo=Object.assign({}, p.bgNo||{}); L.forEach(id=>{ p.bgNo[id]=1; }); setPrefs(p,true); }
+function bgForget(ids){ const L=[].concat(ids).filter(id=>/^b[gf]-/.test(String(id||""))); if(!L.length) return; const p=getPrefs(); p.bgNo=Object.assign({}, p.bgNo||{}); L.forEach(id=>{ p.bgNo[id]=1; }); setPrefs(p,true); }
 /* вписывают руками то, что сайт уже записал из банка */
 function bgDupWarn(x){ if(!x || bgIs(x) || x.kind!==PO_EXP || !bgManRx.test(x.note||"")) return; const S=bgSubset(pfArr("pother").filter(y=>bgIs(y) && bgDays(y.date,x.date)<=3).map(y=>({id:y.id, sum:+y.sum||0})), +x.sum||0); if(!S) return;
   toast("info","Похоже на повтор","Гарантии на "+fm(+x.sum)+" ₽ сайт уже записал из банка сам.",{action:{label:"Убрать мою запись", fn:()=>{ if(!pfArr("pother").includes(x)) return; D.pother=pfArr("pother").filter(y=>y!==x); dirty("pother", x.id, true); logEv("Прибыль","Удалён повтор: "+x.note+" — "+fm(+x.sum)+" ₽"); saveLocal(); drawProfit(); }}}); }
