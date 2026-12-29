@@ -858,7 +858,7 @@ function pvRecPick(id, el){ const x=pfArr("pother").find(y=>y.id===id); if(!x) r
    (выбранной категории — сверху), пишете — подходящие из всех прошлых; нажатие подставляет только текст. Список поверх формы — ничего не сдвигает. */
 const PVLN = 7;
 function pvLastList(q){ const seen=new Set(), qq=String(q||"").trim().toLowerCase().replace(/ё/g,"е");
-  const L=pfArr("pother").filter(x=>pvKind(x)===PVI.k && x.id!==PVI.id && !bgIs(x) && (x.note||"").trim())
+  const L=pfArr("pother").filter(x=>pvKind(x)===PVI.k && x.id!==PVI.id && !bgIs(x) && !bfIs(x) && (x.note||"").trim())
     .sort((a,b)=> a.date<b.date?1 : a.date>b.date?-1 : String(b.at||"").localeCompare(String(a.at||"")))
     .filter(x=>{ const k=x.note.trim().toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; });
   if(!qq){ return (PVI.cat ? [...L.filter(x=>x.cat===PVI.cat), ...L.filter(x=>x.cat!==PVI.cat)] : L).slice(0,PVLN); }

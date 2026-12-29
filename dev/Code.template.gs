@@ -7,7 +7,7 @@
  * (слева «Файлы» → «Пароли.gs»). Поэтому этот файл можно целиком заменять новой версией —
  * пароли не потеряются. Шаблон файла паролей: dev/Passwords.template.gs в GitHub.
  */
-const CODE_VER = 91;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
+const CODE_VER = 92;      // версия скрипта: сайт сравнивает её со своей и просит обновить Code.gs, если скрипт старый
 const MAX_EVENTS = 3000;   // сколько последних событий хранить на листе «События»
 
 const S = {
@@ -572,21 +572,31 @@ function tbBg_(o, sid) {
   const r = tbRow_(o, sid, '', {}); r.sum = Math.abs(+r.sum || 0); if (!(r.sum > 0) || !r.date) return null;
   return { id: r.opId, date: r.date, sum: r.sum, sid: sid, name: r.payerName, purpose: r.purpose.slice(0, 300) };
 }
-function bankBg_(from) {
-  const keys = tbKeys_(), bg = [], errs = {};
+/* услуги банка среди списаний (Code.gs ≥ 92, 29.12.2026): обслуживание счёта, пакеты, оповещения, комиссии за переводы.
+   Скрипт отдаёт только кандидатов — списания самого банка (категория комиссии, ИНН Т-Банка или без получателя); что из них расход, решает сайт (bf_seg.js) */
+function tbFee_(o, sid) {
+  if (String(o.typeOfOperation || '') !== 'Debit' || o.operationId == null || tbBg_(o, sid)) return null;
+  const x = tbDeb_(o, sid), own = x.inn === '7710140679' || /т-?банк|тинькофф/i.test(x.name);
+  if (!(x.sum > 0) || !x.date || !(own || !x.inn || /fee|commis|tarif|service/i.test(x.cat))) return null;
+  return x;
+}
+function tbDeb_(o, sid) { const r = tbRow_(o, sid, '', {}), rc = o.receiver || {};
+  return { id: r.opId, date: r.date, sum: Math.abs(+r.sum || 0), sid: sid, name: r.payerName || String(rc.name || ''), inn: r.payerInn || String(rc.inn || ''), cat: String(o.category || ''), purpose: r.purpose.slice(0, 300) }; }
+function bankBg_(from, all) {
+  const keys = tbKeys_(), bg = [], fee = [], deb = [], errs = {};
   Object.keys(keys).forEach(sid => { const K = keys[sid]; if (!K || !K.k) return;
-    try { (K.acc && K.acc.length ? K.acc : tbAccounts_(K.k)).forEach(acc => tbOps_(K.k, acc, from + 'T00:00:00+03:00').forEach(o => { const x = tbBg_(o, sid); if (x) bg.push(x); })); }
+    try { (K.acc && K.acc.length ? K.acc : tbAccounts_(K.k)).forEach(acc => tbOps_(K.k, acc, from + 'T00:00:00+03:00').forEach(o => { const x = tbBg_(o, sid), f = tbFee_(o, sid); if (x) bg.push(x); if (f) fee.push(f); if (all && String(o.typeOfOperation || '') === 'Debit') deb.push(tbDeb_(o, sid)); })); }
     catch (e) { errs[sid] = String(e.message || e).slice(0, 300); } });
-  return { bg, errs };
+  return { bg, fee, errs, deb };
 }
 function bankSync_(sids) {
-  const keys = tbKeys_(), sn = nameMap_('suppliers'), got = [], errs = {}, bg = [];
+  const keys = tbKeys_(), sn = nameMap_('suppliers'), got = [], errs = {}, bg = [], fee = [];
   Object.keys(keys).filter(sid => !sids || sids.indexOf(sid) >= 0).forEach(sid => {
     const K = keys[sid]; if (!K || !K.k) return;
     try {
       if (!K.acc || !K.acc.length) K.acc = tbAccounts_(K.k);
       const from = K.last ? new Date(new Date(K.last).getTime() - 5 * 864e5) : new Date(Date.now() - 45 * 864e5), now = new Date().toISOString();
-      K.acc.forEach(acc => tbOps_(K.k, acc, from.toISOString()).forEach(o => { const b = tbBg_(o, sid); if (b) bg.push(b);
+      K.acc.forEach(acc => tbOps_(K.k, acc, from.toISOString()).forEach(o => { const b = tbBg_(o, sid), f = tbFee_(o, sid); if (b) bg.push(b); if (f) fee.push(f);
         if (String(o.typeOfOperation || '') !== 'Credit' || o.operationId == null) return; got.push(tbRow_(o, sid, acc, sn)); }));
       K.last = now; K.err = '';
     } catch (e) { K.err = String(e.message || e).slice(0, 300); errs[sid] = K.err; }
@@ -598,7 +608,7 @@ function bankSync_(sids) {
     try { const have = {}; read_('bankops').forEach(r => have[r.id] = 1); const add = got.filter(r => !have[r.id] && (have[r.id] = 1));
       if (add.length) { upsertList_('bankops', { upsert: add }); added = add.length; } } finally { lock.releaseLock(); }
   }
-  return { added, errs, bg };
+  return { added, errs, bg, fee };
 }
 /* выписка за прошлые месяцы — для лимита АУСН (Code.gs ≥ 73). Берёт приходы с from (по умолчанию 1 января) до первого дня, который уже есть на листе;
    пишет их со статусом «hist»: в «Поступлениях» их не видно и по накладным они не разносятся — только для подсчёта дохода за год. */
@@ -1559,8 +1569,8 @@ function bank_(p, me) {
     if (op === 'delKey') { const keys = tbKeys_(); delete keys[String(p.supplierId || '')]; tbKeysSet_(keys); return { ok: true, keys: bankKeysView_(), proxy: bankProxyView_() }; }
     if (op === 'hist') { const r = bankHist_(String(p.supplierId || ''), String(p.from || '')); return { ok: true, keys: bankKeysView_(), proxy: bankProxyView_(), added: r.added, from: r.from, to: r.to, ops: read_('bankops') }; }
     if (op === 'bal') { const r = moneyTb_(); return { ok: true, money: read_('money'), errs: r.errs, n: r.n, keys: bankKeysView_() }; }   /* остатки на счетах Т-Бизнеса → лист «Деньги на счетах» */
-    if (op === 'sync') { const r = bankSync_(null); return { ok: true, keys: bankKeysView_(), proxy: bankProxyView_(), added: r.added, errs: r.errs, bg: r.bg, ops: read_('bankops') }; }
-    if (op === 'bg') { const f = String(p.from || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return { ok: false, error: 'нет даты' }; const r = bankBg_(f); return { ok: true, bg: r.bg, errs: r.errs }; }   /* комиссии за банковские гарантии с даты from */
+    if (op === 'sync') { const r = bankSync_(null); return { ok: true, keys: bankKeysView_(), proxy: bankProxyView_(), added: r.added, errs: r.errs, bg: r.bg, fee: r.fee, ops: read_('bankops') }; }
+    if (op === 'bg') { const f = String(p.from || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return { ok: false, error: 'нет даты' }; const r = bankBg_(f, !!p.all), out = { ok: true, bg: r.bg, fee: r.fee, errs: r.errs }; if (p.all) out.deb = r.deb; return out; }   /* комиссии за банковские гарантии и услуги банка с даты from; all — ещё и все списания (для проверки) */
     if (op === 'man') {   /* приходы вручную (ИП без подключённого банка): строки с ID «man-…»; del — удалить такие строки */
       const L = (Array.isArray(p.rows) ? p.rows : []).filter(x => x && /^man-/.test(String(x.id || '')));
       const del = (Array.isArray(p.del) ? p.del : []).map(String).filter(id => /^man-/.test(id));
