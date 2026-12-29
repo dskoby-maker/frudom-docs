@@ -21,7 +21,7 @@ async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(executable_path=os.environ.get("BROWSER_EXECUTABLE_PATH"))
         ctx,pg,errs=await login(b,'Даниил','1111')
-        await pg.evaluate("""(()=>{const D=__fd.D(); const c=D.customers.find(x=>x.id!=='private-buyer'&&!x.priv); window.__cid=c.id; D.products.push({id:'adv-a', name:'Компотная смесь', unit:'кг', price:'110'}); })()""")
+        await pg.evaluate("""(()=>{const D=__fd.D(); const c={id:'adv-cus', name:'ООО «Тест предоплата»', address:'г. Москва, ул. Первая, д. 1'}; D.customers.push(c); window.__cid=c.id; window.__gov=D.customers.find(x=>/ГУП|ФГБУ/.test(x.name)).id; D.products.push({id:'adv-a', name:'Компотная смесь', unit:'кг', price:'110'}); })()""")
         await pg.evaluate(f"""()=>{{const D=__fd.D(); Object.assign(D.draft,{{id:'{I}', supplierId:D.suppliers[0].id, customerId:window.__cid, number:'', date:'{D1}', ship:'г. Москва, ул. Первая, д. 1', lines:[{{productId:'adv-a',qty:'300',price:'110',qOk:'300',pOk:'110'}}]}}); }}""")
         await pg.evaluate(TAB+"('doc')"); await pg.wait_for_timeout(300); await pg.click('#d-save'); await pg.wait_for_timeout(1500)
         await pg.evaluate(TAB+"('journal')"); await pg.wait_for_timeout(800)
@@ -52,6 +52,14 @@ async def main():
         await pg.evaluate("document.querySelectorAll('#fd-toasts .fd-toast').forEach(x=>x.remove())"); await pg.locator('#d-owe [data-advdone]').click(); await pg.wait_for_timeout(900)
         ok(await pg.evaluate(ADV.format(I)+'.done.by')=='Даниил' and await pg.locator('#d-owe [data-advdone]').count()==0, f'{TG}: «Товар забрали» закрыла, плашки нет')
         await pg.locator('#fd-toasts button', has_text='Отменить').first.click(); await pg.wait_for_timeout(900); ok(await pg.evaluate('!'+ADV.format(I)+'.done'), f'{TG}: отмена вернула')
+        # госзаказчик — предоплаты нет нигде
+        await pg.evaluate(f"""()=>{{const D=__fd.D(); Object.assign(D.draft,{{id:'{I}g', supplierId:D.suppliers[0].id, customerId:window.__gov, number:'', date:'{D1}', ship:'г. Москва, ул. Вторая, д. 2', lines:[{{productId:'adv-a',qty:'30',price:'110',qOk:'30',pOk:'110'}}]}}); }}""")
+        await pg.evaluate(TAB+"('doc')"); await pg.wait_for_timeout(300); await pg.click('#d-save'); await pg.wait_for_timeout(1200)
+        if not await pg.evaluate(f"!!__fd.D().journal.find(j=>j.id==='{I}g')"): await pg.click('#d-save'); await pg.wait_for_timeout(1200)
+        await pg.evaluate(TAB+"('journal')"); await pg.wait_for_timeout(800); await ctxmenu(pg, f'#jr-body [data-card="{I}g"]')
+        ok(await pg.locator('#fd-app .jcx-i').count()>3 and await pg.locator('#fd-app .jcx-i', has_text='предоплат').count()==0, f'{TG}: госзаказчик — в меню нет предоплаты')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300); await pg.locator(f'#jr-body [data-card="{I}g"]').first.click(); await pg.wait_for_timeout(700)
+        ok(await pg.locator('#fd-dcard[open]').count()==1 and await pg.locator('#dc-adv').count()==0, f'{TG}: госзаказчик — в окне накладной нет предоплаты'); await pg.keyboard.press('Escape')
         # после перезагрузки данные пришли из таблицы
         await pg.wait_for_timeout(2500); await pg.reload(); await pg.wait_for_timeout(3500); ok(await pg.evaluate(ADV.format(I)+'?.w')=='январь', f'{TG}: после обновления на месте')
         ok(not errs, f'{TG}: ошибок нет {errs[:2]}'); await ctx.close()

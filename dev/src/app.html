@@ -11397,7 +11397,7 @@ function jcxItems(T){ const R=T.row, has=s=>!!R.querySelector(s), adm=me().admin
       it("pays","Оплаты заказчика ›",jcxIc("pays"),()=>jpayGo(cid),{sub:"«Прибыль» → "+(cusNm(cid)||jWho(j).main)}); }
     const gk=!T.arch&&!docLimited()&&govKind(j); if(gk){ const s=govSent(j); it("gov", s?"Снять «Отправлено в "+GOV[gk]+"»":"Отправлено в "+GOV_FULL[gk], jcxIc(s?"govoff":"gov"), ()=>{ govToggle(j.id); toast("ok", s?"Отметка снята":"Отмечено: отправлено в "+GOV_FULL[gk], "№ "+j.number+" от "+fd(j.date)); }, {on:!!s}); }
     if(!T.arch) it("owe", oweOf(j).some(o=>!o.done)?"Пометка на поставку — ещё…":"Пометка на следующую поставку…", jcxIc("owe"), ()=>oweForm(j));
-    if(!T.arch && advCan() && docTotal(j)>0) it("adv", advOf(j)?"Предоплата — изменить…":"Это предоплата…", IC_ADV, ()=>advForm(j));
+    if(!T.arch && advFor(j.customerId) && docTotal(j)>0) it("adv", advOf(j)?"Предоплата — изменить…":"Это предоплата…", IC_ADV, ()=>advForm(j));
     if(!T.arch && !docLimited()){ const jg=jnGroup(j); if(jnCan(jg)) it("join", jg.length>1?"Добавить в комплект…":"Объединить в комплект…", jcxIc("join"), ()=>jnOpen(jg)); if(jg.length>1) it("out","Убрать из комплекта",jcxIc("out"),()=>jnOut(j)); }
     if(!T.arch) it("cm", cmOf(j).t?"Комментарий":"Добавить комментарий", jcxIc("cm"), ()=>{ docCard(j,false); cmFocus(); });
     it("num","Скопировать номер",jcxIc("num"),()=>jcxCopy("№ "+j.number+" от "+fd(j.date)));
