@@ -1075,15 +1075,17 @@ const DB_IN="Мне должны", DB_OUT="Я должен";
 let DBUI={side:DB_IN, q:"", flt:"open", name:"", sum:"", date:"", due:"", note:"", pay:"", payDate:"", payNote:"", cl:null, clNote:"", en:null, enV:""};
 let dbOpen="";
 /* «Я должен Тане» — сумма из таблицы «Склад Мелитопольская», вкладка «ДАНЯ» (17.12.2026, просьба Даниила).
-   Берётся число под надписью «Всего:» в столбце F (формула Даниила =SUM(C…:C) — плюс: я должен Тане, минус: Таня мне).
+   Берётся число из закреплённой верхней строки (F1, формула Даниила =SUM(C…:C) — плюс: я должен Тане, минус: Таня мне; 29.12.2026 Даниил перенёс итог наверх);
+   нет его там — по-старому, число под надписью «Всего:».
    Сервер — тот же ozon op:"rfz" (Code.gs ≥ 85, cols:6), Code.gs не менялся. Карточка только для чтения: правится в таблице. */
 const DBT_ID="tanya-sheet", DBT_LS="frudom-dbtanya", DBT_URL="https://docs.google.com/spreadsheets/d/1zIpjnYnpmJoGqmQLwTan7fpGcoqD-xCT1tRlj91sGkU/edit?gid=785201978#gid=785201978";
 const DBT={at:0, v:null, rows:[], last:"", name:"", err:"", busy:false};
 try{ const o=JSON.parse(localStorage.getItem(DBT_LS)||"null"); if(o && typeof o.v==="number") Object.assign(DBT, {at:o.at||0, v:o.v, rows:o.rows||[], last:o.last||"", name:o.name||""}); }catch(e){}
 function dbtNum(t){ t=String(t==null?"":t).replace(/[\s\u00a0\u202f₽р]/gi,"").replace(/[−–]/g,"-").replace(",","."); return /^-?\d+(\.\d+)?$/.test(t)?+t:NaN; }
 function dbtIso(t){ const m=String(t||"").match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):""; }
-/* разбор вкладки: итог под последним «Всего:», последние записи с датами */
-function dbtParse(R){ let v=NaN;
+/* разбор вкладки: итог в верхней строке правее записей (столбцы A–D пустые), иначе под последним «Всего:»; последние записи с датами */
+function dbtParse(R){ let v=NaN; const h=R[0]||[];
+  if(!h.slice(0,4).some(x=>String(x||"").trim())) for(let c=4;c<h.length && isNaN(v);c++) v=dbtNum(h[c]);
   for(let i=R.length-1;i>=0 && isNaN(v);i--){ const r=R[i]||[];
     for(let c=0;c<r.length;c++){ if(/^\s*всего\s*:?\s*$/i.test(r[c]||"")){
       const nx=(R[i+1]||[])[c], rt=r[c+1]; v=dbtNum(nx); if(isNaN(v)) v=dbtNum(rt); if(!isNaN(v)) break; } } }
@@ -1094,10 +1096,10 @@ function dbtParse(R){ let v=NaN;
 async function dbtLoad(force){ if(DBT.busy) return; if(!force && DBT.at && Date.now()-DBT.at<5*60e3) return;
   if(!online()){ DBT.err="нет интернета"; dbtPaint(); return; }
   DBT.busy=true; DBT.err=""; dbtPaint();
-  try{ const j=await api({action:"ozon", op:"rfz", tab:"ДАНЯ", cols:6});
+  try{ const j=await api({action:"ozon", op:"rfz", tab:"ДАНЯ", cols:12});
     if(!j||j.ok===false){ const e=j&&j.error||"нет ответа"; DBT.err=/неизвестное действие/.test(e)?"Нужно обновить Code.gs (версия 85 или новее)":e; }
     else { const P=dbtParse(j.rows||[]);
-      if(isNaN(P.v)) DBT.err="В таблице «"+(j.name||"Склад Мелитопольская")+"», вкладка «ДАНЯ», не нашёл число под «Всего:»";
+      if(isNaN(P.v)) DBT.err="В таблице «"+(j.name||"Склад Мелитопольская")+"», вкладка «ДАНЯ», не нашёл итог: он должен стоять в самой верхней строке (F1)";
       else { Object.assign(DBT, {v:r2(P.v), rows:P.rows, last:P.last, name:j.name||"", at:Date.now()});
         try{ localStorage.setItem(DBT_LS, JSON.stringify({v:DBT.v, rows:DBT.rows, last:DBT.last, name:DBT.name, at:DBT.at})); }catch(e){} } } }
   catch(e){ DBT.err=String(e&&e.message||e); }
@@ -1127,7 +1129,7 @@ function dbtWhen(){ if(!DBT.at) return ""; const d=new Date(DBT.at), t=todayISO(
   return (di===t?"сегодня":fd(di))+" в "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
 function dbtBody(){ const v=DBT.v||0;
   const head=`<div class="dbpz dbt"><div class="dbpzh"><b>${v<0?"Таня должна вам":"Вы должны Тане"} ${fm(Math.abs(v))} ₽</b><span class="muted">${DBT.busy?"обновляю…":"обновлено "+esc(dbtWhen())}</span></div>
-      <p class="muted dbtn">Сумма берётся из таблицы «Склад Мелитопольская», вкладка «ДАНЯ» — число под «Всего:». Плюс — вы должны Тане, минус — она вам. Записи и погашения ведите в таблице, здесь сумма обновится сама.</p>
+      <p class="muted dbtn">Сумма берётся из таблицы «Склад Мелитопольская», вкладка «ДАНЯ» — итог в верхней строке (F1). Плюс — вы должны Тане, минус — она вам. Записи и погашения ведите в таблице, здесь сумма обновится сама.</p>
       ${DBT.err?`<div class="dbph2 bad">${esc(DBT.err)}</div>`:""}
       <div class="dbpb"><button type="button" class="btn pri" data-dbtre ${DBT.busy?"disabled":""}>Обновить из таблицы</button><a class="btn" href="${DBT_URL}" target="_blank" rel="noopener">Открыть таблицу ↗</a></div></div>`;
   const L=DBT.rows||[];

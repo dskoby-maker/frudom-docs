@@ -1,4 +1,4 @@
-"""Прибыль → Долги: «Я должен Тане» — сумма из таблицы «Склад Мелитопольская», вкладка «ДАНЯ» (число под «Всего:» в столбце F).
+"""Прибыль → Долги: «Я должен Тане» — сумма из таблицы «Склад Мелитопольская», вкладка «ДАНЯ» (верхняя строка F1; по-старому — число под «Всего:»).
 Плюс — я должен Тане, минус — она мне; плитки и фильтры учитывают; карточка только для чтения; «Обновить из таблицы»."""
 import asyncio, json, os, urllib.request
 from playwright.async_api import async_playwright
@@ -13,7 +13,10 @@ def rows(total):
             ['','','','','',total],
             ['16.12.2026','шиповник 10кг','1 800 ₽','цырк','',''],
             ['','курага набор 3шт','1 050 ₽','озон','','']]
-def put(total):
+def top(total):   # с 29.12.2026: итог в закреплённой верхней строке, «Всего:» нет
+    return [['','','','','',total,'Пометка для ИИ: Если минус то таня мне должна. Если без минуса то я тане'],
+            ['Дата','Наименовани','сумма или ко-во','ПРИМЕЧАНИЕ','','','']]+[r for r in rows('') if 'Всего:' not in r and any(r)]
+def put(total, rows=rows):
     ev("this.__ext={'1zIpjnYnpmJoGqmQLwTan7fpGcoqD-xCT1tRlj91sGkU':{name:'Склад Мелитопольская', sheets:{'ДАНЯ':"+json.dumps(rows(total), ensure_ascii=False)+"}}}; 1")
 async def main():
     put('136 333 ₽')
@@ -43,6 +46,12 @@ async def main():
             await card.locator('[data-dbtre]').click(); await pg.wait_for_timeout(1500)
             await pg.click('[data-dbf="all"]'); await pg.wait_for_timeout(200)
             t=NB(await card.inner_text()); ok('Мне должны' in t and '2 500' in t, f'{W}: после «Обновить» минус → «Мне должны 2 500»: {t[:100]!r}')
+            # итог перенесли в верхнюю строку
+            put('-50 666 ₽', top); await card.locator('[data-dbtre]').click(); await pg.wait_for_timeout(1500)
+            t=NB(await card.inner_text()); ok('Таня должна вам 50 666' in t and 'не нашёл' not in t, f'{W}: итог из верхней строки, минус → «Таня должна вам 50 666»')
+            k=NB(await pg.text_content('.dbkpi')); ok('50 666' in k, f'{W}: плитки считают новый итог: {k[:120]!r}')
+            put('38 826 ₽', top); await card.locator('[data-dbtre]').click(); await pg.wait_for_timeout(1500)
+            t=NB(await card.inner_text()); ok('Вы должны Тане 38 826' in t, f'{W}: верхняя строка с плюсом → «Вы должны Тане»')
             sw=await pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"); ok(sw, f'{W}: без прокрутки вбок')
             ok(not errs, f'{W}: ошибок нет {errs[:2]}')
             put('136 333 ₽')
