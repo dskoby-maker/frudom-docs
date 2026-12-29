@@ -1221,7 +1221,7 @@ function ozPmAuto_(cfg) { const pr = PropertiesService.getScriptProperties(); if
   const c = ozAgCfg_(); c.pm = Object.assign(ozPmCfg_(c), { on: true }); pr.setProperty('OZ_AGENT', JSON.stringify(c));
   try { log_({ name: 'Озон-помощник' }, [{ action: 'Озон', text: 'Помощник: включил проверку маржи — держать не ниже ' + Math.round(c.pm.lo * 100) + '% (поднимать до ' + Math.round(c.pm.hi * 100) + '%). Выключить — функция ozMarginOff' }]); } catch (e) {}
   return c; }
-function ozAgentTick() { let cfg = ozAgCfg_(); if (!cfg.on) return 'off'; try { cfg = ozPmAuto_(cfg); } catch (e) {} return JSON.stringify(ozAgRun_('auto')); }
+function ozAgentTick() { let cfg = ozAgCfg_(); if (!cfg.on) return 'off'; /* ozPmAuto_(cfg) не вызываем (29.12.2026): 22.12 Даниил остановил поднятие цен — оно удваивало цены; вернуть только после его «да» */ return JSON.stringify(ozAgRun_('auto')); }
 function ozAgView_(s) { const cfg = ozAgCfg_(); let trig = null; try { trig = ozAgTrig_(); } catch (e) { trig = null; }
   return { ok: true, ver: CODE_VER, cfg: cfg, trig: trig, run: s.run || null, props: s.props || [], log: (s.log || []).slice(0, 80),
     guard: s.guard ? { at: s.guard.at, by: s.guard.by, n: Object.keys(s.guard.items || {}).length, target: s.guard.target, rf: s.guard.rf || null } : null, perf: ozPerfView_(), ad: s.ad || null }; }
