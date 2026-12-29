@@ -3,6 +3,8 @@
    Сохраняется обычной записью журнала (Code.gs не меняется). Суммы, прибыль и печатные формы не меняются. Гриша и Склад не видят (docLimited). */
 const IC_ADV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 12V3.5A8.5 8.5 0 0 1 20.5 12z" fill="currentColor"/></svg>';
 const advCan = () => !!curUser() && !docLimited();
+/* у госзаказчиков предоплаты не бывает (29.12.2026, Даниил) — ни кнопки, ни значка, ни плашки */
+const advFor = cid => advCan() && !isGovCus(cid);
 const advOf = j => { const a=((j&&j.snap&&j.snap.meta)||{}).adv; return a && +a.tot>0 ? a : null; };
 /* всего / внесено / осталось; количество — если все товары в одной единице: заказ больше накладной во столько же раз, во сколько сумма */
 function advInfo(j, tot){ const got=docTotal(j), t=r2(+tot||0), k=calc(j.snap.dr, j.snap), us=[...new Set(k.lines.map(l=>l.unit||""))], q0=k.lines.reduce((s,l)=>s+(+l.qty||0),0);
@@ -10,11 +12,11 @@ function advInfo(j, tot){ const got=docTotal(j), t=r2(+tot||0), k=calc(j.snap.dr
 const advQ = (q,u) => q>0 ? " ("+nq3(q)+(u?" "+u:"")+")" : "";
 const advPct = p => String(p).replace(".",",")+"%";
 /* маленький значок под суммой в журнале */
-function advIcon(j){ if(!advCan()) return ""; const a=advOf(j); if(!a) return ""; const i=advInfo(j,a.tot);
+function advIcon(j){ if(!advFor(j.customerId)) return ""; const a=advOf(j); if(!a) return ""; const i=advInfo(j,a.tot);
   const t=a.done ? "Предоплата — товар забрали "+dtShort(a.done.at) : "Предоплата "+advPct(i.pct)+" · весь заказ "+fm(i.tot)+" ₽"+advQ(i.q,i.u)+"\nОсталось получить "+fm(i.left)+" ₽"+(a.w?"\nЗаберут: "+a.w:"")+(a.n?"\n"+a.n:"");
   return `<button type="button" class="jadv${a.done?" ok":""}" data-advform="${j.id}" title="${esc(t)}" aria-label="${esc(t)}">${IC_ADV}</button>`; }
 /* блок в окне накладной */
-function advHtml(j, arch){ if(!advCan()) return ""; const a=advOf(j);
+function advHtml(j, arch){ if(!advFor(j.customerId)) return ""; const a=advOf(j);
   if(!a) return arch || !(docTotal(j)>0) ? "" : `<div id="dc-adv" class="dc-advn" data-doc="${j.id}"><button type="button" class="dc-oweadd" data-advform="${j.id}">${IC_ADV}<span>Это предоплата</span></button></div>`;
   const i=advInfo(j,a.tot);
   return `<div id="dc-adv" class="dc-owe" data-doc="${j.id}"><div class="oweh">${IC_ADV}<span>Предоплата ${advPct(i.pct)}</span></div><div class="ower${a.done?" ok":""}">
@@ -22,7 +24,7 @@ function advHtml(j, arch){ if(!advCan()) return ""; const a=advOf(j);
     ${arch?"":a.done?`<button type="button" class="btn ghost sm" data-advback="${j.id}">Ещё не забрали</button>`:`<button type="button" class="btn sm owed" data-advdone="${j.id}">${IC_OWEOK}<span>Товар забрали</span></button>`}</div>
     ${arch?"":`<button type="button" class="owe-more" data-advform="${j.id}">Изменить</button>`}</div>`; }
 /* плашка в «Новом документе»: у заказчика есть открытая предоплата */
-function advDocBox(cid, skip){ if(!cid || !advCan()) return ""; const L=D.journal.filter(j=>j.snap && !isArch(j) && j.customerId===cid && j.id!==skip && advOf(j) && !advOf(j).done); if(!L.length) return "";
+function advDocBox(cid, skip){ if(!cid || !advFor(cid)) return ""; const L=D.journal.filter(j=>j.snap && !isArch(j) && j.customerId===cid && j.id!==skip && advOf(j) && !advOf(j).done); if(!L.length) return "";
   return `<div class="oweb advb"><div class="oweh">${IC_ADV}<span>Есть предоплата · ${esc(cusNm(cid)||"")}</span></div>${L.map(j=>{ const a=advOf(j), i=advInfo(j,a.tot);
     return `<div class="ower"><span class="owet"><b>Осталось ${fm(i.left)} ₽${esc(advQ(i.qleft,i.u))}</b><small>Внесли ${fm(i.got)} из ${fm(i.tot)} ₽ · <button type="button" class="owel" data-owedoc="${j.id}">№ ${esc(j.number)} от ${fd(j.date)}</button>${a.w?" · заберут: "+esc(a.w):""}<br>Предоплата уже посчитана в № ${esc(j.number)} — на остаток делайте накладную без неё, иначе в прибыли она посчитается дважды</small></span>
       <button type="button" class="btn owed" data-advdone="${j.id}">${IC_OWEOK}<span>Товар забрали</span></button></div>`; }).join("")}</div>`; }
@@ -34,7 +36,7 @@ function advSet(id, val, what){ const j=D.journal.find(x=>x.id===id); if(!j||!j.
 function advDone(id, on){ const j=D.journal.find(x=>x.id===id), a=advOf(j); if(!a) return; const v=Object.assign({},a); if(on) v.done={by:curUser()||"", at:new Date().toISOString()}; else delete v.done;
   const un=advSet(id, v, on?"предоплата закрыта: товар забрали":"предоплата снова открыта"); if(un) toast("ok", on?"Товар забрали":"Предоплата снова открыта", "№ "+j.number+" · "+jWho(j).main, {action:{label:"Отменить", fn:un}}); }
 const ADVF={id:""};
-function advForm(j){ if(!j||!j.snap||isArch(j)||!advCan()) return; const a=advOf(j), got=docTotal(j); ADVF.id=j.id; CARD_RE=null;
+function advForm(j){ if(!j||!j.snap||isArch(j)||!advFor(j.customerId)) return; const a=advOf(j), got=docTotal(j); ADVF.id=j.id; CARD_RE=null;
   openCard(`<div class="dc-head"><div><div class="dc-kicker">Предоплата · № ${esc(j.number)} · ${fd(j.date)}</div><h3>${esc(jWho(j).main)}</h3></div><button class="dc-x" data-dc="close" aria-label="Закрыть">×</button></div>
     <p class="owe-sub">Внесли сейчас: <b>${fm(got)} ₽</b> — это сумма накладной. Какая это часть заказа?</p>
     <div class="owe-ch">${[10,20,30,50].map(p=>`<button type="button" class="owc" data-advp="${p}" aria-pressed="false"><span>${p}%</span></button>`).join("")}</div>
