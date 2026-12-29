@@ -38,6 +38,7 @@ function moneyWords(x){ const c=Math.round(x*100), r=Math.floor(c/100), k=c%100;
    весь остальной код читает поля как раньше. Курсор при вводе не прыгает. Новое поле денег — добавить в MONEY_SEL
    или поставить data-money. */
 const MONEY_SEL = [
+  "#adv-tot",
   "[data-money]",
   /* документ, заявка, цены */ "#d-lines input.price", ".cur[data-cp]", "input[data-p]:not(.q)", "[data-k=maxSum]", "#pd-body [data-k=price]", ".pp",
   /* прибыль, закупка, расходы */ "#po-sum", ".pfbs", ".pfc", ".pfe", ".pfps", ".pdsum", ".pvss", "#pvl-sum", "#pvi-sum", ".pvxs",

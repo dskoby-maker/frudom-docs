@@ -190,6 +190,13 @@
 #fd-app .dc-oweadd:hover{background:#fdf7ea;color:#8a5a12}
 #fd-dcard .owe-was{margin:0 0 16px;padding:8px 10px;border-radius:10px;background:#fdf7ea;font-size:13px;color:#6d4a0e}
 #fd-dcard.owewin{max-width:540px}
+/* «Предоплата» (adv_seg.js) — маленький значок под суммой */
+#fd-app .jadv{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:22px;height:22px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;color:#a26c12;transition:background .15s}
+#fd-app .jadv svg{width:14px;height:14px}#fd-app .jadv:hover{background:rgba(162,108,18,.12)}#fd-app .jadv.ok{color:var(--muted);opacity:.6}
+#fd-app .jadv:focus-visible{outline:2px solid var(--accent)}
+@media (pointer:coarse){#fd-app .jadv{width:30px;height:30px}}
+#fd-app .advb+.oweb{margin-top:8px}#fd-app .dc-advn .dc-oweadd{margin-top:2px}#fd-app #dc-adv.dc-owe{margin-top:10px}
+#fd-dcard .advc{margin:6px 0 14px;min-height:18px;font-size:13px;color:#8a5a12}#fd-dcard #adv-go{margin-left:8px}
 /* наклейки на коробки (lbl_seg.js) */
 #fd-dcard.lbwin{max-width:980px}
 #fd-app dialog#fd-dcard.lbwin.lbkeep{transition:none;opacity:1;transform:none}
@@ -9833,8 +9840,8 @@ function jRowHtml(j, kid, arch){ const w=jWho(j), pv=!!(j.snap.c&&j.snap.c.priv)
     : `${pv?"":cj}${jkHtml(j,pv)} <button class="btn ghost sm" data-edit="${j.id}" title="Изменить" aria-label="Изменить"><span class="jmt">Изменить</span><span class="jmi">${IC_EDIT}</span></button>
     <details class="more"><summary class="btn ghost sm" aria-label="Ещё действия"><span class="jmt">Ещё ▾</span><span class="jmi">${IC_DOTS}</span></summary><div class="menu"><button class="btn sm jmed" data-edit="${j.id}">Изменить</button><button class="btn sm" data-x="${j.id}">XML для ЕИС</button>${pv?"":`<button class="btn sm" data-ppx="${j.id}">XML для Портала поставщиков</button>`}<button class="btn sm" data-copy="${j.id}">Сделать копию</button><button class="btn sm danger" data-arch="${j.id}">В архив</button></div></details>`;
   const ad = arch ? `<span class="muted" title="Убран в архив">в архиве с ${dtShort(j.snap.meta.arch)}</span>` : jDl(j);
-  if(kid) return `<div class="kd${arch?"":" np"}${cmImp(j)?" jimp":""}"><div class="kd-n">№ ${esc(j.number)}</div><div class="kd-w jcard" data-card="${j.id}" title="Подробнее о документе"><span>${esc(kLbl(j)||w.main)}</span>${jCmIcon(j)}${arch?"":govChip(j)}${skJBadge(j)}</div><div class="kd-s">${fm(j.sum)}${arch?"":jBdg(jPayBadge(j)+zkJBadge(j))}</div>${arch?`<div class="kd-p">${ad}</div>`:""}<div class="kd-a acts">${acts}</div></div>`;
-  return `<tr class="${kid?"kid":""}${cmImp(j)?" jimp":""}${!arch&&jFar(j.date)?" far":""}"><td class="jdt">${fd(j.date)}</td><td class="jnm">${esc(j.number)}</td><td class="jcard jwho" data-card="${j.id}" title="Подробнее о документе"><div class="who">${esc(kid&&kLbl(j)?kLbl(j):w.main)}${jCmIcon(j)}${arch?"":govChip(j)}</div>${kid?"":jCtrHtml(jCtrTxt(j))}${skJBadge(j)}</td><td class="num jsm">${fm(j.sum)}${arch?"":jBdg(jPayBadge(j)+zkJBadge(j))}</td>${arch?`<td class="jpr">${ad}</td>`:""}<td class="acts">${acts}</td></tr>`; }
+  if(kid) return `<div class="kd${arch?"":" np"}${cmImp(j)?" jimp":""}"><div class="kd-n">№ ${esc(j.number)}</div><div class="kd-w jcard" data-card="${j.id}" title="Подробнее о документе"><span>${esc(kLbl(j)||w.main)}</span>${jCmIcon(j)}${arch?"":govChip(j)}${skJBadge(j)}</div><div class="kd-s">${fm(j.sum)}${arch?"":jBdg(advIcon(j)+jPayBadge(j)+zkJBadge(j))}</div>${arch?`<div class="kd-p">${ad}</div>`:""}<div class="kd-a acts">${acts}</div></div>`;
+  return `<tr class="${kid?"kid":""}${cmImp(j)?" jimp":""}${!arch&&jFar(j.date)?" far":""}"><td class="jdt">${fd(j.date)}</td><td class="jnm">${esc(j.number)}</td><td class="jcard jwho" data-card="${j.id}" title="Подробнее о документе"><div class="who">${esc(kid&&kLbl(j)?kLbl(j):w.main)}${jCmIcon(j)}${arch?"":govChip(j)}</div>${kid?"":jCtrHtml(jCtrTxt(j))}${skJBadge(j)}</td><td class="num jsm">${fm(j.sum)}${arch?"":jBdg(advIcon(j)+jPayBadge(j)+zkJBadge(j))}</td>${arch?`<td class="jpr">${ad}</td>`:""}<td class="acts">${acts}</td></tr>`; }
 /* строки журнала с комплектами; arch — показываем архив */
 /* разделитель дня в журнале (при сортировке по дате документа) */
 function jDaySep(iso, st){ const d=new Date(iso+"T12:00:00"), t=todayISO(), tm=new Date(); tm.setDate(tm.getDate()+1); const tmIso=tm.getFullYear()+"-"+String(tm.getMonth()+1).padStart(2,"0")+"-"+String(tm.getDate()).padStart(2,"0");
@@ -10461,6 +10468,7 @@ function docCard(j, arch){
     ${(c=>c.t?`<div class="dc-cm dc-bcm${c.imp?" imp":""}"><div class="cmh">${IC_CM}Комментарий к комплекту<small>${esc(c.by||"")}${c.at?" · "+esc(dtShort(c.at)):""}</small></div><div class="cmt">${esc(c.t)}</div></div>`:"")(bcmOf(j))}
     ${cmHtml(j, arch)}
     ${oweHtml(j, arch)}
+    ${advHtml(j, arch)}
     ${skDocBlock(j)}
     ${histHtml(histOf(j))}
     <div class="dc-acts">${acts}</div>`, false, a=>{
@@ -11305,7 +11313,7 @@ function oweRow(x, small){ return `<div class="ower"><span class="owet"><b>${esc
 function oweBox(cid, L, where){ if(!L.length) return "";
   return `<div class="oweb"><div class="oweh">${IC_OWE}<span>${where||"На эту поставку — пометка"} · ${esc(cusNm(cid)||"")}</span></div>${L.map(x=>oweRow(x)).join("")}</div>`; }
 /* плашки в «Новом документе» и «Заявке» */
-function oweDocBox(){ const b=$("#d-owe"), dr=D.draft; if(!b||!dr) return; const h=dr.customerId?oweBox(dr.customerId, oweOpen(dr.customerId,{skip:dr.id})):"";
+function oweDocBox(){ const b=$("#d-owe"), dr=D.draft; if(!b||!dr) return; const h=dr.customerId?advDocBox(dr.customerId, dr.id)+oweBox(dr.customerId, oweOpen(dr.customerId,{skip:dr.id})):"";
   if(b.dataset.h===h) return; b.dataset.h=h; b.hidden=!h; b.innerHTML=h; }
 function oweOrderBox(){ const o=O(); let b=$("#o-owe"); if(!b){ const t=$("#o-tbl"), w=t&&t.closest(".tbl"); if(!w) return; b=document.createElement("div"); b.id="o-owe"; b.hidden=true; w.before(b); }
   const h=o&&o.customerId?oweBox(o.customerId, oweOpen(o.customerId)):""; if(b.dataset.h===h) return; b.dataset.h=h; b.hidden=!h; b.innerHTML=h; }
@@ -11389,6 +11397,7 @@ function jcxItems(T){ const R=T.row, has=s=>!!R.querySelector(s), adm=me().admin
       it("pays","Оплаты заказчика ›",jcxIc("pays"),()=>jpayGo(cid),{sub:"«Прибыль» → "+(cusNm(cid)||jWho(j).main)}); }
     const gk=!T.arch&&!docLimited()&&govKind(j); if(gk){ const s=govSent(j); it("gov", s?"Снять «Отправлено в "+GOV[gk]+"»":"Отправлено в "+GOV_FULL[gk], jcxIc(s?"govoff":"gov"), ()=>{ govToggle(j.id); toast("ok", s?"Отметка снята":"Отмечено: отправлено в "+GOV_FULL[gk], "№ "+j.number+" от "+fd(j.date)); }, {on:!!s}); }
     if(!T.arch) it("owe", oweOf(j).some(o=>!o.done)?"Пометка на поставку — ещё…":"Пометка на следующую поставку…", jcxIc("owe"), ()=>oweForm(j));
+    if(!T.arch && advCan() && docTotal(j)>0) it("adv", advOf(j)?"Предоплата — изменить…":"Это предоплата…", IC_ADV, ()=>advForm(j));
     if(!T.arch && !docLimited()){ const jg=jnGroup(j); if(jnCan(jg)) it("join", jg.length>1?"Добавить в комплект…":"Объединить в комплект…", jcxIc("join"), ()=>jnOpen(jg)); if(jg.length>1) it("out","Убрать из комплекта",jcxIc("out"),()=>jnOut(j)); }
     if(!T.arch) it("cm", cmOf(j).t?"Комментарий":"Добавить комментарий", jcxIc("cm"), ()=>{ docCard(j,false); cmFocus(); });
     it("num","Скопировать номер",jcxIc("num"),()=>jcxCopy("№ "+j.number+" от "+fd(j.date)));
